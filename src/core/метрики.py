@@ -1,26 +1,35 @@
 # ============================================================
-# core/метрики.py (v27.6)
+# core/метрики.py (v27.8)
 # Единый источник формул (PROJECT_RULES §17).
-# Основной CombR — 4-факторная модель:
-#   Точность/Мышление (GameR) + Скорость/Интуиция (SpeedR)
-#   + Агрессия/Ощущения (AggrR) + Тильт/Чувства (StateR).
-# Калибровка: Δ = CombR − Дом ≈ 0 на окнах 90 и 365 дней (база 2538).
+# Единая база потолка Stockfish = 3200 для всех 4 контуров:
+#   GameR  = 3200 - 11.5 * ACPL
+#   SpeedR = 3200 - 575.0 * AvgT
+#   AggrR  = 3200 - 255.0 * max(0, 10 - Aggr)
+#   StateR = 3200 - (14.7 * Sliv% + 2.25 * Casc%)
+# Веса CombR: 0.30 Точность + 0.30 Скорость + 0.15 Агрессия + 0.25 Тильт.
+# Калибровка: Δ = CombR − Дом ≈ +1..+2 на окнах 90 и 365 дней.
 # ============================================================
 import json
 import os
 
-GAMER_BASE = 3110.0
-GAMER_SLOPE = 10.0
+STOCKFISH_BASE = 3200.0
+MIN_RATING = 1000.0
 
-CALIBRATED_HOME_BASE = 2538.0
-AGGR_BASELINE = 7.4
-CONV_BASELINE = 66.0
+GAMER_PENALTY_K = 11.5
+SPEED_PENALTY_K = 575.0
+AGGR_IDEAL = 10.0
+AGGR_PENALTY_K = 255.0
+SLIV_PENALTY_K = 14.7
+CASCADE_PENALTY_K = 2.25
+
+# Базовые значения фолбэка при отсутствии данных в окне (90д ориентир)
+CONV_BASELINE = 65.9
 CASCADE_BASELINE = 71.5
 
-_DEFAULT_SPEED_B = 3178.0
-_DEFAULT_SPEED_K = -545.0
-_DEFAULT_W1 = 0.75
-_DEFAULT_W2 = 0.25
+W_GAME = 0.30
+W_SPEED = 0.30
+W_AGGR = 0.15
+W_STATE = 0.25
 
 _COEFS_CACHE = {"mtime": 0.0, "coefs": None}
 
@@ -57,41 +66,41 @@ def _load_coefs() -> dict:
 
 
 def game_rating(acpl: float) -> float:
-    """Точность/Мышление (Материя)."""
+    """Точность/Мышление: 3200 − 11.5 × ACPL."""
     if acpl is None or acpl <= 0:
         return 0.0
-    return max(1000.0, min(3200.0, GAMER_BASE - float(acpl) * GAMER_SLOPE))
+    val = STOCKFISH_BASE - GAMER_PENALTY_K * float(acpl)
+    return max(MIN_RATING, min(STOCKFISH_BASE, val))
 
 
 def speed_rating(avg_time: float, coefs: dict = None) -> float:
-    """Скорость/Интуиция (Время)."""
+    """Скорость/Интуиция: 3200 − 575 × AvgT."""
     if avg_time is None or avg_time <= 0:
         return 0.0
-    if coefs is None:
-        coefs = _load_coefs()
-    b = float(coefs.get("speed_b", _DEFAULT_SPEED_B))
-    k = float(coefs.get("speed_k", _DEFAULT_SPEED_K))
-    return max(1000.0, min(3200.0, b + k * float(avg_time)))
+    k = SPEED_PENALTY_K
+    if isinstance(coefs, dict) and "speed_k" in coefs:
+        k = abs(float(coefs["speed_k"]))
+    val = STOCKFISH_BASE - k * float(avg_time)
+    return max(MIN_RATING, min(STOCKFISH_BASE, val))
 
 
 def aggression_rating(aggr_score: float) -> float:
-    """Агрессия/Ощущения (Пространство). База 7.4 -> 2538."""
+    """Агрессия/Ощущения: 3200 − 255 × max(0, 10 − Aggr)."""
     if aggr_score is None or aggr_score <= 0:
         return 0.0
-    val = CALIBRATED_HOME_BASE + (float(aggr_score) - AGGR_BASELINE) * 60.0
-    return max(1000.0, min(3200.0, val))
+    deficit = max(0.0, AGGR_IDEAL - float(aggr_score))
+    val = STOCKFISH_BASE - AGGR_PENALTY_K * deficit
+    return max(MIN_RATING, min(STOCKFISH_BASE, val))
 
 
 def state_rating(conv_pct: float, cascade_pct: float) -> float:
-    """Тильт/Чувства (Энергия). Конверсия +3.0 (база 66%) и каскадный тильт (база 71.5%)."""
+    """Тильт/Чувства: 3200 − (14.7 × Sliv% + 2.25 × Casc%)."""
     if conv_pct is None or cascade_pct is None:
         return 0.0
-    val = (
-        CALIBRATED_HOME_BASE
-        + (float(conv_pct) - CONV_BASELINE) * 6.0
-        - (float(cascade_pct) - CASCADE_BASELINE) * 2.5
-    )
-    return max(1000.0, min(3200.0, val))
+    sliv_pct = max(0.0, 100.0 - float(conv_pct))
+    casc_pct = max(0.0, float(cascade_pct))
+    val = STOCKFISH_BASE - (SLIV_PENALTY_K * sliv_pct + CASCADE_PENALTY_K * casc_pct)
+    return max(MIN_RATING, min(STOCKFISH_BASE, val))
 
 
 def combined_rating(
@@ -102,8 +111,9 @@ def combined_rating(
     coefs: dict = None,
 ) -> float:
     """
-    Основной CombR (4-факторная модель при передаче aggr_r и state_r;
-    2-факторный фолбэк для обратной совместимости со старыми модулями).
+    Основной CombR:
+      0.30 * GameR + 0.30 * SpeedR + 0.15 * AggrR + 0.25 * StateR.
+    Сохраняет 2-факторный фолбэк для обратной совместимости.
     """
     if isinstance(aggr_r, dict):
         coefs = aggr_r
@@ -113,18 +123,18 @@ def combined_rating(
         if not all([game_r, speed_r, aggr_r, state_r]):
             return 0.0
         return (
-            0.40 * float(game_r)
-            + 0.20 * float(speed_r)
-            + 0.20 * float(aggr_r)
-            + 0.20 * float(state_r)
+            W_GAME * float(game_r)
+            + W_SPEED * float(speed_r)
+            + W_AGGR * float(aggr_r)
+            + W_STATE * float(state_r)
         )
 
     if not game_r or not speed_r:
         return 0.0
     if coefs is None:
         coefs = _load_coefs()
-    w1 = float(coefs.get("w1", _DEFAULT_W1))
-    w2 = float(coefs.get("w2", _DEFAULT_W2))
+    w1 = float(coefs.get("w1", 0.50))
+    w2 = float(coefs.get("w2", 0.50))
     return w1 * float(game_r) + w2 * float(speed_r)
 
 
