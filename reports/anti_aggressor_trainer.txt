@@ -1,7 +1,7 @@
 ============================================================
  🛡️ ТРЕНАЖЕР АНТИ-АГРЕССОРА
 ============================================================
-Найдено зевков против агрессоров: 567
+Найдено зевков против агрессоров: 574
 Топ-5 позиций для разбора (открой в Lichess):
 
 • Ход 36 (потеря 9350 CP). Паттерн: allowed_opponent_mate
@@ -10,27 +10,27 @@
   Лучший ход: b1a1
   Тренируй: https://lichess.org/analysis/standard/1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5_w_-_-_0_36
 
+• Ход 44 (потеря 9191 CP). Паттерн: missed_own_mate
+  Соперник: chickyto
+  FEN: 3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8 b - - 2 44
+  Лучший ход: e4d3
+  Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8_b_-_-_2_44
+
+• Ход 45 (потеря 9158 CP). Паттерн: missed_own_mate
+  Соперник: chickyto
+  FEN: Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45
+  Лучший ход: d8d7
+  Тренируй: https://lichess.org/analysis/standard/Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8_b_-_-_1_45
+
+• Ход 43 (потеря 9138 CP). Паттерн: missed_own_mate
+  Соперник: chickyto
+  FEN: 3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8 b - - 0 43
+  Лучший ход: c7c2
+  Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8_b_-_-_0_43
+
 • Ход 43 (потеря 1000 CP). Паттерн: missed_own_mate
   Соперник: j4m3sster
   FEN: 1n4Q1/1P2b3/5p1k/p4B1p/P5p1/8/6K1/8 w - - 8 43
   Лучший ход: g8g6
   Тренируй: https://lichess.org/analysis/standard/1n4Q1/1P2b3/5p1k/p4B1p/P5p1/8/6K1/8_w_-_-_8_43
-
-• Ход 55 (потеря 1000 CP). Паттерн: missed_own_mate
-  Соперник: ninja0araji
-  FEN: 4k3/6R1/1p5R/pP6/6Kp/5P2/8/8 w - - 4 55
-  Лучший ход: h6h8
-  Тренируй: https://lichess.org/analysis/standard/4k3/6R1/1p5R/pP6/6Kp/5P2/8/8_w_-_-_4_55
-
-• Ход 41 (потеря 1000 CP). Паттерн: missed_own_mate
-  Соперник: tactician_07
-  FEN: 8/8/2pB4/3b3p/1P4k1/5p2/r7/3R2K1 b - - 1 41
-  Лучший ход: f3f2
-  Тренируй: https://lichess.org/analysis/standard/8/8/2pB4/3b3p/1P4k1/5p2/r7/3R2K1_b_-_-_1_41
-
-• Ход 26 (потеря 1000 CP). Паттерн: positional
-  Соперник: sametvsever
-  FEN: 6k1/2R4p/pn1p2p1/2b1qp2/8/1P1Q4/P3N1PP/5K2 w - - 4 26
-  Лучший ход: d3c3
-  Тренируй: https://lichess.org/analysis/standard/6k1/2R4p/pn1p2p1/2b1qp2/8/1P1Q4/P3N1PP/5K2_w_-_-_4_26
 
