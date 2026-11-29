@@ -1,8 +1,14 @@
 ============================================================
  🛡️ ТРЕНАЖЕР АНТИ-АГРЕССОРА
 ============================================================
-Найдено зевков против агрессоров: 561
+Найдено зевков против агрессоров: 567
 Топ-5 позиций для разбора (открой в Lichess):
+
+• Ход 36 (потеря 9350 CP). Паттерн: allowed_opponent_mate
+  Соперник: zugzwang1201
+  FEN: 1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5 w - - 0 36
+  Лучший ход: b1a1
+  Тренируй: https://lichess.org/analysis/standard/1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5_w_-_-_0_36
 
 • Ход 43 (потеря 1000 CP). Паттерн: missed_own_mate
   Соперник: j4m3sster
@@ -27,10 +33,4 @@
   FEN: 6k1/2R4p/pn1p2p1/2b1qp2/8/1P1Q4/P3N1PP/5K2 w - - 4 26
   Лучший ход: d3c3
   Тренируй: https://lichess.org/analysis/standard/6k1/2R4p/pn1p2p1/2b1qp2/8/1P1Q4/P3N1PP/5K2_w_-_-_4_26
-
-• Ход 25 (потеря 1000 CP). Паттерн: allowed_opponent_mate
-  Соперник: panku2014
-  FEN: r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2 w - - 3 25
-  Лучший ход: f1e1
-  Тренируй: https://lichess.org/analysis/standard/r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2_w_-_-_3_25
 

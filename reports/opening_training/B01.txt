@@ -1,9 +1,9 @@
 # Домашняя работа: B01
-# Winrate: 52.0%
+# Winrate: 52.1%
 # ACPL: деб 33 / мит 59 / энд 41
-# Eval после дебюта: -0.3
-# Линия-убийца: e2e4 d7d5 e4e5 d5d4 g1f3 e7e6 f1c4 c7c6 d2d3 b7b5 c4b3 a7a5 a2a3 a5a4 b3a2 b8d7 d1e2 d8b6 b1d2 g8e7 (11 зевков)
-# Окно уязвимости: 31+ (434 зевков)
+# Eval после дебюта: -0.1
+# Линия-убийца: e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 g1f3 g8f6 d2d3 c8g4 c1d2 b8c6 f1e2 e8c8 h2h3 g4h5 f3h2 h5g6 e1g1 e7e5 (12 зевков)
+# Окно уязвимости: 31+ (435 зевков)
 # Точка невозврата: после 64-го хода (100% поражений)
 
 # Позиция 1: Ход 25, потеря 9559 CP
@@ -21,13 +21,13 @@ FEN: r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4 b - - 0 24
 Лучший ход (Stockfish): Rxd1+
 Ссылка: https://lichess.org/analysis/standard/r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4_b_-_-_0_24
 
-# Позиция 4: Ход 43, потеря 9056 CP
+# Позиция 4: Ход 35, потеря 9168 CP
+FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
+Лучший ход (Stockfish): Qxh2#
+Ссылка: https://lichess.org/analysis/standard/2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K_b_-_-_1_35
+
+# Позиция 5: Ход 43, потеря 9056 CP
 FEN: 8/8/7P/2b1p3/4k3/pK3p2/8/8 b - - 0 43
 Лучший ход (Stockfish): f2
 Ссылка: https://lichess.org/analysis/standard/8/8/7P/2b1p3/4k3/pK3p2/8/8_b_-_-_0_43
-
-# Позиция 5: Ход 44, потеря 1014 CP
-FEN: 8/5R2/1k3p2/3p4/P2b2P1/4p2P/5P2/6K1 b - - 1 44
-Лучший ход (Stockfish): e2
-Ссылка: https://lichess.org/analysis/standard/8/5R2/1k3p2/3p4/P2b2P1/4p2P/5P2/6K1_b_-_-_1_44
 
