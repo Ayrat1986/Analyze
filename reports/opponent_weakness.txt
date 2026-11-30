@@ -8,8 +8,8 @@
   ACPL > 90 (очень слабый)   356п, 37.9%
 
 📊 ПО СТИЛЮ (из opponent_style.csv):
-  universal       554п, 44.2%, ACPL 56
-  positional      188п, 67.0%, ACPL 50
+  universal       553п, 44.3%, ACPL 56
+  positional      186п, 66.7%, ACPL 50
   aggressive       90п, 23.3%, ACPL 68
   tactical         39п, 38.5%, ACPL 57
 
