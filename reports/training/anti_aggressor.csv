@@ -1,4 +1,5 @@
 url,white,black,opponent,move_num,loss_cp,fen,best_move,pattern
+https://www.chess.com/game/live/188472613454,LionDinamic,Ayrat_1986,liondinamic,29,9827,1k6/1p2rpp1/4p1p1/PP1n2P1/8/5Q1P/2q2PB1/3R2K1 b - - 0 29,e7d7,allowed_opponent_mate
 https://www.chess.com/game/live/188269812116,Ayrat_1986,ZugZwang1201,zugzwang1201,36,9350,1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5 w - - 0 36,b1a1,allowed_opponent_mate
 https://www.chess.com/game/live/188279674944,chickyto,Ayrat_1986,chickyto,44,9191,3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8 b - - 2 44,e4d3,missed_own_mate
 https://www.chess.com/game/live/188461989536,Ayrat_1986,Thipsay,thipsay,33,9168,8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4 w - - 4 33,g3h2,allowed_opponent_mate
@@ -98,4 +99,3 @@ https://www.chess.com/game/live/173688634608,Estronas,Ayrat_1986,estronas,17,565
 https://www.chess.com/game/live/186054112226,Ayrat_1986,Rednass22,rednass22,51,563,8/7k/1p1p1Bp1/p1pQ1pP1/P1P2P2/1P6/4rK2/4r3 w - - 10 51,f2g3,positional
 https://www.chess.com/game/live/184619462998,Shawon_10231609,Ayrat_1986,shawon_10231609,27,563,4rr2/1ppR2pk/p5bp/8/8/2Q1n2P/PPP3P1/3R2K1 b - - 1 27,f8g8,allowed_opponent_mate
 https://www.chess.com/game/live/186799279884,Ayrat_1986,rhuanbraga,rhuanbraga,30,562,3r1rk1/1Q3p1p/p5p1/5nB1/4p1qP/P3R1P1/1P3PK1/2R5 w - - 2 30,e3e4,lost_piece
-https://www.chess.com/game/live/186415233422,Ayrat_1986,Stickfish18,stickfish18,55,557,8/5Rpp/2k5/2r1P3/5PP1/7r/3K4/8 w - - 1 55,f7a7,allowed_opponent_mate
