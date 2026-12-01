@@ -1,4 +1,4 @@
-Сформирована: 2026-11-30 13:00
+Сформирована: 2026-12-01 05:06
 Причина включения указана у каждой позиции. Не более 1 позиции из одной партии, не более 2 на pattern_tag.
 Свежих (7 дней): 10 | Случайных из топ-100: 0
 
@@ -66,12 +66,12 @@
      Лучше:   Ke6  (UCI d6e6)
      Тренируй: https://lichess.org/analysis/standard/3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8_w_-_-_0_60
 
-  9. Ayrat_1986 vs bopielmariongle (24.11.26, ход 39, потеря 1000 CP)
+  9. protipWarhorses vs Ayrat_1986 (29.11.26, ход 36, потеря 992 CP)
      Причина включения: свежая ошибка (≤7 дней)
-     FEN: 8/p4p1k/3b1Prp/3Pp2Q/P1p1q3/2P2R1P/3B2PK/8 w - - 2 39
-     Сыграно: Be3  (UCI d2e3)
-     Лучше:   Bxh6  (UCI d2h6)
-     Тренируй: https://lichess.org/analysis/standard/8/p4p1k/3b1Prp/3Pp2Q/P1p1q3/2P2R1P/3B2PK/8_w_-_-_2_39
+     FEN: 7R/3k1p1p/p3p1p1/4b3/1P6/P7/2K2PPP/8 b - - 1 36
+     Сыграно: h5  (UCI h7h5)
+     Лучше:   Bxh8  (UCI e5h8)
+     Тренируй: https://lichess.org/analysis/standard/7R/3k1p1p/p3p1p1/4b3/1P6/P7/2K2PPP/8_b_-_-_1_36
 
   10. MemoryReboot_0 vs Ayrat_1986 (24.11.26, ход 30, потеря 987 CP)
      Причина включения: свежая ошибка (≤7 дней)
