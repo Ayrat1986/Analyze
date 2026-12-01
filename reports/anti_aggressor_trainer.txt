@@ -1,7 +1,7 @@
 ============================================================
  🛡️ ТРЕНАЖЕР АНТИ-АГРЕССОРА
 ============================================================
-Найдено зевков против агрессоров: 574
+Найдено зевков против агрессоров: 584
 Топ-5 позиций для разбора (открой в Lichess):
 
 • Ход 36 (потеря 9350 CP). Паттерн: allowed_opponent_mate
@@ -16,21 +16,21 @@
   Лучший ход: e4d3
   Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8_b_-_-_2_44
 
+• Ход 33 (потеря 9168 CP). Паттерн: allowed_opponent_mate
+  Соперник: thipsay
+  FEN: 8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4 w - - 4 33
+  Лучший ход: g3h2
+  Тренируй: https://lichess.org/analysis/standard/8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4_w_-_-_4_33
+
 • Ход 45 (потеря 9158 CP). Паттерн: missed_own_mate
   Соперник: chickyto
   FEN: Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45
   Лучший ход: d8d7
   Тренируй: https://lichess.org/analysis/standard/Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8_b_-_-_1_45
 
-• Ход 43 (потеря 9138 CP). Паттерн: missed_own_mate
-  Соперник: chickyto
-  FEN: 3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8 b - - 0 43
-  Лучший ход: c7c2
-  Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8_b_-_-_0_43
-
-• Ход 43 (потеря 1000 CP). Паттерн: missed_own_mate
-  Соперник: j4m3sster
-  FEN: 1n4Q1/1P2b3/5p1k/p4B1p/P5p1/8/6K1/8 w - - 8 43
-  Лучший ход: g8g6
-  Тренируй: https://lichess.org/analysis/standard/1n4Q1/1P2b3/5p1k/p4B1p/P5p1/8/6K1/8_w_-_-_8_43
+• Ход 47 (потеря 9150 CP). Паттерн: missed_own_mate
+  Соперник: beurbon
+  FEN: 8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2 w - - 2 47
+  Лучший ход: c3c7
+  Тренируй: https://lichess.org/analysis/standard/8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2_w_-_-_2_47
 

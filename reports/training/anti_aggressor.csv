@@ -1,8 +1,11 @@
 url,white,black,opponent,move_num,loss_cp,fen,best_move,pattern
 https://www.chess.com/game/live/188269812116,Ayrat_1986,ZugZwang1201,zugzwang1201,36,9350,1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5 w - - 0 36,b1a1,allowed_opponent_mate
 https://www.chess.com/game/live/188279674944,chickyto,Ayrat_1986,chickyto,44,9191,3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8 b - - 2 44,e4d3,missed_own_mate
+https://www.chess.com/game/live/188461989536,Ayrat_1986,Thipsay,thipsay,33,9168,8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4 w - - 4 33,g3h2,allowed_opponent_mate
 https://www.chess.com/game/live/188279674944,chickyto,Ayrat_1986,chickyto,45,9158,Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45,d8d7,missed_own_mate
+https://www.chess.com/game/live/188462176174,Ayrat_1986,Beurbon,beurbon,47,9150,8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2 w - - 2 47,c3c7,missed_own_mate
 https://www.chess.com/game/live/188279674944,chickyto,Ayrat_1986,chickyto,43,9138,3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8 b - - 0 43,c7c2,missed_own_mate
+https://www.chess.com/game/live/188461989536,Ayrat_1986,Thipsay,thipsay,31,9122,8/pp2n2p/5k2/8/3b1K2/3b1P1P/1r4P1/2R5 w - - 0 31,c1e1,allowed_opponent_mate
 https://www.chess.com/game/live/186645882996,Ayrat_1986,J4m3sSter,j4m3sster,43,1000,1n4Q1/1P2b3/5p1k/p4B1p/P5p1/8/6K1/8 w - - 8 43,g8g6,missed_own_mate
 https://www.chess.com/game/live/186931394756,Ayrat_1986,ninja0araji,ninja0araji,55,1000,4k3/6R1/1p5R/pP6/6Kp/5P2/8/8 w - - 4 55,h6h8,missed_own_mate
 https://www.chess.com/game/live/187205015038,Tactician_07,Ayrat_1986,tactician_07,41,1000,8/8/2pB4/3b3p/1P4k1/5p2/r7/3R2K1 b - - 1 41,f3f2,missed_own_mate
@@ -85,6 +88,7 @@ https://www.chess.com/game/live/184736377900,EatingMyMeal,Ayrat_1986,eatingmymea
 https://www.chess.com/game/live/173234658632,Ayrat_1986,1YaraYaraPhonk,1yarayaraphonk,28,586,2r1r1k1/1p3p2/5p1p/p2Bb2P/2Pp1P2/P5q1/1PQN4/4RRK1 w - - 5 28,g1h1,lost_piece
 https://www.chess.com/game/live/186254895748,sireiously,Ayrat_1986,sireiously,38,585,8/k5p1/pBp5/3q4/8/1P1rQNPP/P4PK1/8 b - - 0 38,a7b7,positional
 https://www.chess.com/game/live/186608277842,Ayrat_1986,Christ333888,christ333888,50,583,3r2k1/p4p2/1p2pQp1/8/P7/1P5P/3q2P1/2R4K w - - 11 50,c1c6,positional
+https://www.chess.com/game/live/188461989536,Ayrat_1986,Thipsay,thipsay,17,581,4k1nr/pp5p/8/5pp1/1b6/4PKB1/bP1r1PPP/2R2BNR w k - 0 17,g3e5,positional
 https://www.chess.com/game/live/173280318410,Ayrat_1986,RisingAA,risingaa,24,580,2rr2k1/2N2pbp/1Q2p1p1/p6q/2P1n3/B2nPN2/P4PPP/1R1R2K1 w - - 3 24,c7e6,positional
 https://www.chess.com/game/live/184936813744,ItsDanTheMan123,Ayrat_1986,itsdantheman123,23,578,1r4k1/p4ppb/4p2p/2qp4/3NnQ2/2P4P/P4PP1/R3R1K1 b - - 3 23,b8c8,lost_piece
 https://www.chess.com/game/live/184621750234,Ayrat_1986,Shawon_10231609,shawon_10231609,29,576,3r2k1/4bppp/p1R5/4pq2/1P1Bn3/P3P2P/1Q3PP1/3R2K1 w - - 0 29,b2c2,positional
@@ -95,7 +99,3 @@ https://www.chess.com/game/live/186054112226,Ayrat_1986,Rednass22,rednass22,51,5
 https://www.chess.com/game/live/184619462998,Shawon_10231609,Ayrat_1986,shawon_10231609,27,563,4rr2/1ppR2pk/p5bp/8/8/2Q1n2P/PPP3P1/3R2K1 b - - 1 27,f8g8,allowed_opponent_mate
 https://www.chess.com/game/live/186799279884,Ayrat_1986,rhuanbraga,rhuanbraga,30,562,3r1rk1/1Q3p1p/p5p1/5nB1/4p1qP/P3R1P1/1P3PK1/2R5 w - - 2 30,e3e4,lost_piece
 https://www.chess.com/game/live/186415233422,Ayrat_1986,Stickfish18,stickfish18,55,557,8/5Rpp/2k5/2r1P3/5PP1/7r/3K4/8 w - - 1 55,f7a7,allowed_opponent_mate
-https://www.chess.com/game/live/173990820568,Ayrat_1986,Virat_269_kohli,virat_269_kohli,28,557,Q4bk1/5p1p/4p1p1/4n3/4P3/5P2/P3q1PP/5RK1 w - - 0 28,a8d8,allowed_opponent_mate
-https://www.chess.com/game/live/186415233422,Ayrat_1986,Stickfish18,stickfish18,25,554,1r2r1k1/5ppp/2p3q1/p1Q5/8/PP2Pn2/3B1PPP/1R1R2K1 w - - 3 25,g1h1,allowed_opponent_mate
-https://www.chess.com/game/live/184174768172,StellarChess,Ayrat_1986,stellarchess,22,554,3rr1k1/ppq1pp2/2p1R1pB/7p/2Pb3P/5N2/PP1Q1PP1/3R2K1 b - - 0 22,d4f6,lost_piece
-https://www.chess.com/game/live/184420714292,Ayrat_1986,failedclassicalplayer,failedclassicalplayer,36,554,3q3k/p3R2p/6p1/8/3r4/2Q4P/P5BK/8 w - - 0 36,e7e8,positional
