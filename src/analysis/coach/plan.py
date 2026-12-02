@@ -1,6 +1,7 @@
 # ============================================================
-# analysis/coach/plan.py — v28.2
-# FIX: Актуализирована рекомендация по эндшпилю для 2500+ пули.
+# analysis/coach/plan.py — v28.3
+# FIX: Корректный знаменатель для слива +3.0 (от партий с перевесом >= +3.0)
+#      и единый лимит сессии = 14 партий (синхронно с behavior_tracker.py).
 # ============================================================
 import os
 import sqlite3
@@ -10,6 +11,7 @@ import _common
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 REPORTS_DIR = str(_common.REPORTS_DIR)
+SESSION_LIMIT = 14
 
 
 def _conn():
@@ -72,14 +74,24 @@ def report_coach_plan_weekly():
     total_7, blunder_7 = total_7 or 0, blunder_7 or 0
     blunder_rate = (blunder_7 / total_7 * 100) if total_7 else 0
 
-    # Слив +3.0 за 50 игр
+    # Слив +3.0 за последние 50 игр (знаменатель — партии с перевесом >= +3.0)
     cur.execute("""
-        SELECT COUNT(*), SUM(CASE WHEN max_eval_advantage >= 300 AND won=0 AND draw=0 THEN 1 ELSE 0 END)
-        FROM (SELECT max_eval_advantage, won, draw FROM games WHERE is_lag=0 AND is_cheater=0 AND max_eval_advantage IS NOT NULL ORDER BY end_time DESC LIMIT 50)
+        SELECT
+            COUNT(*),
+            SUM(CASE WHEN max_eval_advantage >= 300 THEN 1 ELSE 0 END),
+            SUM(CASE WHEN max_eval_advantage >= 300 AND won=0 AND draw=0 THEN 1 ELSE 0 END)
+        FROM (
+            SELECT max_eval_advantage, won, draw
+            FROM games
+            WHERE is_lag=0 AND is_cheater=0 AND max_eval_advantage IS NOT NULL
+            ORDER BY end_time DESC
+            LIMIT 50
+        )
     """)
-    total_50, sliv_50 = cur.fetchone()
-    total_50, sliv_50 = total_50 or 0, sliv_50 or 0
-    sliv_rate = (sliv_50 / total_50 * 100) if total_50 else 0
+    total_50, adv_50, sliv_50 = cur.fetchone()
+    total_50, adv_50, sliv_50 = total_50 or 0, adv_50 or 0, sliv_50 or 0
+    sliv_rate = (sliv_50 / adv_50 * 100) if adv_50 else 0
+    sliv_rate_all = (sliv_50 / total_50 * 100) if total_50 else 0
 
     # Таймауты (90д) с разделением по позиции
     cur.execute("""
@@ -114,7 +126,8 @@ def report_coach_plan_weekly():
         w(f"    {blunder_7}/{total_7} = {blunder_rate:.1f}%  | {_reliability(total_7)}")
         w()
         w(f"  Слив преимущества +3.0 (последние 50 партий):")
-        w(f"    от всех партий:        {sliv_50}/{total_50} = {sliv_rate:.1f}%  | {_reliability(total_50)}")
+        w(f"    от партий с перевесом: {sliv_50}/{adv_50} = {sliv_rate:.1f}%  | {_reliability(adv_50, 'партий с +3.0')}")
+        w(f"    от всех 50 партий:     {sliv_50}/{total_50} = {sliv_rate_all:.1f}%")
         w()
         w(f"  Просрочки (90д):")
         w(f"    Проигрыши по времени: {t_loss} (из них из выигранной позиции: {t_loss_win})")
@@ -151,7 +164,7 @@ def report_coach_plan_weekly():
 
         w("  Д7 — Отдых / анализ одной партии.")
         w()
-        w(" ⚠️ Правило: после 17 партий — перерыв 15 мин.")
+        w(f" ⚠️ Правило: после {SESSION_LIMIT} партий — перерыв 15 мин.")
 
     conn.close()
     print(f"\n✅ {path}")
