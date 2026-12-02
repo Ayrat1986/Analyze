@@ -1,8 +1,8 @@
 # ============================================================
-# analysis/psych_state/combined_rating.py (v28.2)
-# FIX: Расчёт CombinedR в «Сладком темпе» по фактическому
-#      среднему времени бакета вместо фиктивных midpoints;
-#      корректный fallback коэффициентов при малой выборке.
+# analysis/psych_state/combined_rating.py (v28.3)
+# FIX: Зафиксированы эталонные константы шкалы 3200 (speed_b=3200,
+#      speed_k=-575) без перезаписи при калибровке весов w1/w2;
+#      добавлен порог N >= 15 для выбора «Сладкого темпа».
 # ============================================================
 import json
 import statistics
@@ -13,9 +13,12 @@ from analysis.common import report_context, WINDOWS, window_label, window_cutoff
 from core.метрики import game_rating, speed_rating, combined_rating
 from core.time_control import is_primary
 from .common import _conn, _is_player_white
-from .speed_rating import _compute_avg_time, _calibrate, _linear_fit
+from .speed_rating import _compute_avg_time
 
 COEFS_PATH = str(_common.BASE_DIR / "data" / "combined_rating_coefs.json")
+DEFAULT_SPEED_B = 3200.0
+DEFAULT_SPEED_K = -575.0
+MIN_BUCKET_GAMES = 15
 
 
 def save_coefs(coefs: dict) -> None:
@@ -45,14 +48,11 @@ def combined_rating_value(acpl: float, avg_time: float, coefs: dict = None) -> f
 
 
 def _calibrate_combined(conn, days: int = 90):
-    """Калибровка speed_b, speed_k и весов w1/w2 по фактическому перформансу."""
-    speed_calib = _calibrate(conn, days, primary_only=True)
-    if not speed_calib:
-        return None
-    k, b = _linear_fit(speed_calib)
-    if k is None or abs(k) < 50:
-        k = -545.0
-        b = 3178.0
+    """Калибровка весов w1/w2 по фактическому перформансу при фиксированных speed_b и speed_k."""
+    existing = load_coefs()
+    speed_b = float(existing.get("speed_b", DEFAULT_SPEED_B))
+    speed_k = float(existing.get("speed_k", DEFAULT_SPEED_K))
+    speed_coefs = {"speed_b": speed_b, "speed_k": speed_k}
 
     cutoff = window_cutoff_ts(days)
     cur = conn.cursor()
@@ -75,7 +75,7 @@ def _calibrate_combined(conn, days: int = 90):
             continue
         avg_time = t["avg"]
         g_r = game_rating(acpl)
-        s_r = max(1000.0, min(3200.0, b + k * avg_time))
+        s_r = speed_rating(avg_time, speed_coefs)
         score = 1.0 if won else (0.5 if draw else 0.0)
         perf = opp_rating + (score - 0.5) * 800.0
         samples.append({
@@ -87,10 +87,10 @@ def _calibrate_combined(conn, days: int = 90):
 
     if len(samples) < 30:
         return {
-            "speed_k": round(k, 1),
-            "speed_b": round(b, 1),
-            "w1": 0.75,
-            "w2": 0.25,
+            "speed_k": speed_k,
+            "speed_b": speed_b,
+            "w1": float(existing.get("w1", 0.75)),
+            "w2": float(existing.get("w2", 0.25)),
             "mae": 0.0,
             "game_r_mae": 0.0,
             "speed_r_mae": 0.0,
@@ -122,8 +122,8 @@ def _calibrate_combined(conn, days: int = 90):
     mae_test_speed = statistics.mean(abs(s["speed_r"] - s["perf"]) for s in test)
 
     coefs = {
-        "speed_k": round(k, 1),
-        "speed_b": round(b, 1),
+        "speed_k": speed_k,
+        "speed_b": speed_b,
         "w1": best_w1,
         "w2": best_w2,
         "mae": round(mae_test_comb, 1),
@@ -146,8 +146,8 @@ def report_combined_rating():
         with report_context("combined_rating") as w:
             w.w_separator(title="COMBINED RATING (GameR + SpeedR)")
             w.w("CombinedR = w1 × GameR + w2 × SpeedR")
-            w.w("GameR = 3140 − ACPL×10 (калибровано для Bullet 1+0)")
-            w.w("SpeedR = speed_b + speed_k × avg_time")
+            w.w("GameR = game_rating(ACPL) — шкала 3200 из core/метрики.py")
+            w.w("SpeedR = speed_b + speed_k × avg_time (3200 − 575 × avg_time)")
             w.w("§17: формулы — только из core/метрики.py")
             w.w("⚠️ Только 1+0 (bullet). База времени = 60 сек.")
             w.w()
@@ -172,9 +172,9 @@ def report_combined_rating():
                     coefs = saved
                     w.w(" ⚠️ Мало свежих данных для перекалибровки, загружены сохранённые веса:")
                 else:
-                    coefs = coefs or {"speed_b": 3178.0, "speed_k": -545.0, "w1": 0.75, "w2": 0.25}
+                    coefs = coefs or {"speed_b": DEFAULT_SPEED_B, "speed_k": DEFAULT_SPEED_K, "w1": 0.75, "w2": 0.25}
                     w.w(" ⚠️ Мало данных для динамической калибровки, применены стандартные веса:")
-                w.w(f" SpeedR = {coefs.get('speed_b', 3178):.0f} + ({coefs.get('speed_k', -545):.0f}) × avg_time")
+                w.w(f" SpeedR = {coefs.get('speed_b', DEFAULT_SPEED_B):.0f} + ({coefs.get('speed_k', DEFAULT_SPEED_K):.0f}) × avg_time")
                 w.w(f" CombR = {coefs.get('w1', 0.75)} × GameR + {coefs.get('w2', 0.25)} × SpeedR")
             w.w()
 
@@ -273,18 +273,22 @@ def report_combined_rating():
             w.w("  " + "-" * 52)
             best_b, best_c = None, 0
             for label, d in buckets.items():
-                if not d["acpls"]:
+                n_games = len(d["acpls"])
+                if not n_games:
                     continue
                 avg_acpl = statistics.mean(d["acpls"])
                 avg_bucket_t = statistics.mean(d["times"])
                 comb = combined_rating_value(avg_acpl, avg_bucket_t, coefs)
-                if comb > best_c:
+                if n_games >= MIN_BUCKET_GAMES and comb > best_c:
                     best_c = comb
                     best_b = label
-                w.w(f"  {label:<12} {len(d['acpls']):<6} {avg_bucket_t:<8.2f} {avg_acpl:<8.1f} {comb:<12.0f}")
+                note = "" if n_games >= MIN_BUCKET_GAMES else f"  (мало игр, N<{MIN_BUCKET_GAMES})"
+                w.w(f"  {label:<12} {n_games:<6} {avg_bucket_t:<8.2f} {avg_acpl:<8.1f} {comb:<12.0f}{note}")
             if best_b:
-                w.w(f"\n  🎯 Сладкий темп: {best_b} сек/ход (CombinedR ≈ {best_c:.0f})")
+                w.w(f"\n  🎯 Сладкий темп: {best_b} сек/ход (CombinedR ≈ {best_c:.0f}, N ≥ {MIN_BUCKET_GAMES})")
                 w.w("     Играй в этом темпе — максимальный рейтинг.")
+            else:
+                w.w(f"\n  ℹ️ Недостаточно данных для определения сладкого темпа (нужно N ≥ {MIN_BUCKET_GAMES} в корзине).")
 
     finally:
         conn.close()
