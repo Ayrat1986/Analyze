@@ -1,7 +1,7 @@
 # ============================================================
-# analysis/psych_state/speed_rating.py (v28.3)
-# FIX: Синхронизация формул с core/метрики.py (потолок 3200)
-#      и расчёт реального оптимума темпа с учётом ACPL и GameR.
+# analysis/psych_state/speed_rating.py (v28.4)
+# FIX: Синхронизация формул с core/метрики.py (потолок 3200),
+#      обратная совместимость _calibrate и _linear_fit для combined_rating.py.
 # ============================================================
 import json
 import statistics
@@ -66,8 +66,11 @@ def _compute_avg_time(clocks_raw, evals_raw, player_is_white, time_control="60")
     }
 
 
-def _calibrate(conn, days, coefs, primary_only: bool = True):
+def _calibrate(conn, days, primary_only: bool = True, coefs: dict = None):
     """Bucket by avg_time → avg my_rating, avg acpl, GameR, SpeedR."""
+    if coefs is None:
+        coefs = _load_coefs()
+
     cur = conn.cursor()
     cutoff = window_cutoff_ts(days)
     cur.execute("""
@@ -136,6 +139,24 @@ def _calibrate(conn, days, coefs, primary_only: bool = True):
     return result
 
 
+def _linear_fit(calib):
+    """Линейная регрессия: rating = b + k × avg_time (совместимость с combined_rating.py)."""
+    if len(calib) < 3:
+        return None, None
+    xs = [r["avg_time"] for r in calib]
+    ys = [r["avg_rating"] for r in calib]
+    n = len(xs)
+    mean_x = sum(xs) / n
+    mean_y = sum(ys) / n
+    num = sum((xs[i] - mean_x) * (ys[i] - mean_y) for i in range(n))
+    den = sum((xs[i] - mean_x) ** 2 for i in range(n))
+    if den <= 0:
+        return None, None
+    k = num / den
+    b = mean_y - k * mean_x
+    return k, b
+
+
 def _find_sweet_spot(calib):
     """Находит реальный рабочий оптимум темпа по корзинам с достаточной выборкой."""
     if not calib:
@@ -163,7 +184,7 @@ def report_speed_rating():
 
         for days in WINDOWS:
             w.w_separator(title=f"ОКНО: {window_label(days)}")
-            calib = _calibrate(conn, days, coefs, primary_only=True)
+            calib = _calibrate(conn, days, primary_only=True, coefs=coefs)
             if not calib:
                 w.w("⚠️ Нет данных.")
                 w.w()
