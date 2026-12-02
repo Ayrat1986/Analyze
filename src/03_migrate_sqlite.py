@@ -1,7 +1,8 @@
 # ============================================================
-# 03_migrate_sqlite.py — v25.1
+# 03_migrate_sqlite.py — v25.2
 # P2: INSERT OR REPLACE → ON CONFLICT(url) DO UPDATE SET.
-# FIX: Исправлено количество плейсхолдеров (было 54, нужно 53).
+# FIX: Исправлено количество плейсхолдеров (53 колонки).
+# FIX v25.2: Динамическая синхронизация is_cheater по data/cheaters.txt.
 # ============================================================
 import json
 import os
@@ -11,6 +12,7 @@ import glob
 from datetime import datetime
 
 import _common
+from _chess_utils import load_known_cheaters
 from core.метрики import game_rating
 
 from analysis.constants import (
@@ -90,6 +92,7 @@ CREATE INDEX IF NOT EXISTS idx_trainer_next_review ON trainer_progress(next_revi
 CREATE INDEX IF NOT EXISTS idx_games_dashboard ON games(end_time, my_rating, opp_rating);
 """
 
+
 def migrate_schema(conn):
     cur = conn.cursor()
     cur.execute("PRAGMA table_info(games)")
@@ -128,6 +131,7 @@ def migrate_schema(conn):
             print(f"  ➕ blunders.{name} ({typ})")
     conn.commit()
 
+
 def migrate_version(conn):
     v = conn.execute("PRAGMA user_version").fetchone()[0]
     if v < SCHEMA_VERSION:
@@ -136,6 +140,7 @@ def migrate_version(conn):
     else:
         print(f"📦 Schema version: {v} (актуальна)")
     conn.commit()
+
 
 def make_backup():
     if not os.path.exists(DB_FILE):
@@ -151,6 +156,7 @@ def make_backup():
     except Exception as e:
         print(f"⚠️ Бэкап не удался: {e}")
 
+
 def clean_orphans(conn):
     cur = conn.cursor()
     cur.execute("DELETE FROM blunders WHERE game_url NOT IN (SELECT url FROM games)")
@@ -159,7 +165,8 @@ def clean_orphans(conn):
     if orphans:
         print(f"🧹 Очищено сирот в blunders: {orphans}")
     else:
-        print(f"🧹 Сирот нет.")
+        print("🧹 Сирот нет.")
+
 
 def check_fk(conn):
     cur = conn.cursor()
@@ -170,11 +177,12 @@ def check_fk(conn):
         for v in violations[:5]:
             print(f"   {v}")
     else:
-        print(f"✅ FK-проверка пройдена (0 нарушений).")
+        print("✅ FK-проверка пройдена (0 нарушений).")
+
 
 def main():
     print("=" * 60)
-    print(" 03_migrate_sqlite.py — v25.1 (ON CONFLICT, fix placeholders)")
+    print(" 03_migrate_sqlite.py — v25.2 (ON CONFLICT, sync cheaters)")
     print("=" * 60)
 
     if not os.path.exists(CACHE_FILE):
@@ -193,12 +201,14 @@ def main():
 
     conn = sqlite3.connect(DB_FILE)
     conn.execute("PRAGMA foreign_keys = ON")
-    print(f"✅ PRAGMA foreign_keys = ON")
+    print("✅ PRAGMA foreign_keys = ON")
 
     conn.executescript(SCHEMA)
     migrate_schema(conn)
     migrate_version(conn)
     clean_orphans(conn)
+
+    known_cheaters = set(load_known_cheaters())
 
     games_inserted = 0
     blunders_inserted = 0
@@ -275,7 +285,6 @@ def main():
     """
 
     for url, r in cache.items():
-        # Пропускаем служебные ключи
         if not isinstance(r, dict):
             continue
 
@@ -283,13 +292,15 @@ def main():
         clocks_json = json.dumps(r.get("clocks", []), ensure_ascii=False)
         eval_history_json = json.dumps(r.get("eval_history", []), ensure_ascii=False)
         gr = game_rating(r.get("acpl", 0))
+        opp_user_lower = (r.get("opponent_username") or "").lower()
+        is_cheater_flag = int(bool(r.get("is_cheater")) or (opp_user_lower in known_cheaters))
 
         conn.execute(UPSERT_GAMES, (
             url, r.get("end_time", 0), r.get("white"), r.get("black"),
             r.get("opening"), r.get("eco"),
             r.get("my_rating", 0), r.get("opponent_rating", 0), r.get("opponent_username"),
             int(bool(r.get("won"))), int(bool(r.get("draw"))), r.get("reason"),
-            int(bool(r.get("is_cheater"))), int(bool(r.get("is_lag"))),
+            is_cheater_flag, int(bool(r.get("is_lag"))),
             int(bool(r.get("end_berserk"))), r.get("game_length", 0),
             r.get("acpl", 0), r.get("acpl_normal", 0), r.get("acpl_berserk", 0),
             r.get("accuracy", 0), r.get("moves_normal", 0), r.get("moves_berserk", 0),
