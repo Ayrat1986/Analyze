@@ -1,13 +1,13 @@
 # ============================================================
-# analysis/psych_state/psych_tilt.py (v25.0)
+# analysis/psych_state/psych_tilt.py (v28.2)
 # Фикс §30: каскадный тильт — % партий, не % зевков.
-# Удалён report_tilt_timer (см. PROJECT_RULES §28).
+# FIX v28.2: Кэппинг MIN(loss_cp, 1000) в report_panic_curve,
+#            исключение move_uci == best_move_uci.
 # ============================================================
-import os
 import json
 from collections import defaultdict
 from analysis.common import report_context
-from .common import _conn, REPORTS_DIR, _is_player_white
+from .common import _conn, _is_player_white
 
 
 def _phase_of_move(move_num):
@@ -19,16 +19,18 @@ def _phase_of_move(move_num):
 
 
 def report_panic_curve():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
 
     time_labels = [" > 10 сек", "5-10 сек", "3-5 сек", "2-3 сек", "1-2 сек", "< 1 сек"]
     local_buckets = {k: {"n": 0, "loss_sum": 0} for k in time_labels}
 
     cur.execute("""
-        SELECT b.move_num, b.loss_cp, g.white, g.clocks
+        SELECT b.move_num, MIN(b.loss_cp, 1000), g.white, g.clocks
         FROM blunders b JOIN games g ON g.url = b.game_url
         WHERE g.is_cheater=0 AND g.is_lag=0
           AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
+          AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
     """)
     for move_num, loss_cp, white, clocks_raw in cur.fetchall():
         try:
@@ -52,7 +54,7 @@ def report_panic_curve():
                 else:
                     k = "< 1 сек"
                 local_buckets[k]["n"] += 1
-                local_buckets[k]["loss_sum"] += loss_cp
+                local_buckets[k]["loss_sum"] += loss_cp or 0
         except Exception:
             continue
 
@@ -83,10 +85,11 @@ def report_panic_curve():
 
 def report_cascade_tilt():
     """
-    v25.0: считаем % ПАРТИЙ с каскадом, а не % зевков.
+    v25.0+: считаем % ПАРТИЙ с каскадом, а не % зевков.
     Определение каскада: ≥2 моих зевка (без берсерка) с разницей ≤5 ходов.
     """
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
 
     cur.execute("""
         SELECT b.game_url, b.move_num
@@ -94,6 +97,7 @@ def report_cascade_tilt():
         WHERE g.is_lag=0 AND g.is_cheater=0
           AND b.is_my_blunder=1
           AND b.is_berserk=0 AND b.is_instant=0
+          AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
         ORDER BY b.game_url, b.move_num
     """)
     rows = cur.fetchall()
@@ -161,7 +165,8 @@ def report_cascade_tilt():
 
 
 def report_aggression_profile():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
 
     cur.execute("""
         SELECT url, white, won, my_rating, eval_history, opp_rating
@@ -171,8 +176,10 @@ def report_aggression_profile():
     """)
     rows = cur.fetchall()
 
-    rating_stats = {k: {"n": 0, "agg_sum": 0, "wins": 0}
-                    for k in ["2400-2499", "2500-2599", "2600-2699", "2700+"]}
+    rating_stats = {
+        k: {"n": 0, "agg_sum": 0, "wins": 0}
+        for k in ["2400-2499", "2500-2599", "2600-2699", "2700+"]
+    }
 
     for url, white, won, my_rating, evals_raw, opp_rating in rows:
         try:
@@ -213,10 +220,14 @@ def report_aggression_profile():
             if d["n"] > 0:
                 w.w(f"  {k:<15} {d['n']:<8} {d['agg_sum']/d['n']:<12.1f} {d['wins']/d['n']*100:<.1f}%")
         w.w()
-        agg_2400 = (rating_stats["2400-2499"]["agg_sum"] / rating_stats["2400-2499"]["n"]
-                    if rating_stats["2400-2499"]["n"] else 0)
-        agg_2700 = (rating_stats["2700+"]["agg_sum"] / rating_stats["2700+"]["n"]
-                    if rating_stats["2700+"]["n"] else 0)
+        agg_2400 = (
+            rating_stats["2400-2499"]["agg_sum"] / rating_stats["2400-2499"]["n"]
+            if rating_stats["2400-2499"]["n"] else 0
+        )
+        agg_2700 = (
+            rating_stats["2700+"]["agg_sum"] / rating_stats["2700+"]["n"]
+            if rating_stats["2700+"]["n"] else 0
+        )
         if agg_2400 > 0 and agg_2700 > 0:
             drop = agg_2400 - agg_2700
             if drop > 1:

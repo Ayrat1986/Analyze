@@ -1,18 +1,19 @@
 # ============================================================
-# analysis/psych_state/time_management.py (v26.2)
-# FIX: Объединены time_profile, lag_report, clock_checkpoints.
+# analysis/psych_state/time_management.py (v28.2)
+# FIX: Замена white == player на _is_player_white(white),
+#      фильтр is_primary(tc) в контрольных точках 1+0,
+#      добавлены заголовки таблиц, кэппинг MIN(loss_cp, 1000)
+#      и фильтр move_uci != best_move_uci.
 # ============================================================
-import os
-import sqlite3
 import json
 import statistics
 from datetime import datetime, timedelta, timezone
 
 import _common
-from _chess_utils import parse_time_spent, rating_cat
+from _chess_utils import parse_time_spent
 from analysis.common import report_context
-from .common import _conn, REPORTS_DIR, _is_player_white, _load_clocks_evals
-from core.метрики import game_rating as calc_gr
+from core.time_control import is_primary
+from .common import _conn, _is_player_white, _load_clocks_evals
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 
@@ -20,27 +21,28 @@ DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 def report_clock_checkpoints(conn, w, days=90):
     """
     Выводит медианное время игрока, соперника и дельту
-    на 10, 20, 30, 40, 50, 60 ходах.
+    на 10, 20, 30, 40, 50, 60 ходах (для контроля 1+0).
     """
     cutoff = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
     cur = conn.cursor()
     cur.execute("""
-        SELECT white, clocks FROM games
+        SELECT white, clocks, time_control FROM games
         WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
           AND clocks IS NOT NULL AND clocks != '[]'
     """, (cutoff,))
 
     checkpoints = [10, 20, 30, 40, 50, 60]
     data = {cp: {"my": [], "opp": [], "delta": []} for cp in checkpoints}
-    player = _common.CONFIG.get("player", "")
 
-    for white, clocks_raw in cur.fetchall():
+    for white, clocks_raw, tc in cur.fetchall():
+        if not is_primary(tc):
+            continue
         try:
             clocks = json.loads(clocks_raw)
         except Exception:
             continue
 
-        is_white = (white == player)
+        is_white = _is_player_white(white)
 
         for cp in checkpoints:
             idx_white = (cp * 2) - 2
@@ -55,7 +57,7 @@ def report_clock_checkpoints(conn, w, days=90):
                     data[cp]["opp"].append(opp_time)
                     data[cp]["delta"].append(my_time - opp_time)
 
-    w.w_separator(title="⏱️ ВРЕМЯ ПО КОНТРОЛЬНЫМ ТОЧКАМ (Медиана)")
+    w.w_separator(title="⏱️ ВРЕМЯ ПО КОНТРОЛЬНЫМ ТОЧКАМ (Медиана, 1+0)")
     w.w(f"  {'Ход':<6} {'Мое время':<12} {'Время сопер.':<12} {'Дельта':<10} {'N партий'}")
     w.w("  " + "-" * 55)
 
@@ -83,13 +85,16 @@ def report_time_profile(conn, w, days=90):
     w.w("📊 СЕКЦИЯ 1: ПРОСРОЧКИ")
     cur.execute("""
         SELECT timeout_at_move, COUNT(*), ROUND(AVG(timeout_with_clock), 1)
-        FROM games WHERE is_lag=0 AND is_cheater=0 AND timeout_at_move IS NOT NULL AND reason = 'просрочка'
+        FROM games
+        WHERE is_lag=0 AND is_cheater=0 AND timeout_at_move IS NOT NULL AND reason = 'просрочка'
         GROUP BY timeout_at_move ORDER BY timeout_at_move
     """)
     rows = cur.fetchall()
     if rows:
         total = sum(r[1] for r in rows)
         w.w(f"  Всего просрочек: {total}")
+        w.w(f"  {'Ход':<6} {'Просрочек':<12} {'Ср. остаток (сек)'}")
+        w.w("  " + "-" * 40)
         for move, cnt, avg_rem in sorted(rows, key=lambda x: -x[1])[:10]:
             w.w(f"  {move:<6} {cnt:<12} {avg_rem or 0:.1f}")
     else:
@@ -98,22 +103,47 @@ def report_time_profile(conn, w, days=90):
 
     w.w("📊 СЕКЦИЯ 2: ТАЙМИНГ ЗЕВКОВ")
     cur.execute("""
-        SELECT b.move_num, COUNT(*), ROUND(AVG(b.loss_cp)), ROUND(AVG(b.time_spent), 1)
+        SELECT b.move_num,
+               COUNT(*),
+               ROUND(AVG(MIN(b.loss_cp, 1000))),
+               ROUND(AVG(b.time_spent), 1)
         FROM blunders b JOIN games g ON g.url = b.game_url
-        WHERE g.is_lag=0 AND g.is_cheater=0 AND b.is_berserk=0 AND b.is_instant=0 AND b.is_my_blunder=1 AND b.time_spent IS NOT NULL
+        WHERE g.is_lag=0 AND g.is_cheater=0
+          AND b.is_berserk=0 AND b.is_instant=0 AND b.is_my_blunder=1
+          AND b.time_spent IS NOT NULL
+          AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
         GROUP BY b.move_num HAVING COUNT(*) >= 2 ORDER BY COUNT(*) DESC LIMIT 15
     """)
-    for mn, cnt, avg_loss, avg_time in cur.fetchall():
-        w.w(f"  {mn:<6} {cnt:<8} {avg_loss or 0:<12.0f} {avg_time or 0:.1f} сек")
+    blunder_rows = cur.fetchall()
+    if blunder_rows:
+        w.w(f"  {'Ход':<6} {'Зевков':<8} {'Ср.потеря':<12} {'Ср.время'}")
+        w.w("  " + "-" * 42)
+        for mn, cnt, avg_loss, avg_time in blunder_rows:
+            w.w(f"  {mn:<6} {cnt:<8} {avg_loss or 0:<12.0f} {avg_time or 0:.1f} сек")
+    else:
+        w.w("  ⚠️ Недостаточно данных по таймингу зевков.")
 
 
 def report_lag_report(conn, w):
     cur = conn.cursor()
-    cur.execute("SELECT url, white, clocks FROM games WHERE is_cheater=0 AND clocks IS NOT NULL AND clocks != '[]'")
+    cur.execute("""
+        SELECT url, white, won, draw, is_lag, clocks
+        FROM games
+        WHERE is_cheater=0 AND clocks IS NOT NULL AND clocks != '[]'
+    """)
     rows = cur.fetchall()
-    lag_games = total_games = total_anomalies = 0
-    anomaly_times = []
-    for url, white, clocks_raw in rows:
+
+    lag_games = 0
+    clean_games = 0
+    lag_score = 0.0
+    clean_score = 0.0
+    total_games = 0
+    total_anomalies = 0
+
+    lost_per_move = []
+    lost_per_game = []
+
+    for url, white, won, draw, is_lag, clocks_raw in rows:
         clocks, _ = _load_clocks_evals(clocks_raw, None)
         if not clocks:
             continue
@@ -121,20 +151,44 @@ def report_lag_report(conn, w):
         times = parse_time_spent(clocks, player_is_white)
         if len(times) < 5:
             continue
+
         total_games += 1
+        score = 1.0 if won == 1 else (0.5 if draw == 1 else 0.0)
         median_time = statistics.median(times)
         anomalies = [t for t in times if t > max(5.0, median_time * 3)]
-        if anomalies:
-            lag_games += 1
-            total_anomalies += len(anomalies)
-            anomaly_times.extend(anomalies)
 
-    w.w_separator(title="LAG REPORT — аномалии времени")
-    w.w(f"Всего партий: {total_games}")
-    w.w(f"Партий с лагом: {lag_games} ({lag_games/max(1,total_games)*100:.1f}%)")
-    w.w(f"Аномальных ходов: {total_anomalies}")
-    if anomaly_times:
-        w.w(f"Среднее время аномалии: {statistics.mean(anomaly_times):.1f} сек")
+        if anomalies or is_lag == 1:
+            lag_games += 1
+            lag_score += score
+        else:
+            clean_games += 1
+            clean_score += score
+
+        if anomalies:
+            total_anomalies += len(anomalies)
+            move_losses = [max(0.0, t - median_time) for t in anomalies]
+            lost_per_move.extend(move_losses)
+            lost_per_game.append(sum(move_losses))
+
+    w.w_separator(title="LAG REPORT — аномалии времени и потери секунд")
+    w.w(f"Всего партий с часами:    {total_games}")
+    w.w(f"Партий с лагом:           {lag_games} ({lag_games / max(1, total_games) * 100:.1f}%)")
+    w.w(f"Win% без лагов:           {clean_score / max(1, clean_games) * 100:.1f}% (N={clean_games})")
+    w.w(f"Win% с лагами:            {lag_score / max(1, lag_games) * 100:.1f}% (N={lag_games})")
+    w.w(f"Аномальных ходов:         {total_anomalies}")
+
+    if lost_per_game:
+        w.w(
+            f"Потеряно за партию (лаг): мин {min(lost_per_game):.1f} сек | "
+            f"мед {statistics.median(lost_per_game):.1f} сек | "
+            f"макс {max(lost_per_game):.1f} сек"
+        )
+    if lost_per_move:
+        w.w(
+            f"Потеряно за 1 скачок:     мин {min(lost_per_move):.1f} сек | "
+            f"ср {statistics.mean(lost_per_move):.1f} сек | "
+            f"макс {max(lost_per_move):.1f} сек"
+        )
 
 
 def run_time_management():

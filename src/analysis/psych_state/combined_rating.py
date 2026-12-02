@@ -1,10 +1,8 @@
 # ============================================================
-# analysis/psych_state/combined_rating.py (v26.0)
-# FIX v26.0:
-#   - §17: прямой расчет через core/метрики.py без bias-костылей.
-#   - Полный отчет по окнам (1/2/7/30/90/365) и 'Сладкий темп'.
-#   - Безопасная калибровка весов (w1, w2) с train/test валидацией.
-#   - Совместимость с веб-дашбордом и 09_psych_state.py.
+# analysis/psych_state/combined_rating.py (v28.2)
+# FIX: Расчёт CombinedR в «Сладком темпе» по фактическому
+#      среднему времени бакета вместо фиктивных midpoints;
+#      корректный fallback коэффициентов при малой выборке.
 # ============================================================
 import json
 import statistics
@@ -48,7 +46,7 @@ def combined_rating_value(acpl: float, avg_time: float, coefs: dict = None) -> f
 
 def _calibrate_combined(conn, days: int = 90):
     """Калибровка speed_b, speed_k и весов w1/w2 по фактическому перформансу."""
-    speed_calib = _calibrate(conn, days)
+    speed_calib = _calibrate(conn, days, primary_only=True)
     if not speed_calib:
         return None
     k, b = _linear_fit(speed_calib)
@@ -64,7 +62,6 @@ def _calibrate_combined(conn, days: int = 90):
         WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
           AND my_rating > 0 AND acpl > 0
           AND clocks IS NOT NULL AND clocks != '[]'
-          AND eval_history IS NOT NULL AND eval_history != '[]'
         ORDER BY end_time
     """, (cutoff,))
 
@@ -85,7 +82,7 @@ def _calibrate_combined(conn, days: int = 90):
             "game_r": g_r,
             "speed_r": s_r,
             "perf": perf,
-            "end_time": end_time
+            "end_time": end_time,
         })
 
     if len(samples) < 30:
@@ -101,7 +98,7 @@ def _calibrate_combined(conn, days: int = 90):
             "n_train": len(samples),
             "n_test": 0,
             "calibrated_at": datetime.now(timezone.utc).isoformat(),
-            "is_default": True
+            "is_default": True,
         }
 
     samples.sort(key=lambda s: s["end_time"])
@@ -136,7 +133,7 @@ def _calibrate_combined(conn, days: int = 90):
         "n_train": len(train),
         "n_test": len(test),
         "calibrated_at": datetime.now(timezone.utc).isoformat(),
-        "is_default": False
+        "is_default": False,
     }
     save_coefs(coefs)
     return coefs
@@ -170,10 +167,15 @@ def report_combined_rating():
                 else:
                     w.w(" ⚠️ CombinedR уступает GameR. Основной фокус на контроле зевков.")
             else:
-                coefs = load_coefs()
-                w.w(" ⚠️ Мало данных для динамической калибровки, применены стандартные веса:")
-                w.w(" SpeedR = 3178 - 545 × avg_time")
-                w.w(" CombR = 0.75 × GameR + 0.25 × SpeedR")
+                saved = load_coefs()
+                if saved:
+                    coefs = saved
+                    w.w(" ⚠️ Мало свежих данных для перекалибровки, загружены сохранённые веса:")
+                else:
+                    coefs = coefs or {"speed_b": 3178.0, "speed_k": -545.0, "w1": 0.75, "w2": 0.25}
+                    w.w(" ⚠️ Мало данных для динамической калибровки, применены стандартные веса:")
+                w.w(f" SpeedR = {coefs.get('speed_b', 3178):.0f} + ({coefs.get('speed_k', -545):.0f}) × avg_time")
+                w.w(f" CombR = {coefs.get('w1', 0.75)} × GameR + {coefs.get('w2', 0.25)} × SpeedR")
             w.w()
 
             # Динамика по всем окнам
@@ -187,7 +189,6 @@ def report_combined_rating():
                     WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
                       AND my_rating > 0 AND acpl > 0
                       AND clocks IS NOT NULL AND clocks != '[]'
-                      AND eval_history IS NOT NULL AND eval_history != '[]'
                 """, (cutoff,))
                 rows = cur.fetchall()
                 if not rows:
@@ -232,11 +233,17 @@ def report_combined_rating():
                 WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
                   AND my_rating > 0 AND acpl > 0
                   AND clocks IS NOT NULL AND clocks != '[]'
-                  AND eval_history IS NOT NULL AND eval_history != '[]'
             """, (cutoff,))
 
-            buckets = {"< 0.7": [], "0.7-0.9": [], "0.9-1.1": [], "1.1-1.3": [],
-                       "1.3-1.6": [], "1.6-2.0": [], "> 2.0": []}
+            buckets = {
+                "< 0.7": {"acpls": [], "times": []},
+                "0.7-0.9": {"acpls": [], "times": []},
+                "0.9-1.1": {"acpls": [], "times": []},
+                "1.1-1.3": {"acpls": [], "times": []},
+                "1.3-1.6": {"acpls": [], "times": []},
+                "1.6-2.0": {"acpls": [], "times": []},
+                "> 2.0": {"acpls": [], "times": []},
+            }
             for clocks_raw, evals_raw, white, acpl, tc in cur.fetchall():
                 if not is_primary(tc):
                     continue
@@ -245,29 +252,36 @@ def report_combined_rating():
                 if not t or t.get("avg") is None:
                     continue
                 avg = t["avg"]
-                if avg < 0.7: k = "< 0.7"
-                elif avg < 0.9: k = "0.7-0.9"
-                elif avg < 1.1: k = "0.9-1.1"
-                elif avg < 1.3: k = "1.1-1.3"
-                elif avg < 1.6: k = "1.3-1.6"
-                elif avg < 2.0: k = "1.6-2.0"
-                else: k = "> 2.0"
-                buckets[k].append(acpl)
+                if avg < 0.7:
+                    k = "< 0.7"
+                elif avg < 0.9:
+                    k = "0.7-0.9"
+                elif avg < 1.1:
+                    k = "0.9-1.1"
+                elif avg < 1.3:
+                    k = "1.1-1.3"
+                elif avg < 1.6:
+                    k = "1.3-1.6"
+                elif avg < 2.0:
+                    k = "1.6-2.0"
+                else:
+                    k = "> 2.0"
+                buckets[k]["acpls"].append(acpl)
+                buckets[k]["times"].append(avg)
 
-            mid = {"< 0.7": 0.6, "0.7-0.9": 0.8, "0.9-1.1": 1.0, "1.1-1.3": 1.2,
-                   "1.3-1.6": 1.45, "1.6-2.0": 1.8, "> 2.0": 2.2}
-            w.w(f"  {'Время/ход':<12} {'Игр':<6} {'ACPL':<8} {'CombinedR':<12}")
-            w.w("  " + "-" * 45)
+            w.w(f"  {'Время/ход':<12} {'Игр':<6} {'Ср.сек':<8} {'ACPL':<8} {'CombinedR':<12}")
+            w.w("  " + "-" * 52)
             best_b, best_c = None, 0
-            for label, acpls in buckets.items():
-                if not acpls:
+            for label, d in buckets.items():
+                if not d["acpls"]:
                     continue
-                avg_acpl = statistics.mean(acpls)
-                comb = combined_rating_value(avg_acpl, mid[label], coefs)
+                avg_acpl = statistics.mean(d["acpls"])
+                avg_bucket_t = statistics.mean(d["times"])
+                comb = combined_rating_value(avg_acpl, avg_bucket_t, coefs)
                 if comb > best_c:
                     best_c = comb
                     best_b = label
-                w.w(f"  {label:<12} {len(acpls):<6} {avg_acpl:<8.1f} {comb:<12.0f}")
+                w.w(f"  {label:<12} {len(d['acpls']):<6} {avg_bucket_t:<8.2f} {avg_acpl:<8.1f} {comb:<12.0f}")
             if best_b:
                 w.w(f"\n  🎯 Сладкий темп: {best_b} сек/ход (CombinedR ≈ {best_c:.0f})")
                 w.w("     Играй в этом темпе — максимальный рейтинг.")

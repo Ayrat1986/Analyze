@@ -1,11 +1,13 @@
 # ============================================================
-# analysis/game.py (v25.5)
+# analysis/game.py (v28.3)
 # FIX:
-# 1. Часы: my_time_before = clocks[i-2] для своего хода.
-# 2. momentum: считается ПОСЛЕ цикла.
-# 3. Clipping: loss для ACPL ограничивается ±1000, чтобы
-#    не раздувать среднее из-за матовых оценок.
-# 4. Маты: больше не пропускаются (continue убран).
+# 1. Исправлен баг Mate(0): при поставленном мате score.mate() == 0
+#    ошибочно давал -10000 и создавал фиктивный зевок 20000 CP.
+# 2. Если сыгран лучший ход движка (move.uci() == best_uci),
+#    raw_loss обнуляется (исключает шум глубины).
+# 3. Учёт инкремента inc_sec в time_spent и next_move_time,
+#    регистронезависимая проверка player_is_white,
+#    оценка eval_after_opening после полного 10-го хода.
 # ============================================================
 import io
 import chess
@@ -22,16 +24,18 @@ from .helpers import get_opening_name, get_result_info, describe_blunder, calcul
 from core.time_control import parse_time_control_strict, PRIMARY_BASE_SEC
 
 MATE_EVAL = 10000
-CLIP_LIMIT = 1000  # Отсечка для ACPL
+CLIP_LIMIT = 1000  # Отсечка для ACPL и хранения урона зевка
 
 
-def _eval_from_score(score) -> int:
-    """Возвращает ±MATE_EVAL для мата, иначе score()."""
+def _eval_from_score(score, board_after: chess.Board = None) -> int:
+    """Возвращает ±MATE_EVAL для мата, иначе score() в сантипешках (с позиции белых)."""
+    if board_after is not None and board_after.is_checkmate():
+        return MATE_EVAL if board_after.turn == chess.BLACK else -MATE_EVAL
     if score is None:
         return 0
     if score.is_mate():
         m = score.mate()
-        if m is None:
+        if m is None or m == 0:
             return 0
         return MATE_EVAL if m > 0 else -MATE_EVAL
     v = score.score()
@@ -49,10 +53,11 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
     from _chess_utils import (
         parse_clock, get_opponent_rating, get_my_rating,
         get_opponent_username, load_known_cheaters, classify_opponent_style,
+        is_player_white,
     )
 
     clocks = parse_clock(pgn)
-    player_is_white = game.headers.get("White", "") == player
+    player_is_white = is_player_white(game.headers.get("White", ""), player)
     my_color = chess.WHITE if player_is_white else chess.BLACK
 
     opponent_rating = get_opponent_rating(game_data, player)
@@ -66,9 +71,10 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
     won, draw, reason = res_info["won"], res_info["draw"], res_info["reason"]
 
     time_control = game_data.get("time_control", "unknown")
-    base_sec, _, _ = parse_time_control_strict(time_control)
+    base_sec, inc_sec, _ = parse_time_control_strict(time_control)
     if base_sec is None:
         base_sec = PRIMARY_BASE_SEC
+    inc = inc_sec or 0
 
     blunders = []
     total_loss = 0
@@ -128,16 +134,29 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
         score_before = info_before["score"].white()
         board_before_fen = board.fen()
 
-        board.push(move)
+        best_uci = None
+        try:
+            pv = info_before.get("pv")
+            if pv:
+                best_uci = pv[0].uci()
+        except Exception:
+            pass
 
-        info_after = engine.analyse(board, chess.engine.Limit(depth=DEPTH, time=30.0))
-        score_after = info_after["score"].white()
+        board.push(move)
+        delivered_mate = board.is_checkmate()
+
+        if delivered_mate:
+            score_after = None
+            eval_after = MATE_EVAL if is_white else -MATE_EVAL
+        else:
+            info_after = engine.analyse(board, chess.engine.Limit(depth=DEPTH, time=30.0))
+            score_after = info_after["score"].white()
+            eval_after = _eval_from_score(score_after, board)
 
         eval_before = _eval_from_score(score_before)
-        eval_after = _eval_from_score(score_after)
 
-        # Флаг, что ход связан с матом (для истории)
-        is_mate_eval = score_before.is_mate() or score_after.is_mate()
+        # Флаг, что ход связан с матом
+        is_mate_eval = score_before.is_mate() or delivered_mate or (score_after is not None and score_after.is_mate())
 
         if not is_mate_eval:
             if abs(eval_before) > 2000 or abs(eval_after) > 2000:
@@ -146,7 +165,8 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
         if is_white == player_is_white and not is_mate_eval:
             eval_by_move[move_num] = eval_before
 
-        if move_num == 10 and is_white == player_is_white:
+        # Оценка после полного 10-го хода (после ответа чёрных, либо на 10-м ходу, если партия короче)
+        if move_num == 10 and (not is_white or i == len(moves) - 1):
             eval_after_opening = eval_after if player_is_white else -eval_after
 
         if is_white == player_is_white:
@@ -161,7 +181,9 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
                 moves_in_winning_position += 1
             our_move_indices.append(i)
 
-        if is_white:
+        if delivered_mate or (best_uci and move.uci() == best_uci):
+            raw_loss = 0
+        elif is_white:
             raw_loss = eval_before - eval_after
         else:
             raw_loss = eval_after - eval_before
@@ -177,7 +199,7 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
                 prev_clock = clocks[i - 2] if i >= 2 else base_sec
                 curr_clock = clocks[i]
                 if prev_clock is not None and curr_clock is not None:
-                    time_spent = prev_clock - curr_clock
+                    time_spent = max(0.0, prev_clock - curr_clock + inc)
 
             is_berserk = (
                 (my_time_before is not None and my_time_before < BERSERK_TIME) or
@@ -221,8 +243,8 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
                 if loss > 0:
                     total_loss += loss
 
-            # Блундеры ищутся по raw_loss, чтобы не пропустить маты
-            if raw_loss > BLUNDER_THRESHOLD:
+            # Блундеры ищутся по raw_loss (поставленный мат и 1-я линия исключены выше)
+            if raw_loss > BLUNDER_THRESHOLD and not delivered_mate:
                 board_before = chess.Board(board_before_fen)
                 board_after_response = board.copy()
                 score_after_response = None
@@ -251,16 +273,9 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
                 elif not is_normal:
                     tag = " [пограничное]"
 
-                eval_swing = raw_loss / 100.0
+                capped_loss = min(int(raw_loss), CLIP_LIMIT)
+                eval_swing = capped_loss / 100.0
                 ply_val = (move_num - 1) * 2 + (0 if player_is_white else 1)
-
-                best_uci = None
-                try:
-                    pv = info_before.get("pv")
-                    if pv:
-                        best_uci = pv[0].uci()
-                except Exception:
-                    pass
 
                 missed_threat = 0
                 if i + 1 < len(moves) and raw_loss >= 300:
@@ -280,7 +295,7 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
                 blunders.append({
                     "move_num": move_num,
                     "move": move.uci(),
-                    "loss": raw_loss,  # В базу пишем реальный урон (может быть 10000)
+                    "loss": capped_loss,
                     "eval_before": eval_before,
                     "eval_after": eval_after,
                     "eval_swing": eval_swing,
@@ -301,8 +316,8 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
                 })
         else:
             opp_total_moves += 1
-            if raw_loss > 0:
-                opp_total_loss += raw_loss
+            if loss > 0:
+                opp_total_loss += loss
             if raw_loss > BLUNDER_THRESHOLD and abs(eval_before) < 1000:
                 opp_blunders_count += 1
 
@@ -336,8 +351,10 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
         if next_ply < len(clocks) and next_ply >= 2:
             curr_clock = clocks[next_ply]
             prev_clock = clocks[next_ply - 2]
-            if prev_clock is not None and curr_clock is not None and prev_clock > curr_clock:
-                b["next_move_time"] = round(prev_clock - curr_clock, 1)
+            if prev_clock is not None and curr_clock is not None:
+                dt = max(0.0, prev_clock - curr_clock + inc)
+                if dt < 30.0:
+                    b["next_move_time"] = round(dt, 1)
 
     for idx in range(len(blunders) - 1):
         if blunders[idx + 1]["move_num"] - blunders[idx]["move_num"] <= 5:
@@ -470,4 +487,4 @@ def analyze_game(game_data: dict, engine: chess.engine.SimpleEngine, player: str
         "my_clock_at_timeout": my_clock_at_timeout,
         "opp_clock_at_timeout": opp_clock_at_timeout,
         "opp_style": opp_style,
-        }
+    }

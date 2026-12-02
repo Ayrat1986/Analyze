@@ -1,11 +1,12 @@
 # ============================================================
-# analysis/dashboard_helpers.py — v27.5 (Фасад)
+# analysis/dashboard_helpers.py — v28.0 (Фасад)
 # Модуляризовано:
 #   • analysis/dashboard_db.py         — подключение БД, клинок, агрессия PGN
 #   • analysis/dashboard_kpis.py       — key_numbers (CombR v2), слабости, действия
 #   • analysis/dashboard_dynamics.py   — full_dynamics, снапшоты, сессии
 #   • analysis/dashboard_aggression.py — разрезы агрессии
 #   • analysis/dashboard_trends.py     — тренды и графики для Streamlit
+#   • analysis/dashboard_index_ext.py  — расширенные сводки для 00_INDEX.txt
 # ============================================================
 from analysis.common import (  # noqa: F401
     PLAYER,
@@ -35,6 +36,12 @@ from analysis.dashboard_dynamics import (  # noqa: F401
     last_session_vs_windows,
     monitoring_snapshot,
     time_vs_rating,
+)
+from analysis.dashboard_index_ext import (  # noqa: F401
+    dynamic_today_actions,
+    lag_and_timeout_summary,
+    opening_moves_summary,
+    session_trend_extended,
 )
 from analysis.dashboard_kpis import (  # noqa: F401
     key_numbers,

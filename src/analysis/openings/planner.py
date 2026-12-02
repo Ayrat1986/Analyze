@@ -1,9 +1,8 @@
 # ============================================================
-# analysis/openings/planner.py — Opening Planner (v25.1)
-# FIX: Убран несуществующий аргумент timeout=30.0 из analyze_fen().
-#      Вместо него добавлен time=30.0 внутрь chess.engine.Limit() (§19).
-# §P3: analyze_fen — time.sleep(0.5) между попытками.
-#      Без sleep — busy-loop при пустом пуле (спин на CPU).
+# analysis/openings/planner.py — Opening Planner (v28.2)
+# FIX: Кэппинг loss_cp <= 1000, исключение матовых ходов и
+#      совпадений move_uci == best_move_uci в get_bad_positions,
+#      нумерация ходов в деревьях дебютов.
 # ============================================================
 import os
 import sys
@@ -71,8 +70,11 @@ class FenCache:
             with self.lock:
                 tmp = self.path + ".tmp"
                 with gzip.open(tmp, "wt", encoding="utf-8") as f:
-                    json.dump({"version": CACHE_VERSION, "positions": self.data},
-                              f, ensure_ascii=False)
+                    json.dump(
+                        {"version": CACHE_VERSION, "positions": self.data},
+                        f,
+                        ensure_ascii=False,
+                    )
                 os.replace(tmp, self.path)
             print(f"💾 FEN-кэш сохранён: {len(self.data)} позиций")
         except Exception as e:
@@ -132,12 +134,10 @@ def analyze_fen(fen):
     for attempt in range(MAX_RETRIES):
         engine = ENGINE_POOL.get()
         if not engine:
-            # §P3: sleep, чтобы не спинить CPU при пустом пуле
             time.sleep(0.5)
             continue
         try:
             board = chess.Board(fen)
-            # FIX: time=30.0 внутри Limit вместо несуществующего timeout
             info = engine.analyse(
                 board,
                 chess.engine.Limit(depth=12, time=30.0),
@@ -147,7 +147,7 @@ def analyze_fen(fen):
                 FEN_CACHE.put(fen, best)
                 return best
         except chess.engine.EngineTerminatedError:
-            print(f"⚠️ Движок умер при анализе FEN")
+            print("⚠️ Движок умер при анализе FEN")
             time.sleep(1.0)
         except Exception as e:
             print(f"⚠️ Ошибка анализа: {e}")
@@ -188,9 +188,10 @@ def get_bad_positions(conn, eco3, limit=5):
           AND b.is_my_blunder = 1
           AND b.is_berserk = 0 AND b.is_instant = 0
           AND g.is_lag=0 AND g.is_cheater=0
-        ORDER BY b.loss_cp DESC
+          AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
+        ORDER BY MIN(b.loss_cp, 1000) DESC, g.end_time DESC
         LIMIT ?
-    """, (eco3, limit * 3))
+    """, (eco3, limit * 4))
 
     for move_num, move_uci, loss_cp, fen_db, best_uci_db, white, black, pgn, dt, url in cur.fetchall():
         if len(positions) >= limit:
@@ -215,10 +216,18 @@ def get_bad_positions(conn, eco3, limit=5):
             if not fen_before:
                 continue
 
+            b_obj = chess.Board(fen_before)
+            if move_uci:
+                try:
+                    played_san = b_obj.san(chess.Move.from_uci(move_uci))
+                    if played_san.endswith("#"):
+                        continue
+                except Exception:
+                    pass
+
             best_move_san = None
             if best_uci:
                 try:
-                    b_obj = chess.Board(fen_before)
                     best_move_san = b_obj.san(chess.Move.from_uci(best_uci))
                 except Exception:
                     best_move_san = best_uci
@@ -229,7 +238,7 @@ def get_bad_positions(conn, eco3, limit=5):
             positions.append({
                 "fen": fen_before,
                 "move_num": move_num,
-                "loss_cp": loss_cp,
+                "loss_cp": min(int(loss_cp or 0), 1000),
                 "best_move": best_move_san,
                 "url": url,
                 "white": white,
@@ -266,7 +275,10 @@ def build_opening_tree(conn, eco3, player, max_moves=10):
                 if i > max_moves:
                     break
                 san = board.san(node.move)
-                line.append(san)
+                if i % 2 == 1:
+                    line.append(f"{(i + 1) // 2}.{san}")
+                else:
+                    line.append(san)
                 key = " ".join(line)
                 tree[key]["n"] += 1
                 if won:
@@ -333,7 +345,7 @@ def analyze_opening(eco3, codex_rules=None, style_map=None):
 
         # 3. Проблемные ходы
         cur.execute("""
-            SELECT b.move_num, COUNT(*), ROUND(AVG(b.loss_cp))
+            SELECT b.move_num, COUNT(*), ROUND(AVG(MIN(b.loss_cp, 1000)))
             FROM blunders b
             JOIN games g ON g.url = b.game_url
             WHERE substr(g.eco, 1, 3) = ? AND b.is_my_blunder = 1
@@ -467,8 +479,10 @@ def analyze_opening(eco3, codex_rules=None, style_map=None):
                 dom[color]["agg_sum"] += agg
             except Exception:
                 continue
-        r["dominance"] = {color: (d["agg_sum"] / d["n"] if d["n"] else 0)
-                          for color, d in dom.items()}
+        r["dominance"] = {
+            color: (d["agg_sum"] / d["n"] if d["n"] else 0)
+            for color, d in dom.items()
+        }
 
         # 12. Weekly
         cur.execute("""

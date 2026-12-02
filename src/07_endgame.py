@@ -1,12 +1,10 @@
 # ============================================================
-# 07_endgame.py — ЭНДШПИЛЬ + БЕРСЕРК
+# 07_endgame.py — ЭНДШПИЛЬ + ЦЕЙТНОТ / ФЛАГИ (v28.1)
 # ============================================================
-import sqlite3
-import os
 import io
 import json
-from collections import defaultdict
-from datetime import datetime
+import os
+import sqlite3
 
 import _common
 
@@ -32,7 +30,7 @@ def _conn():
 
 
 def _is_player_white(white: str) -> bool:
-    return (white or "").lower() == PLAYER.lower()
+    return (white or "").strip().lower() == PLAYER.strip().lower()
 
 
 def _load_clocks_evals(url, clocks_raw, evals_raw):
@@ -48,14 +46,20 @@ def _load_clocks_evals(url, clocks_raw, evals_raw):
 # 1. ENDGAME SKILLS — техника эндшпиля
 # ============================================================
 def report_endgame_skills():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "endgame_skills.txt")
     with open(path, "w", encoding="utf-8") as f:
         def w(line=""):
-            print(line); f.write(line + "\n")
-        w("=" * 60); w(" ЭНДШПИЛЬНАЯ ТЕХНИКА"); w("=" * 60); w()
+            print(line)
+            f.write(line + "\n")
 
-        # --- Секция 1: общая точность в эндшпиле ---
+        w("=" * 60)
+        w(" ЭНДШПИЛЬНАЯ ТЕХНИКА")
+        w("=" * 60)
+        w()
+
+        # --- Секция 1: общая точность в эндшпиле (ходы > 30) ---
         cur.execute("""
             SELECT
                 COUNT(*),
@@ -68,9 +72,14 @@ def report_endgame_skills():
             WHERE is_lag=0 AND is_cheater=0 AND game_length >= 60 AND acpl_endgame > 0
         """)
         total, wins, losses, avg_all, avg_win, avg_loss = cur.fetchone()
-        total = total or 0; wins = wins or 0; losses = losses or 0
-        avg_all = avg_all or 0; avg_win = avg_win or 0; avg_loss = avg_loss or 0
-        w(f"Партий с длиной ≥ 60 ходов: {total}")
+        total = total or 0
+        wins = wins or 0
+        losses = losses or 0
+        avg_all = avg_all or 0
+        avg_win = avg_win or 0
+        avg_loss = avg_loss or 0
+
+        w(f"Партий с эндшпилем (≥ 30 полных ходов / ≥ 60 полуходов): {total}")
         w(f"  Побед: {wins} | Поражений: {losses}")
         w(f"  ACPL эндшпиля (все):       {avg_all:.0f} CP")
         w(f"  ACPL эндшпиля (победы):    {avg_win:.0f} CP")
@@ -125,7 +134,8 @@ def report_endgame_skills():
               AND g.is_lag=0 AND g.is_cheater=0
         """)
         tw, tl = cur.fetchone()
-        tw = tw or 0; tl = tl or 0
+        tw = tw or 0
+        tl = tl or 0
         if tw or tl:
             w("📊 ВРЕМЯ НА ЗЕВОК В ЭНДШПИЛЕ:")
             w(f"  В победах (когда зевнул):    {tw:.2f} сек")
@@ -145,29 +155,30 @@ def report_endgame_skills():
             w(f"  {wh[:15]:<17} vs {bl[:15]:<17} | ACPL {acpl_e:.0f} | {res}")
         w()
 
-        # --- НОВЫЙ БЛОК: разбивка по reason ---
-        w("\n📊 ACPL ЭНДШПИЛЯ В ПОБЕДАХ (разбивка по окончанию):")
+        # --- Секция 6: разбивка по reason в победах ---
+        w("📊 ACPL ЭНДШПИЛЯ В ПОБЕДАХ (разбивка по окончанию):")
         cur.execute("""
             SELECT reason, COUNT(*) as n, AVG(acpl_endgame) as avg_acpl
             FROM games
-            WHERE is_lag=0 AND is_cheater=0 AND won=1 AND acpl_endgame IS NOT NULL
+            WHERE is_lag=0 AND is_cheater=0 AND won=1 AND acpl_endgame IS NOT NULL AND acpl_endgame > 0
             GROUP BY reason
             ORDER BY n DESC
         """)
         rows = cur.fetchall()
 
-        if rows:
-            total_acpl_sum = 0
-            total_n = 0
-            flag_acpl = None
-            flag_n = 0
+        total_acpl_sum = 0.0
+        total_n = 0
+        flag_acpl = None
+        flag_n = 0
 
+        if rows:
             for reason, n, avg_acpl in rows:
-                if avg_acpl is None: continue
+                if avg_acpl is None:
+                    continue
                 total_acpl_sum += avg_acpl * n
                 total_n += n
 
-                if 'просроч' in str(reason).lower() or 'time' in str(reason).lower():
+                if "просроч" in str(reason).lower() or "time" in str(reason).lower():
                     flag_acpl = avg_acpl
                     flag_n = n
                     w(f"  • 🚩 {reason:<15} : {n:>4} партий, ACPL {avg_acpl:.1f}  ← стратегия флага")
@@ -176,58 +187,84 @@ def report_endgame_skills():
 
             if total_n > 0:
                 w(f"  ➡️ Средний ACPL в победах (все): {total_acpl_sum / total_n:.1f}")
-
-            if flag_acpl and total_n > 0 and (total_n - flag_n) > 0:
-                # ИСПРАВЛЕНО: правильная формула вычисления среднего без учета флагов
-                non_flag_sum = total_acpl_sum - (flag_acpl * flag_n)
-                non_flag_n = total_n - flag_n
-                real_acpl = non_flag_sum / non_flag_n
-                
-                w(f"\n🎯 ВЕРДИКТ:")
-                w(f"  ⚠️ {flag_n} побед по флагу имеют ACPL эндшпиля {flag_acpl:.1f}.")
-                w(f"  ✅ Это НЕ ошибка техники. В победах по мату/сдаче ACPL значительно ниже.")
-                w(f"  ✅ Твой реальный ACPL эндшпиля в победах без флага — {real_acpl:.1f}.")
-                w(f"  🎯 Рекомендация: не тренируй мат ладьёй на флаговых победах — ты их и так выиграл.")
         w()
 
-        # --- Вердикт (твой старый) ---
+        # --- ЕДИНЫЙ ВЕРДИКТ ---
         w("🎯 ВЕРДИКТ:")
         if avg_all > 70:
-            w(f"  ⚠️ ACPL эндшпиля {avg_all:.0f} — плохо. Тренируй технику.")
+            w(f"  ⚠️ Общий ACPL эндшпиля {avg_all:.0f} — есть резерв за счёт исключения зевков в концовке.")
         elif avg_all > 60:
-            w(f"  ➡️ ACPL эндшпиля {avg_all:.0f} — средне. Есть куда расти.")
+            w(f"  ➡️ Общий ACPL эндшпиля {avg_all:.0f} — средний уровень.")
         else:
-            w(f"  ✅ ACPL эндшпиля {avg_all:.0f} — хорошо.")
-        if total_finish and sliv / total_finish > 0.3:
-            w(f"  ⚠️ Сливаешь {sliv/total_finish*100:.0f}% выигранных эндшпилей — правило Бухгалтера.")
+            w(f"  ✅ Общий ACPL эндшпиля {avg_all:.0f} — уверенная техника.")
 
-    conn.close(); print(f"\n✅ {path}")
+        if flag_acpl and total_n > 0 and (total_n - flag_n) > 0:
+            non_flag_sum = total_acpl_sum - (flag_acpl * flag_n)
+            non_flag_n = total_n - flag_n
+            real_acpl = non_flag_sum / non_flag_n
+            w(f"  ℹ️ В {flag_n} победах по флагу ACPL равен {flag_acpl:.1f} (игра на время, не ошибка техники).")
+            w(f"  ✅ Чистый ACPL эндшпиля в победах без флага — {real_acpl:.1f}.")
+
+        if total_finish and sliv / total_finish > 0.3:
+            w(f"  ⚠️ Сливаешь {sliv/total_finish*100:.0f}% выигранных эндшпилей — включай правило Бухгалтера (упрощение).")
+
+    conn.close()
+    print(f"\n✅ {path}")
 
 
 # ============================================================
-# 2. ENDGAME TRAINER — FEN-позиции для тренировки
+# 2. ENDGAME TRAINER — реальные FEN-позиции ошибок в эндшпиле
 # ============================================================
 def report_endgame_trainer():
     if not HAVE_CHESS:
         print("⚠️ endgame_trainer пропущен: нет python-chess")
         return
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
 
-    cur.execute("""
-        SELECT url, white, black, won, eval_final, pgn, acpl_endgame
-        FROM games
-        WHERE is_lag=0 AND is_cheater=0
-          AND game_length >= 30
-          AND acpl_endgame > 50
-          AND pgn IS NOT NULL AND pgn != ''
-          AND (reason NOT LIKE '%просроч%' AND reason NOT LIKE '%time%')
-        ORDER BY acpl_endgame DESC
-        LIMIT 50
+    cur.execute("PRAGMA table_info(blunders)")
+    blunder_cols = {row[1] for row in cur.fetchall()}
+    has_uci = ("played_uci" in blunder_cols and "best_uci" in blunder_cols)
+    has_tag = ("pattern_tag" in blunder_cols)
+
+    select_extra = ""
+    if has_uci:
+        select_extra += ", b.played_uci, b.best_uci"
+    if has_tag:
+        select_extra += ", b.pattern_tag"
+
+    cur.execute(f"""
+        SELECT g.url, g.white, g.black, g.won, g.pgn, g.acpl_endgame,
+               b.move_num, b.loss_cp{select_extra}
+        FROM blunders b
+        JOIN games g ON g.url = b.game_url
+        WHERE g.is_lag = 0 AND g.is_cheater = 0
+          AND b.is_my_blunder = 1
+          AND b.move_num > 30
+          AND b.loss_cp >= 150
+          AND g.pgn IS NOT NULL AND g.pgn != ''
+          AND (g.reason NOT LIKE '%просроч%' AND g.reason NOT LIKE '%time%')
+        ORDER BY g.end_time DESC, b.loss_cp DESC
+        LIMIT 120
     """)
     rows = cur.fetchall()
 
     positions = []
-    for url, white, black, won, eval_final, pgn, acpl_endgame in rows:
+    seen_games = set()
+
+    for row in rows:
+        url, white, black, won, pgn, acpl_endgame, target_move, loss_cp = row[:8]
+        if url in seen_games:
+            continue
+
+        idx = 8
+        played_uci, best_uci, pattern_tag = "", "", ""
+        if has_uci:
+            played_uci, best_uci = row[idx] or "", row[idx + 1] or ""
+            idx += 2
+        if has_tag:
+            pattern_tag = row[idx] or ""
+
         try:
             game = chess.pgn.read_game(io.StringIO(pgn))
             if not game:
@@ -235,43 +272,87 @@ def report_endgame_trainer():
         except Exception:
             continue
 
+        is_white = _is_player_white(white)
+        target_turn = chess.WHITE if is_white else chess.BLACK
         board = game.board()
-        move_num = 0
+
         for node in game.mainline():
-            board.push(node.move)
-            move_num += 1
-            if move_num == 60:
+            if board.fullmove_number == target_move and board.turn == target_turn:
+                # Пропускаем позиции, где сыгранный ход уже ставит мат
+                if played_uci and played_uci == best_uci:
+                    break
+                played_san = played_uci
+                best_san = best_uci
+                try:
+                    if played_uci:
+                        m_p = chess.Move.from_uci(played_uci)
+                        if m_p in board.legal_moves:
+                            played_san = board.san(m_p)
+                    if best_uci:
+                        m_b = chess.Move.from_uci(best_uci)
+                        if m_b in board.legal_moves:
+                            best_san = board.san(m_b)
+                except Exception:
+                    pass
+
+                if str(played_san).endswith("#"):
+                    break
+
                 positions.append({
                     "url": url,
-                    "move_num": move_num,
+                    "move_num": target_move,
+                    "color": "Белые" if is_white else "Чёрные",
                     "fen": board.fen(),
                     "white": white,
                     "black": black,
                     "won": won,
-                    "acpl_endgame": acpl_endgame,
+                    "acpl_endgame": acpl_endgame or 0,
+                    "loss_cp": min(int(loss_cp or 0), 1000),
+                    "played": played_san,
+                    "best": best_san,
+                    "tag": pattern_tag,
                 })
+                seen_games.add(url)
                 break
+            board.push(node.move)
+
+        if len(positions) >= 25:
+            break
 
     # CSV с позициями
     csv_path = os.path.join(TRAINING_DIR, "endgame_positions.csv")
     with open(csv_path, "w", encoding="utf-8") as f:
-        f.write("url,fen,acpl_endgame\n")
+        f.write("url,move_num,color,fen,played,best,loss_cp,acpl_endgame\n")
         for p in positions:
-            f.write(f"{p['url']},{p['fen']},{p['acpl_endgame']}\n")
+            f.write(
+                f"{p['url']},{p['move_num']},{p['color']},{p['fen']},"
+                f"{p['played']},{p['best']},{p['loss_cp']},{p['acpl_endgame']}\n"
+            )
     print(f"✅ {csv_path}")
 
     # TXT с описанием
     txt_path = os.path.join(REPORTS_DIR, "endgame_trainer.txt")
     with open(txt_path, "w", encoding="utf-8") as f:
         def w(line=""):
-            print(line); f.write(line + "\n")
-        w("=" * 60); w(" 🛡️ ТРЕНАЖЕР ЭНДШПИЛЯ"); w("=" * 60); w()
+            print(line)
+            f.write(line + "\n")
+
+        w("=" * 60)
+        w(" 🛡️ ТРЕНАЖЕР ЭНДШПИЛЯ (позиции реальных ошибок > 30 хода)")
+        w("=" * 60)
+        w()
         w(f"Найдено позиций: {len(positions)}")
-        w("Загрузи FEN в Lichess Analysis и тренируй технику.")
+        w("Загрузи FEN в Lichess Analysis и найди лучший ход за свой цвет.")
         w()
         for i, p in enumerate(positions[:20], 1):
-            w(f"#{i}. {p['white']} vs {p['black']} (ACPL эндшпиля: {p['acpl_endgame']:.0f})")
+            tag_info = f" | {p['tag']}" if p["tag"] else ""
+            w(
+                f"#{i}. {p['white']} vs {p['black']} "
+                f"(ход {p['move_num']}, {p['color']}, потеря {p['loss_cp']} CP{tag_info})"
+            )
             w(f"    FEN: {p['fen']}")
+            if p["played"] or p["best"]:
+                w(f"    Сыграно: {p['played'] or '—'} | Лучше: {p['best'] or '—'}")
             w()
 
     # Готовые ссылки на Lichess
@@ -281,14 +362,16 @@ def report_endgame_trainer():
             fen_encoded = p["fen"].replace(" ", "_")
             f.write(f"https://lichess.org/analysis/standard/{fen_encoded}\n")
     print(f"✅ {links_path}")
-    conn.close(); print(f"\n✅ {txt_path}")
+    conn.close()
+    print(f"\n✅ {txt_path}")
 
 
 # ============================================================
-# 3. BERSERK ZONE — матрица время × рейтинг
+# 3. BERSERK ZONE — матрица дефицита времени (<10с / <5с) × рейтинг
 # ============================================================
 def report_berserk_zone():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "berserk_zone.txt")
 
     cur.execute("""
@@ -347,9 +430,11 @@ def report_berserk_zone():
         # Порог 10 сек
         for i in range(1, len(clocks)):
             if i % 2 == 0:
-                w_time = clocks[i]; b_time = clocks[i-1] if i > 0 else 60.0
+                w_time = clocks[i]
+                b_time = clocks[i - 1] if i > 0 else 60.0
             else:
-                w_time = clocks[i-1] if i > 0 else 60.0; b_time = clocks[i]
+                w_time = clocks[i - 1] if i > 0 else 60.0
+                b_time = clocks[i]
             if w_time < 10.0 or b_time < 10.0:
                 my_t = w_time if player_is_white else b_time
                 opp_t = b_time if player_is_white else w_time
@@ -360,7 +445,8 @@ def report_berserk_zone():
                 else:
                     t_cat = "both_low_10"
                 matrix_10[t_cat][r_cat]["n"] += 1
-                if won: matrix_10[t_cat][r_cat]["w"] += 1
+                if won:
+                    matrix_10[t_cat][r_cat]["w"] += 1
                 stats_by_time_10[t_cat]["n"] += 1
                 stats_by_rating_10[r_cat]["n"] += 1
                 if won:
@@ -372,9 +458,11 @@ def report_berserk_zone():
         # Порог 5 сек
         for i in range(1, len(clocks)):
             if i % 2 == 0:
-                w_time = clocks[i]; b_time = clocks[i-1] if i > 0 else 60.0
+                w_time = clocks[i]
+                b_time = clocks[i - 1] if i > 0 else 60.0
             else:
-                w_time = clocks[i-1] if i > 0 else 60.0; b_time = clocks[i]
+                w_time = clocks[i - 1] if i > 0 else 60.0
+                b_time = clocks[i]
             if w_time < 5.0 or b_time < 5.0:
                 my_t = w_time if player_is_white else b_time
                 opp_t = b_time if player_is_white else w_time
@@ -385,7 +473,8 @@ def report_berserk_zone():
                 else:
                     t_cat = "both_low_5"
                 matrix_5[t_cat][r_cat]["n"] += 1
-                if won: matrix_5[t_cat][r_cat]["w"] += 1
+                if won:
+                    matrix_5[t_cat][r_cat]["w"] += 1
                 stats_by_time_5[t_cat]["n"] += 1
                 stats_by_rating_5[r_cat]["n"] += 1
                 if won:
@@ -395,7 +484,7 @@ def report_berserk_zone():
                 break
 
     with open(path, "w", encoding="utf-8") as f:
-        f.write("=" * 60 + "\n ЗОНА БЕРСЕРКА\n" + "=" * 60 + "\n\n")
+        f.write("=" * 60 + "\n ЗОНА ЦЕЙТНОТА И ФЛАГОВ (<10с / <5с)\n" + "=" * 60 + "\n\n")
         f.write(f"📊 [ПОРОГ 10 СЕКУНД] Всего партий: {total_zone_10}\n")
         if total_zone_10 > 0:
             for t in time_labels_10:
@@ -441,14 +530,16 @@ def report_berserk_zone():
                              if d["n"] > 0 else f"{'—':>12} ")
                 f.write(line + "\n")
 
-    conn.close(); print(f"\n✅ {path}")
+    conn.close()
+    print(f"\n✅ {path}")
 
 
 # ============================================================
-# 4. MISSED BERSERK — где можно было включить, но не включил
+# 4. MISSED BERSERK — упущенный переход в режим игры на флаг (<10с)
 # ============================================================
 def report_missed_berserk():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "missed_berserk.txt")
 
     cur.execute("""
@@ -471,8 +562,7 @@ def report_missed_berserk():
         trigger_my_time = 0
         trigger_opp_time = 0
         for move, ev in hist:
-            clock_idx = ((move - 1) * 2
-                         if player_is_white else (move - 1) * 2 + 1)
+            clock_idx = ((move - 1) * 2 if player_is_white else (move - 1) * 2 + 1)
             if clock_idx >= len(clocks):
                 continue
             my_t = clocks[clock_idx]
@@ -484,30 +574,35 @@ def report_missed_berserk():
                 break
         if trigger_move:
             missed.append({
-                "url": url, "white": white, "black": black,
+                "url": url,
+                "white": white,
+                "black": black,
                 "trigger_move": trigger_move,
-                "my_t": trigger_my_time, "opp_t": trigger_opp_time,
+                "my_t": trigger_my_time,
+                "opp_t": trigger_opp_time,
             })
 
     with open(path, "w", encoding="utf-8") as f:
-        f.write("=" * 60 + "\n УПУЩЕННЫЙ БЕРСЕРК\n" + "=" * 60 + "\n\n")
-        f.write(f"Всего поражений по времени без берсерка: {len(games)}\n")
+        f.write("=" * 60 + "\n УПУЩЕННЫЙ ПЕРЕХОД НА ФЛАГ (ВХОД В ЦЕЙТНОТ <10с)\n" + "=" * 60 + "\n\n")
+        f.write(f"Всего поражений по времени: {len(games)}\n")
         pct = len(missed) / len(games) * 100 if games else 0
-        f.write(f"Из них с упущенным берсерком: {len(missed)} ({pct:.1f}%)\n\n")
+        f.write(f"Из них вход в <10с при равной/лучшей позиции: {len(missed)} ({pct:.1f}%)\n\n")
         f.write(f"  {'Соперник':<20} {'Ход':<6} {'Мое время':<10} {'Время соп.':<10}\n")
         for g in missed[:15]:
             opp = g["black"] if _is_player_white(g["white"]) else g["white"]
             f.write(f"  {opp[:18]:<20} {g['trigger_move']:<6} "
                     f"{g['my_t']:<10.1f} {g['opp_t']:<10.1f}\n")
 
-    conn.close(); print(f"\n✅ {path}")
+    conn.close()
+    print(f"\n✅ {path}")
 
 
 # ============================================================
 # 5. TIME GAP ANALYSIS — флаг-цугцванг при сливе перевеса
 # ============================================================
 def report_time_gap_analysis():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "time_gap_analysis.txt")
 
     cur.execute("""
@@ -546,10 +641,16 @@ def report_time_gap_analysis():
         time_diff = my_time - opp_time
         if time_diff <= -3.0:
             deficit_games.append({
-                "url": url, "white": white, "black": black,
-                "won": won, "draw": draw, "reason": reason,
-                "max_adv": max_adv, "my_time": my_time,
-                "opp_time": opp_time, "time_diff": time_diff,
+                "url": url,
+                "white": white,
+                "black": black,
+                "won": won,
+                "draw": draw,
+                "reason": reason,
+                "max_adv": max_adv,
+                "my_time": my_time,
+                "opp_time": opp_time,
+                "time_diff": time_diff,
             })
 
     with open(path, "w", encoding="utf-8") as f:
@@ -564,18 +665,21 @@ def report_time_gap_analysis():
         for g in deficit_games[:15]:
             res = "Ничья" if g["draw"] else "Пораж"
             opp = g["black"] if _is_player_white(g["white"]) else g["white"]
-            f.write(f"  {opp[:18]:<20} {res:<10} +{g['max_adv']/100:.1f} "
+            adv_str = f"+{g['max_adv']/100:.1f}"
+            f.write(f"  {opp[:18]:<20} {res:<10} {adv_str:<10} "
                     f"{g['my_time']:<10.1f} {g['opp_time']:<10.1f} "
                     f"{g['time_diff']:<+.1f} сек\n")
 
-    conn.close(); print(f"\n✅ {path}")
+    conn.close()
+    print(f"\n✅ {path}")
+
 
 # ============================================================
 # MAIN
 # ============================================================
 def main():
     print("=" * 60)
-    print(" 07_endgame.py — ЭНДШПИЛЬ + БЕРСЕРК")
+    print(" 07_endgame.py — ЭНДШПИЛЬ + ЦЕЙТНОТ И ФЛАГИ (v28.1)")
     print("=" * 60)
 
     if not os.path.exists(DB_FILE):
@@ -590,10 +694,10 @@ def main():
     print("\n── 2/5. Endgame trainer ──")
     report_endgame_trainer()
 
-    print("\n── 3/5. Berserk zone ──")
+    print("\n── 3/5. Berserk / time-trouble zone ──")
     report_berserk_zone()
 
-    print("\n── 4/5. Missed berserk ──")
+    print("\n── 4/5. Missed flag mode ──")
     report_missed_berserk()
 
     print("\n── 5/5. Time gap analysis (флаг-цугцванг) ──")

@@ -1,19 +1,38 @@
 # ============================================================
-# analysis/helpers.py (v25.5)
-# FIX: describe_blunder() принимает score_before и score_after,
-#      разделяет missed_own_mate и allowed_opponent_mate.
+# analysis/helpers.py (v28.2)
+# FIX:
+# 1. Обработка mate_n == 0 в _mate_for_player() (исключает ложный
+#    allowed_opponent_mate при собственном мате на доске).
+# 2. Учёт чистого баланса материала (net_loss) в describe_blunder()
+#    и корректные окончания множественного числа.
 # ============================================================
 import math
 import chess
 import chess.pgn
 
 PIECE_NAMES_RU = {
-    chess.QUEEN: "ферзь", chess.ROOK: "ладья", chess.BISHOP: "слон",
-    chess.KNIGHT: "конь", chess.PAWN: "пешка", chess.KING: "король",
+    chess.QUEEN: "ферзь",
+    chess.ROOK: "ладья",
+    chess.BISHOP: "слон",
+    chess.KNIGHT: "конь",
+    chess.PAWN: "пешка",
+    chess.KING: "король",
+}
+PIECE_GENITIVE_PLURAL_RU = {
+    chess.QUEEN: "ферзей",
+    chess.ROOK: "ладей",
+    chess.BISHOP: "слонов",
+    chess.KNIGHT: "коней",
+    chess.PAWN: "пешек",
+    chess.KING: "королей",
 }
 PIECE_VALUES = {
-    chess.QUEEN: 900, chess.ROOK: 500, chess.BISHOP: 300,
-    chess.KNIGHT: 300, chess.PAWN: 100, chess.KING: 10000,
+    chess.QUEEN: 900,
+    chess.ROOK: 500,
+    chess.BISHOP: 300,
+    chess.KNIGHT: 300,
+    chess.PAWN: 100,
+    chess.KING: 10000,
 }
 
 
@@ -56,13 +75,19 @@ def calculate_accuracy(avg_cp_loss) -> float:
     return max(0.0, min(100.0, 100 * math.exp(-0.002 * avg_cp_loss)))
 
 
-def _mate_for_player(score, my_color) -> bool | None:
+def _mate_for_player(
+    score,
+    my_color: bool,
+    mate_zero_for_player: bool | None = None,
+) -> bool | None:
     """True — мат в пользу игрока, False — против, None — не мат."""
     if score is None or not score.is_mate():
         return None
     mate_n = score.mate()
     if mate_n is None:
         return None
+    if mate_n == 0:
+        return mate_zero_for_player
     return (mate_n > 0) == (my_color == chess.WHITE)
 
 
@@ -82,9 +107,9 @@ def describe_blunder(
     Теги: missed_own_mate / allowed_opponent_mate / lost_queen /
           lost_piece / positional / blunder.
     """
-    # 1. Матовые признаки (с учетом цвета)
-    mate_before = _mate_for_player(score_before, my_color)
-    mate_after = _mate_for_player(score_after, my_color)
+    # 1. Матовые признаки (с учетом цвета и позиции мата на доске)
+    mate_before = _mate_for_player(score_before, my_color, mate_zero_for_player=None)
+    mate_after = _mate_for_player(score_after, my_color, mate_zero_for_player=True)
 
     if mate_before is True and mate_after is not True:
         return "упущен свой мат", "missed_own_mate"
@@ -92,19 +117,23 @@ def describe_blunder(
         return "допущен мат соперника", "allowed_opponent_mate"
 
     if score_after_response is not None:
-        mate_resp = _mate_for_player(score_after_response, my_color)
+        mate_resp = _mate_for_player(score_after_response, my_color, mate_zero_for_player=False)
         if mate_after is False and mate_resp is not False:
             return "допущен мат соперника", "allowed_opponent_mate"
         if mate_before is True and mate_resp is not True and mate_after is not True:
             return "упущен свой мат", "missed_own_mate"
 
-    # 2. Потеря материала
-    mat_before = material(board_before, my_color)
-    mat_after = material(board_after_response, my_color)
-    diff = mat_before - mat_after
-    if diff > 0 and loss > 300:
+    # 2. Потеря материала (с проверкой чистого материального баланса)
+    opp_color = not my_color
+    my_diff = material(board_before, my_color) - material(board_after_response, my_color)
+    opp_diff = material(board_before, opp_color) - material(board_after_response, opp_color)
+    net_loss = my_diff - opp_diff
+
+    if net_loss >= 250 and loss > 300:
         lost_pieces = []
         for pt, val in PIECE_VALUES.items():
+            if pt == chess.KING:
+                continue
             before_count = len(board_before.pieces(pt, my_color))
             after_count = len(board_after_response.pieces(pt, my_color))
             if after_count < before_count:
@@ -112,10 +141,13 @@ def describe_blunder(
         if lost_pieces:
             lost_pieces.sort(key=lambda x: x[2], reverse=True)
             pt, count, val = lost_pieces[0]
+            if pt == chess.QUEEN and net_loss < 650 and opp_diff > 0:
+                return "невыгодный размен ферзя", "lost_piece"
             piece_name = PIECE_NAMES_RU.get(pt, "фигура")
             tag = "lost_queen" if pt == chess.QUEEN else "lost_piece"
             if count > 1:
-                return f"потеря {count} {piece_name}ов", tag
+                plural_name = PIECE_GENITIVE_PLURAL_RU.get(pt, "фигур")
+                return f"потеря {count} {plural_name}", tag
             return f"потеря {piece_name}", tag
 
     # 3. Позиционные

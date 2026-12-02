@@ -1,6 +1,7 @@
 # ============================================================
-# analysis/dashboard_db.py — v27.5
+# analysis/dashboard_db.py — v28.1
 # Подключение к БД (SQLite / Turso), перцентили, клинок и агрессия PGN.
+# FIX: Изоляция локального sqlite3.Connection от кэша web_dashboard.utils.db
 # ============================================================
 import os
 import re
@@ -36,10 +37,17 @@ DASHBOARD_FILES = [
 
 
 def get_conn():
-    """Универсальное подключение: Turso (в облаке) или локальный SQLite."""
+    """
+    Универсальное подключение: Turso (в облаке) или локальный SQLite.
+    Не отдаёт закэшированный локальный sqlite3.Connection, чтобы вызов
+    conn.close() в одном отчёте не закрывал соединение для следующих.
+    """
     if HAS_TURSO:
         try:
-            return get_connection()
+            conn = get_connection()
+            if not isinstance(conn, sqlite3.Connection):
+                conn.execute("SELECT 1")
+                return conn
         except Exception:
             pass
     return sqlite3.connect(DB_FILE)
@@ -72,6 +80,7 @@ def percentile(sorted_vals: list, q: float) -> float:
 def game_aggr_scores(cur, cutoff_ts: int) -> list:
     """Индексы агрессии (шкала ~0..10, база 7.8) по каждой партии за окно."""
     scores = []
+    player_low = (PLAYER or "").strip().lower()
     try:
         cur.execute(
             """
@@ -82,7 +91,7 @@ def game_aggr_scores(cur, cutoff_ts: int) -> list:
             (cutoff_ts,),
         )
         for pgn, white in cur.fetchall():
-            is_white = (white == PLAYER)
+            is_white = (white or "").strip().lower() == player_low
             body = re.sub(r"\[[^\]]*\]", " ", pgn)
             body = re.sub(r"\{[^}]*\}", " ", body)
             body = re.sub(r"\b\d+\.(?:\.\.)?", " ", body)

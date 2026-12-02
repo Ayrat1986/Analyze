@@ -1,8 +1,10 @@
 # ============================================================
-# analysis/middlegame/summary.py (v19.0)
+# analysis/middlegame/summary.py (v28.2)
+# FIX: Кэппинг AVG(MIN(b.loss_cp, 1000)) для средней потери.
 # ============================================================
 from analysis.common import report_context
 from .common import _conn, get_base_filter, get_threshold
+
 
 def report_summary():
     conn = _conn()
@@ -20,7 +22,10 @@ def report_summary():
             FROM games WHERE {base} AND acpl_middlegame > 0
         """)
         n, acpl_mid, acpl_win, acpl_loss = cur.fetchone()
-        n = n or 0; acpl_mid = acpl_mid or 0; acpl_win = acpl_win or 0; acpl_loss = acpl_loss or 0
+        n = n or 0
+        acpl_mid = acpl_mid or 0
+        acpl_win = acpl_win or 0
+        acpl_loss = acpl_loss or 0
         THRESHOLD = get_threshold("acpl_mid_red", 75)
 
         w.w("📊 ACPL МИТТЕЛЬШПИЛЯ:")
@@ -32,23 +37,27 @@ def report_summary():
         w.w()
 
         cur.execute(f"""
-            SELECT COUNT(*), ROUND(AVG(loss_cp))
+            SELECT COUNT(*), ROUND(AVG(MIN(b.loss_cp, 1000)))
             FROM blunders b JOIN games g ON g.url=b.game_url
-            WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0 AND b.move_num BETWEEN 11 AND 30
+            WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
+              AND b.move_num BETWEEN 11 AND 30
         """)
         total_blunders, avg_loss = cur.fetchone()
-        total_blunders = total_blunders or 0; avg_loss = avg_loss or 0
+        total_blunders = total_blunders or 0
+        avg_loss = avg_loss or 0
 
         w.w("📊 ЗЕВКИ В МИТТЕЛЬШПИЛЕ (11-30 ход):")
         w.w(f"  Всего зевков: {total_blunders}")
-        if n > 0: w.w(f"  Зевков/партию: {total_blunders/n:.1f}")
+        if n > 0:
+            w.w(f"  Зевков/партию: {total_blunders/n:.1f}")
         w.w(f"  Средняя потеря: {avg_loss:.0f} CP")
         w.w()
 
         cur.execute(f"""
             SELECT b.pattern_tag, COUNT(*)
             FROM blunders b JOIN games g ON g.url=b.game_url
-            WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0 AND b.move_num BETWEEN 11 AND 30
+            WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
+              AND b.move_num BETWEEN 11 AND 30
             GROUP BY b.pattern_tag ORDER BY COUNT(*) DESC LIMIT 3
         """)
         pats = cur.fetchall()
@@ -63,11 +72,13 @@ def report_summary():
             FROM games WHERE {base} AND max_eval_advantage >= 300
         """)
         total_adv, lost_adv = cur.fetchone()
-        total_adv = total_adv or 0; lost_adv = lost_adv or 0
+        total_adv = total_adv or 0
+        lost_adv = lost_adv or 0
 
         w.w("📊 СЛИВ ПЕРЕВЕСА (+3.0):")
         w.w(f"  Партий с перевесом: {total_adv}")
-        if total_adv: w.w(f"  Слито (поражение):  {lost_adv} ({lost_adv/total_adv*100:.1f}%)")
+        if total_adv:
+            w.w(f"  Слито (поражение):  {lost_adv} ({lost_adv/total_adv*100:.1f}%)")
         w.w()
 
         w.w("🎯 ГЛАВНЫЕ ВЫВОДЫ:")
@@ -75,7 +86,7 @@ def report_summary():
             w.w(f"  1. ACPL миттельшпиля {acpl_mid:.0f} — главная дыра.")
         else:
             w.w(f"  1. ACPL миттельшпиля {acpl_mid:.0f} — в норме.")
-        if total_adv and lost_adv/total_adv > 0.3:
+        if total_adv and lost_adv / total_adv > 0.3:
             w.w(f"  2. Сливаешь {lost_adv/total_adv*100:.0f}% перевесов. Правило Бухгалтера!")
         if pats:
             top_pat, top_cnt = pats[0]

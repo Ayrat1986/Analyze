@@ -1,6 +1,6 @@
 # ============================================================
-# analysis/openings/planner_output.py — Вывод planner (v19.1)
-# run_opening_planner() — весь вывод через report_context
+# analysis/openings/planner_output.py — Вывод planner (v28.2)
+# FIX: killer_line и sliv_lines выводятся в нумерованном SAN
 # ============================================================
 import os
 import sqlite3
@@ -8,7 +8,7 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from analysis.common import report_context
-from .common import REPORTS_DIR, PLAYER
+from .common import REPORTS_DIR, PLAYER, _uci_to_san
 from .planner import (
     FenCache, EnginePool, analyze_opening, load_codex_rules,
     STOCKFISH_PATH, STOCKFISH_CACHE, DB_FILE, NUM_ENGINES, NUM_WORKERS,
@@ -35,7 +35,6 @@ def run_opening_planner():
         print("⚠️ В config.json не указан 'player' — planner пропущен.")
         return
 
-    # Импортируем глобалы из planner для записи
     from . import planner as P
 
     P.FEN_CACHE = FenCache(STOCKFISH_CACHE)
@@ -93,6 +92,7 @@ def run_opening_planner():
             P.FEN_CACHE.save()
 
     results.sort(key=lambda x: x["eco"])
+    os.makedirs(TRAINING_DIR, exist_ok=True)
 
     with report_context("opening_planner") as w:
         w.w_separator(title="🎯 OPENING PLANNER v4.9 — ФИНАЛ")
@@ -156,14 +156,16 @@ def run_opening_planner():
             # Линия-убийца
             if r.get("killer_line"):
                 line, cnt = r["killer_line"]
-                w.w(f"\n  💀 Линия-убийца: {line[:60]} ({cnt} зевков)")
+                san_line = _uci_to_san(line, max_moves=16, numbered=True)
+                w.w(f"\n  💀 Линия-убийца: {san_line[:65]} ({cnt} зевков)")
 
             # Топ-3 линии по сливу
             if r.get("sliv_lines"):
                 w.w(f"\n  💸 Топ-3 линии по сливу +3.0:")
                 for line, total_l, lost in r["sliv_lines"]:
                     pct = lost / total_l * 100 if total_l else 0
-                    w.w(f"     {line[:50]:<52} {lost}/{total_l} ({pct:.0f}%)")
+                    san_line = _uci_to_san(line, max_moves=16, numbered=True)
+                    w.w(f"     {san_line[:54]:<56} {lost}/{total_l} ({pct:.0f}%)")
 
             # Точка невозврата
             if r.get("point_of_no_return"):
@@ -224,7 +226,7 @@ def run_opening_planner():
 
             # Деревья
             for color_label, tree in [("За белых", r.get("tree_white")),
-                                       ("За чёрных", r.get("tree_black"))]:
+                                      ("За чёрных", r.get("tree_black"))]:
                 if tree:
                     w.w(f"\n  🌳 Дерево {color_label} (топ-5):")
                     for key, stats in sorted(tree.items(), key=lambda x: -x[1]["n"])[:5]:
@@ -269,7 +271,8 @@ def run_opening_planner():
                     hw.write(f"# Eval после дебюта: {r['eval_after_opening']:+.1f}\n")
                     if r.get("killer_line"):
                         line, cnt = r["killer_line"]
-                        hw.write(f"# Линия-убийца: {line} ({cnt} зевков)\n")
+                        san_line = _uci_to_san(line, max_moves=16, numbered=True)
+                        hw.write(f"# Линия-убийца: {san_line} ({cnt} зевков)\n")
                     if r.get("vulnerability_window"):
                         worst = max(r["vulnerability_window"], key=lambda x: x[1])
                         hw.write(f"# Окно уязвимости: {worst[0]} ({worst[1]} зевков)\n")

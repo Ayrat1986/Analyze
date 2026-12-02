@@ -1,10 +1,7 @@
 # ============================================================
-# analysis/coach/deck.py — v26.3
-# v26.3: дедупликация по game_url (не более 1 позиции из партии).
-#        Причина включения (fresh / топ-100 / повтор pattern_tag).
-#        Сыгранный ход + лучший ход + SAN (если chess).
-#        Два режима тренировки в инструкции.
-# v26.2: убран дублирующий заголовок.
+# analysis/coach/deck.py — v28.2
+# FIX: Исключение матовых артефактов (Qg7#/Qh7# на 20000 CP)
+#      и совпадений move_uci == best_move_uci, кэппинг 1000 CP.
 # ============================================================
 import os
 import sqlite3
@@ -42,6 +39,21 @@ def _to_san(fen: str, uci: str) -> str:
     return uci
 
 
+def _is_checkmate_move(fen: str, uci: str) -> bool:
+    """Проверяет, ставит ли сыгранный ход мат (отсекает старые 20000 CP артефакты)."""
+    if not _HAS_CHESS or not fen or not uci:
+        return False
+    try:
+        board = chess.Board(fen)
+        mv = chess.Move.from_uci(uci)
+        if mv in board.legal_moves:
+            board.push(mv)
+            return board.is_checkmate()
+    except Exception:
+        pass
+    return False
+
+
 def report_daily_deck():
     if not os.path.exists(DB_FILE):
         print("⚠️ daily_deck пропущен.")
@@ -62,8 +74,8 @@ def report_daily_deck():
 
     pattern_col = ", b.pattern_tag" if has_pattern else ", NULL AS pattern_tag"
     base_query = f"""
-        SELECT b.fen_before, b.move_num, b.loss_cp, b.best_move_uci,
-               b.move_uci {pattern_col},
+        SELECT b.fen_before, b.move_num, MIN(b.loss_cp, 1000) AS loss_capped,
+               b.best_move_uci, b.move_uci {pattern_col},
                g.white, g.black, g.url, g.end_time
         FROM blunders b
         JOIN games g ON g.url = b.game_url
@@ -71,11 +83,11 @@ def report_daily_deck():
           AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
           AND b.loss_cp > 150
           AND b.fen_before IS NOT NULL AND b.fen_before != ''
+          AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
     """
 
     # --- Свежие (7 дней) ---
-    cur.execute(base_query + " AND g.end_time >= ? ORDER BY b.loss_cp DESC",
-                (ts_7d,))
+    cur.execute(base_query + " AND g.end_time >= ? ORDER BY loss_capped DESC, g.end_time DESC", (ts_7d,))
     fresh_rows = cur.fetchall()
 
     seen_fen = set()
@@ -85,11 +97,14 @@ def report_daily_deck():
 
     def _accept(row, max_per_pattern=2):
         fen = row[0]
+        played = row[4]
         url = row[8]
         pattern = row[5] if has_pattern else None
         if fen in seen_fen:
             return False
         if url in seen_url:
+            return False
+        if _is_checkmate_move(fen, played):
             return False
         if pattern:
             if seen_pattern_count.get(pattern, 0) >= max_per_pattern:
@@ -105,12 +120,12 @@ def report_daily_deck():
             if len(fresh) >= 10:
                 break
 
-    # --- Случайные из топ-100 ---
-    cur.execute(base_query + " ORDER BY b.loss_cp DESC LIMIT 100")
-    top100 = cur.fetchall()
-    random.shuffle(top100)
+    # --- Случайные из топ-150 по кэппированному CP ---
+    cur.execute(base_query + " ORDER BY loss_capped DESC, g.end_time DESC LIMIT 150")
+    top_pool = cur.fetchall()
+    random.shuffle(top_pool)
     random_sel = []
-    for row in top100:
+    for row in top_pool:
         if _accept(row):
             seen_fen.add(row[0])
             seen_url.add(row[8])
@@ -131,7 +146,7 @@ def report_daily_deck():
         if category == "fresh":
             return "свежая ошибка (≤7 дней)"
         if category == "random":
-            return f"повтор мотива «{pattern}»" if pattern else "топ-100 по CP"
+            return f"повтор мотива «{pattern}»" if pattern else "топ по CP"
         return category
 
     def _render_block(w, rows, category):
@@ -141,7 +156,7 @@ def report_daily_deck():
             return
         for i, row in enumerate(rows, 1):
             fen, mn, loss, best, played, pattern, wh, bl, url, ts = row
-            w(f"  {i}. {wh[:15]} vs {bl[:15]} ({fmt_date(ts)}, ход {mn}, потеря {loss} CP)")
+            w(f"  {i}. {wh[:15]} vs {bl[:15]} ({fmt_date(ts)}, ход {mn}, потеря {int(loss)} CP)")
             w(f"     Причина включения: {_reason(category, pattern)}")
             w(f"     FEN: {fen}")
             if played:
@@ -159,7 +174,7 @@ def report_daily_deck():
         w(f"Сформирована: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         w("Причина включения указана у каждой позиции. "
           "Не более 1 позиции из одной партии, не более 2 на pattern_tag.")
-        w(f"Свежих (7 дней): {len(fresh)} | Случайных из топ-100: {len(random_sel)}")
+        w(f"Свежих (7 дней): {len(fresh)} | Случайных из топа: {len(random_sel)}")
         w()
 
         w(" РЕЖИМЫ ТРЕНИРОВКИ:")
@@ -172,7 +187,7 @@ def report_daily_deck():
 
         w(" СВЕЖИЕ (последние 7 дней):")
         _render_block(w, fresh, "fresh")
-        w(" СЛУЧАЙНЫЕ ИЗ ТОП-100:")
+        w(" СЛУЧАЙНЫЕ ИЗ ТОПА:")
         _render_block(w, random_sel, "random")
 
         w(" КАК ТРЕНИРОВАТЬ:")
@@ -184,13 +199,17 @@ def report_daily_deck():
     # CSV
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f)
-        wr.writerow(["category", "fen", "move_num", "loss_cp", "played_uci",
-                     "best_move_uci", "pattern_tag", "white", "black", "url", "end_time"])
+        wr.writerow([
+            "category", "fen", "move_num", "loss_cp", "played_uci",
+            "best_move_uci", "pattern_tag", "white", "black", "url", "end_time",
+        ])
         for cat, rows in [("fresh", fresh), ("random", random_sel)]:
             for row in rows:
                 fen, mn, loss, best, played, pattern, wh, bl, url, ts = row
-                wr.writerow([cat, fen, mn, loss, played or "", best or "",
-                             pattern or "", wh, bl, url, ts])
+                wr.writerow([
+                    cat, fen, mn, int(loss), played or "", best or "",
+                    pattern or "", wh, bl, url, ts,
+                ])
 
     # Архив
     training_dir = os.path.join(REPORTS_DIR, "training")

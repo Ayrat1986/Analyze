@@ -1,17 +1,21 @@
 # ============================================================
-# analysis/middlegame/advantage_speed.py (v19.4)
-# Исправлено: base_time из time_control. Окна 1/2/7/30/90.
+# analysis/middlegame/advantage_speed.py (v28.2)
+# FIX: Корректный расчёт времени на ply == 1 (base_sec - clocks[1]),
+#      учёт inc_sec, снято искусственное обрезание LIMIT 500 для 30/90д.
 # ============================================================
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from analysis.common import report_context
 from core.time_control import parse_time_control
 from .common import _conn, get_base_filter, safe_json_load, PLAYER
 
 WINDOWS = [1, 2, 7, 30, 90]
 
+
 def _window_label(days):
-    if days == 1: return "1 ДЕНЬ"
-    if days == 2: return "2 ДНЯ"
+    if days == 1:
+        return "1 ДЕНЬ"
+    if days == 2:
+        return "2 ДНЯ"
     return f"{days} ДНЕЙ"
 
 
@@ -24,7 +28,7 @@ def report_advantage_speed():
     with report_context("advantage_speed") as w:
         w.w_separator(title="ADVANTAGE SPEED (Пульс перевеса)")
         w.w("Сравнивает скорость хода при перевесе (+3.0), при равной (0.0), после падения.")
-        w.w("⚠️ База времени из time_control (1+0 → 60 сек, 3+2 → 180 сек).")
+        w.w("⚠️ База времени из time_control (1+0 → 60 сек, 3+2 → 180+2 сек).")
         w.w("Окна: 1 / 2 / 7 / 30 / 90 дней.")
         w.w()
 
@@ -37,7 +41,8 @@ def report_advantage_speed():
                   AND end_time >= ?
                   AND eval_history IS NOT NULL AND eval_history != '[]'
                   AND clocks IS NOT NULL AND clocks != '[]'
-                ORDER BY end_time DESC LIMIT 500
+                ORDER BY end_time DESC
+                LIMIT 5000
             """, (cutoff,))
             rows = cur.fetchall()
 
@@ -56,7 +61,7 @@ def report_advantage_speed():
                 if not evals or not clocks:
                     continue
                 player_is_white = (white or "").lower() == PLAYER.lower()
-                base_sec, _ = parse_time_control(tc)
+                base_sec, inc_sec = parse_time_control(tc)
 
                 game_times = []
                 for i in range(1, len(evals)):
@@ -66,15 +71,12 @@ def report_advantage_speed():
 
                     time_spent = None
                     if ply < len(clocks):
-                        if ply == 0:
-                            time_spent = base_sec - clocks[0]
-                        elif ply == 1:
-                            if len(clocks) > 1:
-                                time_spent = clocks[0] - clocks[1]
-                        elif ply >= 2:
-                            time_spent = clocks[ply - 2] - clocks[ply]
-                        if time_spent is not None and time_spent <= 0:
-                            time_spent = None
+                        prev_clock = clocks[ply - 2] if ply >= 2 else base_sec
+                        curr_clock = clocks[ply]
+                        if prev_clock is not None and curr_clock is not None:
+                            time_spent = prev_clock - curr_clock + (inc_sec or 0)
+                            if time_spent <= 0:
+                                time_spent = None
 
                     if not time_spent:
                         continue
@@ -139,7 +141,7 @@ def report_advantage_speed():
                     if delta > 0.1:
                         w.w(f"    ⚠️ В слитых играешь на {delta:.2f} сек МЕДЛЕННЕЕ → цейтнот.")
                     elif delta < -0.1:
-                        w.w(f"    ✅ В слитых играешь быстрее на {abs(delta):.2f} сек → суета.")
+                        w.w(f"    ⚠️ В слитых играешь быстрее на {abs(delta):.2f} сек → суета.")
                     else:
                         w.w("    ➡️ Одинаковое время.")
             else:

@@ -1,8 +1,6 @@
 # ============================================================
-# analysis/openings/reports.py (v25.0)
-# §28: удалены report_openings, openings_winrate_trend,
-#      opening_performance, weak_spots_matrix, rating_by_opening.
-# Оставлена только report_repertoire.
+# analysis/openings/reports.py (v28.2)
+# FIX: ТОП-5 линий репертуара переведены из UCI в SAN
 # ============================================================
 import os
 import sys
@@ -13,7 +11,7 @@ import _common
 from analysis.common import report_context
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import REPORTS_DIR, PLAYER
+from common import REPORTS_DIR, PLAYER, _uci_to_san
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 
@@ -23,26 +21,33 @@ def _conn():
 
 
 def report_repertoire():
-    conn = _conn(); cur = conn.cursor()
+    conn = _conn()
+    cur = conn.cursor()
     cur.execute("""
         SELECT white, won, eco, opening_line FROM games
         WHERE is_lag=0 AND is_cheater=0 AND opening_line != ''
     """)
     rows = cur.fetchall()
 
-    by_color = {"white": defaultdict(lambda: {"n": 0, "w": 0}),
-                "black": defaultdict(lambda: {"n": 0, "w": 0})}
-    lines = {"white": defaultdict(lambda: {"n": 0, "w": 0}),
-             "black": defaultdict(lambda: {"n": 0, "w": 0})}
+    by_color = {
+        "white": defaultdict(lambda: {"n": 0, "w": 0}),
+        "black": defaultdict(lambda: {"n": 0, "w": 0}),
+    }
+    lines = {
+        "white": defaultdict(lambda: {"n": 0, "w": 0}),
+        "black": defaultdict(lambda: {"n": 0, "w": 0}),
+    }
 
     for white, won, eco, ol in rows:
-        piw = (white.lower() == PLAYER.lower())
+        piw = (white or "").strip().lower() == PLAYER.strip().lower()
         color = "white" if piw else "black"
         eco3 = (eco or "?")[:3]
         by_color[color][eco3]["n"] += 1
         if won:
             by_color[color][eco3]["w"] += 1
-        parts = ol.split()[:6]
+
+        # Группируем по первым 4 полным ходам (8 полуходов)
+        parts = ol.split()[:8]
         if len(parts) >= 4:
             key = " ".join(parts)
             lines[color][key]["n"] += 1
@@ -64,6 +69,7 @@ def report_repertoire():
             w.w("  🔝 ТОП-5 ЛИНИЙ:")
             for ln, d in sorted(lines[color].items(), key=lambda x: -x[1]["n"])[:5]:
                 if d["n"] >= 3:
-                    w.w(f"    {ln:<30} {d['n']}п, {d['w']/d['n']*100:.0f}%")
+                    san_ln = _uci_to_san(ln, max_moves=8, numbered=True)
+                    w.w(f"    {san_ln:<44} {d['n']:>4}п, {d['w']/d['n']*100:>5.1f}%")
             w.w()
     conn.close()

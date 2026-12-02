@@ -1,56 +1,59 @@
 # ============================================================
-# analysis/psych_state/time_target.py (v19.4)
-# Целевое время на ход: из лучших партий (P10) → целевое.
-# Исправлено: base_time из time_control (1+0 или 3+2).
+# analysis/psych_state/time_target.py (v28.2)
+# FIX: Корректный расчёт времени по clocks (исправлен ply == 1,
+#      добавлен учёт инкремента и премувов); срез P50 расширен
+#      с 1 партии до центрального диапазона P40–P60.
 # ============================================================
 import json
 import statistics
-from datetime import datetime, timezone, timedelta
 
 from analysis.common import report_context, WINDOWS, window_label, window_cutoff_ts
-from core.time_control import parse_time_control
+from core.time_control import parse_time_control_strict, PRIMARY_BASE_SEC
 from .common import _conn, _is_player_white
 
 
 def _analyze_game_times(evals_raw, clocks_raw, player_is_white, time_control="60"):
     """
-    Возвращает dict: opening_times, middlegame_times, endgame_times.
-    Использует clocks (остаток времени) и move_num.
-    База времени берётся из time_control (60 для 1+0, 180 для 3+2).
+    Возвращает dict: opening, middlegame, endgame (списки затрат времени на ход).
+    Использует clocks (остаток времени) напрямую по полуходам игрока.
     """
     try:
-        clocks = json.loads(clocks_raw) if clocks_raw else []
-        evals = json.loads(evals_raw) if evals_raw else []
+        clocks = json.loads(clocks_raw) if isinstance(clocks_raw, str) else (clocks_raw or [])
     except Exception:
         return None
-    if not clocks or not evals:
+    if not clocks:
         return None
 
-    base_sec, _ = parse_time_control(time_control)
-    opening, middlegame, endgame = [], [], []
+    base_sec, inc_sec, _ = parse_time_control_strict(time_control or "")
+    if base_sec is None:
+        base_sec = PRIMARY_BASE_SEC
+    inc = inc_sec or 0
 
-    for i in range(1, len(evals)):
-        move_num, ev = evals[i]
-        ply = (move_num - 1) * 2 + (0 if player_is_white else 1)
-        
-        time_spent = None
-        if ply < len(clocks):
-            if ply == 0:
-                time_spent = base_sec - clocks[0]
-            elif ply == 1 and len(clocks) > 1:
-                time_spent = clocks[0] - clocks[1]
-            elif ply >= 2:
-                time_spent = clocks[ply - 2] - clocks[ply]
-        
-        if time_spent is None or time_spent <= 0 or time_spent > 30:
+    opening, middlegame, endgame = [], [], []
+    start_ply = 0 if player_is_white else 1
+
+    for ply in range(start_ply, len(clocks), 2):
+        curr_clock = clocks[ply]
+        if curr_clock is None:
+            continue
+        prev_clock = clocks[ply - 2] if ply >= 2 else base_sec
+        if prev_clock is None:
             continue
 
+        time_spent = prev_clock - curr_clock + inc
+        if time_spent < 0 or time_spent >= 30:
+            continue
+
+        move_num = (ply // 2) + 1
         if move_num <= 10:
             opening.append(time_spent)
         elif move_num <= 30:
             middlegame.append(time_spent)
         else:
             endgame.append(time_spent)
+
+    if not (opening or middlegame or endgame):
+        return None
 
     return {
         "opening": opening,
@@ -76,8 +79,7 @@ def report_time_target():
                 SELECT acpl, eval_history, clocks, white, time_control
                 FROM games
                 WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
-                  AND acpl > 0 AND eval_history IS NOT NULL AND eval_history != '[]'
-                  AND clocks IS NOT NULL AND clocks != '[]'
+                  AND acpl > 0 AND clocks IS NOT NULL AND clocks != '[]'
             """, (cutoff,))
             rows = cur.fetchall()
 
@@ -107,9 +109,10 @@ def report_time_target():
 
             all_data.sort(key=lambda x: x["acpl"])
             n = len(all_data)
-            p10_idx = int(n * 0.1)
-            p50_idx = int(n * 0.5)
-            p90_idx = int(n * 0.9)
+            p10_idx = max(1, int(n * 0.1))
+            p40_idx = int(n * 0.4)
+            p60_idx = max(p40_idx + 1, int(n * 0.6))
+            p90_idx = min(n - 1, int(n * 0.9))
 
             def _avg_time(data_slice, phase):
                 times = []
@@ -117,23 +120,23 @@ def report_time_target():
                     times.extend(d[phase])
                 return statistics.mean(times) if times else 0
 
-            p10_slice = all_data[:p10_idx] if p10_idx > 0 else all_data[:1]
-            p50_slice = all_data[p50_idx:p50_idx+1] if p50_idx < n else all_data[-1:]
-            p90_slice = all_data[p90_idx:] if p90_idx < n else all_data[-1:]
+            p10_slice = all_data[:p10_idx]
+            p50_slice = all_data[p40_idx:p60_idx]
+            p90_slice = all_data[p90_idx:]
 
             w.w(f"  {'Группа':<20} {'Дебют':<10} {'Миттельшпиль':<15} {'Эндшпиль':<10}")
             w.w("  " + "-" * 58)
-            
+
             p10_op = _avg_time(p10_slice, "opening")
             p10_mid = _avg_time(p10_slice, "middlegame")
             p10_end = _avg_time(p10_slice, "endgame")
             w.w(f"  {'P10 (лучшие 10%)':<20} {p10_op:<10.2f} {p10_mid:<15.2f} {p10_end:<10.2f}")
-            
+
             p50_op = _avg_time(p50_slice, "opening")
             p50_mid = _avg_time(p50_slice, "middlegame")
             p50_end = _avg_time(p50_slice, "endgame")
-            w.w(f"  {'P50 (медиана)':<20} {p50_op:<10.2f} {p50_mid:<15.2f} {p50_end:<10.2f}")
-            
+            w.w(f"  {'P50 (середина)':<20} {p50_op:<10.2f} {p50_mid:<15.2f} {p50_end:<10.2f}")
+
             p90_op = _avg_time(p90_slice, "opening")
             p90_mid = _avg_time(p90_slice, "middlegame")
             p90_end = _avg_time(p90_slice, "endgame")
@@ -166,14 +169,13 @@ def report_time_target():
         # Рейтинговые бакеты (только 90 дней)
         w.w_separator(title="ПО РЕЙТИНГОВЫМ БАКЕТАМ (90 дней)")
         from analysis.common import rating_bucket, RATING_BUCKET_LABELS
-        
+
         cutoff = window_cutoff_ts(90)
         cur.execute("""
             SELECT acpl, eval_history, clocks, white, opp_rating, time_control
             FROM games
             WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
-              AND acpl > 0 AND eval_history IS NOT NULL AND eval_history != '[]'
-              AND clocks IS NOT NULL AND clocks != '[]' AND opp_rating > 0
+              AND acpl > 0 AND clocks IS NOT NULL AND clocks != '[]' AND opp_rating > 0
         """, (cutoff,))
         rows = cur.fetchall()
 

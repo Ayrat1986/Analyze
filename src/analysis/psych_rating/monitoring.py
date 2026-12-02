@@ -1,9 +1,10 @@
 # ============================================================
-# analysis/psych_rating/monitoring.py (v25.1)
-# FIX: §17 - game_rating импортируется из core.метрики, 
-#      а не пишется руками. Защита от avg_time=0.
+# analysis/psych_rating/monitoring.py (v28.2)
+# FIX: Корректный расчёт времени на ход напрямую по clocks:
+#      исправлен ply == 1 (base_sec - clocks[1]), добавлен учёт
+#      инкремента inc_sec, включены премувы (0 <= t < 30), убрана
+#      фиктивная заглушка 1.17.
 # ============================================================
-import os
 import sqlite3
 import json
 import statistics
@@ -12,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 
 import _common
 from core.метрики import game_rating, speed_rating, combined_rating
+from core.time_control import parse_time_control_strict, PRIMARY_BASE_SEC
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 PLAYER = _common.CONFIG.get("player", "")
@@ -21,39 +23,34 @@ def _conn():
     return sqlite3.connect(DB_FILE)
 
 
-def _compute_avg_time(clocks, evals, player_is_white, time_control="60"):
+def _compute_avg_time(clocks_raw, player_is_white: bool, time_control: str = "60"):
+    """Среднее время на ход игрока по массиву clocks с учётом базы и инкремента."""
     try:
-        clocks = json.loads(clocks) if clocks else []
-        evals = json.loads(evals) if evals else []
+        clocks = json.loads(clocks_raw) if isinstance(clocks_raw, str) else (clocks_raw or [])
     except Exception:
-        return 1.17
-    if not clocks or not evals:
-        return 1.17
-    base_sec = 60
-    if "+" in time_control:
-        try:
-            base_sec = int(time_control.split("+")[0])
-        except Exception:
-            pass
-    else:
-        try:
-            base_sec = int(time_control)
-        except Exception:
-            pass
+        return None
+    if not clocks:
+        return None
+
+    base_sec, inc_sec, _ = parse_time_control_strict(time_control or "")
+    if base_sec is None:
+        base_sec = PRIMARY_BASE_SEC
+    inc = inc_sec or 0
+
     times = []
-    for i in range(1, len(evals)):
-        move_num = evals[i][0]
-        ply = (move_num - 1) * 2 + (0 if player_is_white else 1)
-        t = None
-        if ply == 0:
-            t = base_sec - clocks[0]
-        elif ply == 1 and len(clocks) > 1:
-            t = clocks[0] - clocks[1]
-        elif ply >= 2 and ply < len(clocks):
-            t = clocks[ply - 2] - clocks[ply]
-        if t is not None and 0 < t < 30:
+    start_ply = 0 if player_is_white else 1
+    for ply in range(start_ply, len(clocks), 2):
+        curr_clock = clocks[ply]
+        if curr_clock is None:
+            continue
+        prev_clock = clocks[ply - 2] if ply >= 2 else base_sec
+        if prev_clock is None:
+            continue
+        t = prev_clock - curr_clock + inc
+        if 0 <= t < 30:
             times.append(t)
-    return statistics.mean(times) if times else 1.17
+
+    return statistics.mean(times) if times else None
 
 
 def _get_aggression(evals_raw):
@@ -92,9 +89,9 @@ def calc_metrics_for_window(conn, end_date_str, window_days=7):
     if n == 0:
         return None
 
-    ratings = [r[0] for r in rows if r[0] > 0]
-    opps = [r[1] for r in rows if r[1] > 0]
-    acpls = [r[4] for r in rows if r[4] > 0]
+    ratings = [r[0] for r in rows if r[0] and r[0] > 0]
+    opps = [r[1] for r in rows if r[1] and r[1] > 0]
+    acpls = [r[4] for r in rows if r[4] and r[4] > 0]
     wins = sum(1 for r in rows if r[2])
     draws = sum(1 for r in rows if r[3])
 
@@ -104,8 +101,6 @@ def calc_metrics_for_window(conn, end_date_str, window_days=7):
     score = (wins + 0.5 * draws) / n
 
     perf = avg_opp + (score - 0.5) * 800 if avg_opp else 0
-    
-    # §17: Формула из ядра
     gamr = game_rating(avg_acpl)
 
     all_times, aggs = [], []
@@ -113,8 +108,8 @@ def calc_metrics_for_window(conn, end_date_str, window_days=7):
 
     for r in rows:
         piw = (r[5] or "").lower() == PLAYER.lower()
-        t = _compute_avg_time(r[6], r[7], piw, r[8])
-        if t:
+        t = _compute_avg_time(r[6], piw, r[8])
+        if t is not None:
             all_times.append(t)
 
         agg = _get_aggression(r[7])
@@ -122,23 +117,28 @@ def calc_metrics_for_window(conn, end_date_str, window_days=7):
         if agg > 8.0:
             hunter_games += 1
 
-    avg_time = statistics.mean(all_times) if all_times else 1.17
-    
-    # §17: Формулы из ядра + защита от нулевого времени
-    speedr = speed_rating(avg_time)
-    combr = combined_rating(gamr, speedr)
-    delta = gamr - speedr if speedr > 0 else gamr
+    avg_time = statistics.mean(all_times) if all_times else 0
+    speedr = speed_rating(avg_time) if avg_time > 0 else 0
+    combr = combined_rating(gamr, speedr) if speedr > 0 else gamr
+    delta = gamr - speedr if speedr > 0 else 0
 
     stddev = statistics.stdev(acpls) if len(acpls) > 1 else 0
     avg_agg = statistics.mean(aggs) if aggs else 0
     hunter_pct = (hunter_games / n) * 100
 
     return {
-        "games": n, "avg_my": round(avg_my), "avg_opp": round(avg_opp),
-        "perf": round(perf), "acpl": round(avg_acpl, 1),
-        "gamr": round(gamr), "speedr": round(speedr), "combr": round(combr),
-        "delta": round(delta), "stddev": round(stddev, 1),
-        "aggression": round(avg_agg, 1), "hunter_pct": round(hunter_pct),
+        "games": n,
+        "avg_my": round(avg_my),
+        "avg_opp": round(avg_opp),
+        "perf": round(perf),
+        "acpl": round(avg_acpl, 1),
+        "gamr": round(gamr),
+        "speedr": round(speedr),
+        "combr": round(combr),
+        "delta": round(delta),
+        "stddev": round(stddev, 1),
+        "aggression": round(avg_agg, 1),
+        "hunter_pct": round(hunter_pct),
     }
 
 

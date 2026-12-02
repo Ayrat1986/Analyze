@@ -19,17 +19,20 @@ def parse_clock(pgn):
 
 def get_opponent_rating(game_data, player):
     white, black = game_data.get("white", {}), game_data.get("black", {})
-    return black.get("rating", 0) if white.get("username") == player else white.get("rating", 0)
+    is_w = (white.get("username") or "").lower() == (player or "").lower()
+    return black.get("rating", 0) if is_w else white.get("rating", 0)
 
 
 def get_my_rating(game_data, player):
     white, black = game_data.get("white", {}), game_data.get("black", {})
-    return white.get("rating", 0) if white.get("username") == player else black.get("rating", 0)
+    is_w = (white.get("username") or "").lower() == (player or "").lower()
+    return white.get("rating", 0) if is_w else black.get("rating", 0)
 
 
 def get_opponent_username(game_data, player):
     white, black = game_data.get("white", {}), game_data.get("black", {})
-    return black.get("username", "?").lower() if white.get("username") == player else white.get("username", "?").lower()
+    is_w = (white.get("username") or "").lower() == (player or "").lower()
+    return black.get("username", "?").lower() if is_w else white.get("username", "?").lower()
 
 
 def classify_opponent_style(pgn, player_is_white):
@@ -147,7 +150,7 @@ def load_known_cheaters() -> list:
 
 
 # ============================================================
-# НОВЫЕ ХЕЛПЕРЫ (ДЛЯ КОНСИСТЕНТНОСТИ)
+# ХЕЛПЕРЫ ДЛЯ КОНСИСТЕНТНОСТИ
 # ============================================================
 def rating_cat(r):
     """
@@ -183,10 +186,10 @@ def is_player_white(white: str, player: str) -> bool:
     return (white or "").lower() == (player or "").lower()
 
 
-def parse_time_spent(clocks, player_is_white, max_diff_sec=120.0, first_base=60.0):
+def parse_time_spent(clocks, player_is_white, max_diff_sec=120.0, first_base=60.0, inc_sec=0.0):
     """
     Возвращает список времени, потраченного на каждый свой ход.
-    Игнорирует аномалии (отрицательные или > max_diff_sec).
+    Учитывает инкремент и премувы (0 <= diff < max_diff_sec).
     """
     if not clocks:
         return []
@@ -194,14 +197,17 @@ def parse_time_spent(clocks, player_is_white, max_diff_sec=120.0, first_base=60.
     times = []
     if our_idx:
         first_c = clocks[our_idx[0]]
-        first_diff = first_base - first_c
-        if 0 < first_diff < max_diff_sec:
-            times.append(first_diff)
+        if first_c is not None:
+            first_diff = first_base - first_c + inc_sec
+            if 0 <= first_diff < max_diff_sec:
+                times.append(first_diff)
     for i in range(1, len(our_idx)):
         prev_c = clocks[our_idx[i - 1]]
         curr_c = clocks[our_idx[i]]
-        diff = prev_c - curr_c
-        if 0 < diff < max_diff_sec:
+        if prev_c is None or curr_c is None:
+            continue
+        diff = prev_c - curr_c + inc_sec
+        if 0 <= diff < max_diff_sec:
             times.append(diff)
     return times
 

@@ -1,5 +1,8 @@
 # ============================================================
-# analysis/middlegame/win_loss_conversion.py (v19.5)
+# analysis/middlegame/win_loss_conversion.py (v28.2)
+# FIX: В Правиле Бухгалтера разменом ферзей считается исчезновение
+#      ОБОИХ ферзей (w_q == 0 and b_q == 0), а не потеря одного
+#      ферзя; убран N+1 SQL-запрос.
 # ============================================================
 import io
 import chess
@@ -7,8 +10,10 @@ import chess.pgn
 from analysis.common import report_context
 from .common import _conn, get_base_filter
 
+
 def _open_game(pgn):
-    if not pgn: return None
+    if not pgn:
+        return None
     try:
         return chess.pgn.read_game(io.StringIO(pgn))
     except Exception:
@@ -33,7 +38,11 @@ def report_win_loss_conversion():
             FROM games WHERE {base} AND max_eval_advantage >= 300
         """)
         total, wins, losses, draws, avg_moves = cur.fetchone()
-        total = total or 0; wins = wins or 0; losses = losses or 0; draws = draws or 0; avg_moves = avg_moves or 0
+        total = total or 0
+        wins = wins or 0
+        losses = losses or 0
+        draws = draws or 0
+        avg_moves = avg_moves or 0
 
         w.w(f"  Партий с перевесом ≥ +3.0: {total}")
         if total:
@@ -46,8 +55,8 @@ def report_win_loss_conversion():
         # 2. Распределение сливов по ходам
         w.w("📊 2. РАСПРЕДЕЛЕНИЕ СЛИВОВ ПО ХОДАМ (где теряешь перевес):")
         cur.execute(f"""
-            SELECT 
-                CASE 
+            SELECT
+                CASE
                     WHEN game_length <= 30 THEN 'до 30 ходов'
                     WHEN game_length <= 40 THEN '31-40 ходов'
                     WHEN game_length <= 50 THEN '41-50 ходов'
@@ -74,35 +83,39 @@ def report_win_loss_conversion():
         w.w("  💡 Если сливы концентрируются в '51-60' или '60+', значит проблема в цейтноте.")
         w.w()
 
-        # 3. Правило Бухгалтера (НЕ УНИВЕРСАЛЬНО)
+        # 3. Правило Бухгалтера (размен обоих ферзей)
         w.w("📊 3. ПРАВИЛО БУХГАЛТЕРА (размен ферзей после +3.0)")
-        cur.execute(f"SELECT url FROM games WHERE {base} AND max_eval_advantage >= 300 AND pgn IS NOT NULL ORDER BY end_time DESC LIMIT 300")
+        cur.execute(f"""
+            SELECT pgn, won FROM games
+            WHERE {base} AND max_eval_advantage >= 300 AND pgn IS NOT NULL AND pgn != ''
+            ORDER BY end_time DESC LIMIT 300
+        """)
         qt = {"traded": 0, "won_t": 0, "not_traded": 0, "won_nt": 0}
         analyzed = 0
 
-        for (url,) in cur.fetchall():
-            cur.execute("SELECT pgn, won FROM games WHERE url=?", (url,))
-            row = cur.fetchone()
-            if not row: continue
-            pgn, won = row
+        for pgn, won in cur.fetchall():
             game = _open_game(pgn)
-            if not game: continue
+            if not game:
+                continue
 
             board = game.board()
-            q_on = (len(board.pieces(chess.QUEEN, chess.WHITE)) + len(board.pieces(chess.QUEEN, chess.BLACK)))
             traded = False
             for node in game.mainline():
                 board.push(node.move)
-                new_q = (len(board.pieces(chess.QUEEN, chess.WHITE)) + len(board.pieces(chess.QUEEN, chess.BLACK)))
-                if new_q < q_on:
-                    traded = True; break
+                w_q = len(board.pieces(chess.QUEEN, chess.WHITE))
+                b_q = len(board.pieces(chess.QUEEN, chess.BLACK))
+                if w_q == 0 and b_q == 0:
+                    traded = True
+                    break
 
             if traded:
                 qt["traded"] += 1
-                if won: qt["won_t"] += 1
+                if won:
+                    qt["won_t"] += 1
             else:
                 qt["not_traded"] += 1
-                if won: qt["won_nt"] += 1
+                if won:
+                    qt["won_nt"] += 1
             analyzed += 1
 
         if analyzed > 0:
@@ -130,7 +143,9 @@ def report_win_loss_conversion():
             FROM games WHERE {base} AND min_eval_advantage <= -300
         """)
         total_cb, wins_cb, draws_cb = cur.fetchone()
-        total_cb = total_cb or 0; wins_cb = wins_cb or 0; draws_cb = draws_cb or 0
+        total_cb = total_cb or 0
+        wins_cb = wins_cb or 0
+        draws_cb = draws_cb or 0
 
         w.w(f"  Всего партий: {total_cb}")
         w.w(f"  Побед: {wins_cb} | Ничьих: {draws_cb}")
@@ -146,9 +161,12 @@ def report_win_loss_conversion():
         if total_cb > 0 and total > 0:
             fighter_index = save_rate - lose_rate
             w.w(f"  Спасения: {save_rate:.1f}% − Потери: {lose_rate:.1f}% = {fighter_index:+.1f}")
-            if fighter_index > 10: w.w("  🔥 Отлично. Ты борешься до конца и редко сливаешь.")
-            elif fighter_index < -20: w.w("  ❄️ Плохо. Ты сливаешь больше, чем спасаешь.")
-            else: w.w("  ➡️ Средне. Есть куда расти.")
+            if fighter_index > 10:
+                w.w("  🔥 Отлично. Ты борешься до конца и редко сливаешь.")
+            elif fighter_index < -20:
+                w.w("  ❄️ Плохо. Ты сливаешь больше, чем спасаешь.")
+            else:
+                w.w("  ➡️ Средне. Есть куда расти.")
         else:
             w.w("  Недостаточно данных.")
         w.w()

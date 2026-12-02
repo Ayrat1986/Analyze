@@ -1,8 +1,11 @@
 # ============================================================
-# analysis/middlegame/transition.py (v19.0)
+# analysis/middlegame/transition.py (v28.2)
+# FIX: Кэппинг AVG(MIN(b.loss_cp, 1000)) и точный подсчёт поражений
+#      (won=0 AND draw=0).
 # ============================================================
 from analysis.common import report_context
 from .common import _conn, get_base_filter
+
 
 def report_transition_errors():
     conn = _conn()
@@ -15,8 +18,10 @@ def report_transition_errors():
         w.w()
 
         cur.execute(f"""
-            SELECT substr(g.eco, 1, 3) AS eco3, COUNT(*), ROUND(AVG(b.loss_cp)),
-                   SUM(CASE WHEN g.won=0 THEN 1 ELSE 0 END)
+            SELECT substr(g.eco, 1, 3) AS eco3,
+                   COUNT(*),
+                   ROUND(AVG(MIN(b.loss_cp, 1000))),
+                   SUM(CASE WHEN g.won=0 AND g.draw=0 THEN 1 ELSE 0 END)
             FROM blunders b JOIN games g ON g.url=b.game_url
             WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
               AND b.move_num BETWEEN 10 AND 15

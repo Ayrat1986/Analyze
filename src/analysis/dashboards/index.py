@@ -1,7 +1,8 @@
 # ============================================================
-# analysis/dashboards/index.py — 00_INDEX.txt (v27.9)
-# Единый потолок 3200 (Stockfish) для всех 4 контуров, равные
-# веса 0.25 и расширенные пояснения Δ, ΔGS, ΔAS.
+# analysis/dashboards/index.py — 00_INDEX.txt (v28.2)
+# Единый потолок 3200 (Stockfish) для 4 контуров, веса 0.25,
+# AvgOpp/Perf в сессиях, лаги с мин/макс потерянных секунд,
+# дебюты по цвету и первым 4 ходам в SAN, динамические действия.
 # ============================================================
 import os
 from datetime import datetime
@@ -9,19 +10,17 @@ from datetime import datetime
 import _common
 from analysis.common import PLAYER
 from analysis.dashboard_helpers import (
-    DASHBOARD_FILES,
     aggression_by_moves,
-    aggression_by_opening,
     aggression_by_phase,
     aggression_by_rating,
-    combined_vs_perf,
+    dynamic_today_actions,
     full_dynamics,
     key_numbers,
-    last_session_vs_windows,
+    lag_and_timeout_summary,
     monitoring_snapshot,
-    time_vs_rating,
+    opening_moves_summary,
+    session_trend_extended,
     top3_weaknesses,
-    top_actions,
 )
 
 
@@ -47,32 +46,39 @@ def build_index(w):
         w.w(f"  {k:<28} {v}")
     w.w()
 
-    # 2. Тренд последней сессии
+    # 2. Тренд последней сессии с AvgOpp и Perf
     w.w("🔥 ТРЕНД ПОСЛЕДНЕЙ СЕССИИ vs ОКНА (2/7/30/90/365):")
-    w.w(f"  {'Окно':<18} {'Игр':<5} {'Win%':<7} {'ACPL':<7} {'GameR':<7} {'Рейт.':<6} {'P90'}")
-    w.w("  " + "-" * 65)
-    for row in last_session_vs_windows():
+    w.w(f"  {'Окно':<18} {'Игр':<5} {'Win%':<7} {'AvgOpp':<7} {'Perf':<6} {'ACPL':<7} {'GameR':<7} {'Рейт.':<6} {'P90'}")
+    w.w("  " + "-" * 78)
+    for row in session_trend_extended():
         if row["games"] == 0:
-            w.w(f"  {row['label']:<18} {'0':<5} {'—':<7} {'—':<7} {'—':<7} {'—':<6} {'—'}")
+            w.w(f"  {row['label']:<18} {'0':<5} {'—':<7} {'—':<7} {'—':<6} {'—':<7} {'—':<7} {'—':<6} {'—'}")
             continue
-        w.w(f"  {row['label']:<18} {row['games']:<5} {row['win_rate']:<7} "
-            f"{row['acpl']:<7} {row['gamr']:<7} {row['my_rating']:<6} {row['p90']}")
+        w.w(
+            f"  {row['label']:<18} {row['games']:<5} {row['win_rate']:<7} "
+            f"{row['avg_opp']:<7} {row['perf']:<6} {row['acpl']:<7} "
+            f"{row['gamr']:<7} {row['my_rating']:<6} {row['p90']}"
+        )
     w.w()
 
     # 3. Полная динамика (4 контура + CombR + дельты)
     w.w("📊 ПОЛНАЯ ДИНАМИКА (Рейтинг, Точность, Скорость, Агрессия, Тильт):")
-    w.w(f"  {'Окно':<10} {'Игр':<6} {'Дом':<6} {'Пик':<6} {'Дно':<6} "
+    w.w(
+        f"  {'Окно':<10} {'Игр':<6} {'Дом':<6} {'Пик':<6} {'Дно':<6} "
         f"{'Win%':<6} {'AvgOpp':<7} {'GameR':<7} {'SpeedR':<7} {'AggrR':<7} {'StateR':<7} {'CombR':<7} "
         f"{'Δ':<6} {'ΔGS':<6} {'ΔAS':<6} {'AvgT':<6} "
-        f"{'Perf':<6} {'P10':<6} {'P50':<6} {'P90':<6} {'ACPL':<6}")
+        f"{'Perf':<6} {'P10':<6} {'P50':<6} {'P90':<6} {'ACPL':<6}"
+    )
     w.w("  " + "-" * 145)
     dynamics = full_dynamics()
     for d in dynamics:
         if d.get("games", 0) == 0:
-            w.w(f"  {d.get('window', ''):<10} {'0':<6} {'—':<6} {'—':<6} {'—':<6} "
+            w.w(
+                f"  {d.get('window', ''):<10} {'0':<6} {'—':<6} {'—':<6} {'—':<6} "
                 f"{'—':<6} {'—':<7} {'—':<7} {'—':<7} {'—':<7} {'—':<7} {'—':<7} "
                 f"{'—':<6} {'—':<6} {'—':<6} {'—':<6} "
-                f"{'—':<6} {'—':<6} {'—':<6} {'—':<6} {'—':<6}")
+                f"{'—':<6} {'—':<6} {'—':<6} {'—':<6} {'—':<6}"
+            )
             continue
 
         home = d.get("home", 0)
@@ -86,10 +92,12 @@ def build_index(w):
         delta_gs_str = _fmt_signed(d.get("delta_gs", gamr - speedr))
         delta_as_str = _fmt_signed(d.get("delta_as", aggr_r - state_r))
 
-        w.w(f"  {d.get('window', ''):<10} {d.get('games', 0):<6} {home:<6} {d.get('peak', 0):<6} {d.get('bottom', 0):<6} "
+        w.w(
+            f"  {d.get('window', ''):<10} {d.get('games', 0):<6} {home:<6} {d.get('peak', 0):<6} {d.get('bottom', 0):<6} "
             f"{d.get('win_rate', 0):<6} {d.get('avg_opp', 0):<7} {gamr:<7} {speedr:<7} {aggr_r:<7} {state_r:<7} {combr:<7} "
             f"{delta_str:<6} {delta_gs_str:<6} {delta_as_str:<6} {d.get('avg_time', 0):<6.2f} "
-            f"{d.get('perf', 0):<6} {d.get('p10', 0):<6} {d.get('p50', 0):<6} {d.get('p90', 0):<6} {d.get('acpl', 0):<6}")
+            f"{d.get('perf', 0):<6} {d.get('p10', 0):<6} {d.get('p50', 0):<6} {d.get('p90', 0):<6} {d.get('acpl', 0):<6}"
+        )
 
     w.w("  💡 Дом = средний рейтинг, Пик = максимум, Дно = минимум. AvgOpp = средний рейтинг соперников, AvgT = время на ход (сек).")
     w.w("  💡 Шкала 3200 (потолок Stockfish) минус штрафы: CombR = 0.25·(GameR + SpeedR + AggrR + StateR).")
@@ -125,6 +133,29 @@ def build_index(w):
         w.w("  💡 StdDev — цель < 15. Агрессия > 8.0 = Охотник, < 8.0 = Защитник.")
         w.w()
 
+    # 3.8. Контроль лагов (потерянные секунды мин/макс) и просрочек при +3.0
+    lag_stats = lag_and_timeout_summary((1, 7, 90))
+    w.w("📡 КОНТРОЛЬ ЛАГОВ И ПРОСРОЧЕК (1д / 7д / 90д):")
+    w.w(
+        f"  {'Окно':<10} {'Игр':<6} {'Лаги':<12} {'Win% без':<10} {'Win% лаг':<10} "
+        f"{'Потеря мин':<12} {'Потеря макс':<13} {'Флаг (при +3.0)'}"
+    )
+    w.w("  " + "-" * 96)
+    for st in lag_stats:
+        if st["total"] == 0:
+            w.w(f"  {st['window']:<10} {'0':<6} {'—':<12} {'—':<10} {'—':<10} {'—':<12} {'—':<13} {'—'}")
+            continue
+        lag_col = f"{st['lag_games']} ({st['lag_pct']:.1f}%)"
+        min_col = f"{st['min_lost_sec']:.1f} с" if st["lag_games"] > 0 else "—"
+        max_col = f"{st['max_lost_sec']:.1f} с" if st["lag_games"] > 0 else "—"
+        flag_col = f"{st['timeouts_total']} (из них +3.0: {st['timeouts_winning']})"
+        w.w(
+            f"  {st['window']:<10} {st['total']:<6} {lag_col:<12} {st['win_no_lag']:<10.1f} "
+            f"{st['win_with_lag']:<10.1f} {min_col:<12} {max_col:<13} {flag_col}"
+        )
+    w.w("  💡 Потеря мин / макс = суммарная задержка (t − медиана хода) на аномальных ходах за партию.")
+    w.w()
+
     # 4. Агрессия по рейтингам
     w.w("🥊 АГРЕССИЯ ПО РЕЙТИНГАМ (взятия + шахи на ход):")
     agg = aggression_by_rating()
@@ -138,16 +169,19 @@ def build_index(w):
         w.w("  ⚠️ Нет данных (нужны PGN).")
     w.w()
 
-    # 5. Агрессия по дебютам
-    w.w("🥊 АГРЕССИЯ ПО ДЕБЮТАМ (Топ-15 по частоте):")
-    agg_open = aggression_by_opening()
-    if agg_open:
-        w.w(f"  {'ECO':<5} {'Дебют':<32} {'Игр':<5} {'Win%':<7} {'Агр.':<7} {'AvgT'}")
-        w.w("  " + "-" * 65)
-        for a in agg_open:
-            name = a["opening"][:30] + ".." if len(a["opening"]) > 30 else a["opening"]
-            w.w(f"  {a['eco']:<5} {name:<32} {a['games']:<5} {a['win_rate']:<7} {a['aggression']:<7} {a['avg_time']}")
-        w.w("  💡 AvgT = среднее время на ход (сек).")
+    # 5. Дебюты по цвету и первым 4 полным ходам
+    w.w("♟️ ДЕБЮТЫ ПО ПЕРВЫМ ХОДАМ (Топ-15 за 365д, цвет + 4 хода):")
+    open_moves = opening_moves_summary(days=365, limit=15, min_games=10)
+    if open_moves:
+        w.w(f"  {'ECO':<5} {'Цв.':<4} {'Первые 4 хода':<38} {'Игр':<5} {'Win%':<7} {'ACPL':<6} {'GameR':<6} {'AvgT'}")
+        w.w("  " + "-" * 82)
+        for o in open_moves:
+            moves_col = o["moves"][:36] + ".." if len(o["moves"]) > 38 else o["moves"]
+            w.w(
+                f"  {o['eco']:<5} [{o['color']}]  {moves_col:<38} {o['games']:<5} "
+                f"{o['win_rate']:<7.1f} {o['acpl']:<6.1f} {o['gamr']:<6} {o['avg_time']:.2f}"
+            )
+        w.w("  💡 [Б] = белые, [Ч] = чёрные. Показана самая частая табия первых 4 ходов для кода ECO.")
     else:
         w.w("  ⚠️ Нет данных.")
     w.w()
@@ -172,7 +206,9 @@ def build_index(w):
         w.w(f"  {'Ходы':<10} {'Игр':<5} {'Win%':<7} {'Агрессия':<10} {'AvgT'}")
         w.w("  " + "-" * 55)
         for m in agg_moves:
-            w.w(f"  {m['range']:<10} {m['games']:<5} {m['win_rate']:<7} {m['aggression']:<10} {m['avg_time']}")
+            avg_t_val = m["avg_time"]
+            avg_t_str = f"{avg_t_val:.2f}" if isinstance(avg_t_val, (int, float)) else str(avg_t_val)
+            w.w(f"  {m['range']:<10} {m['games']:<5} {m['win_rate']:<7} {m['aggression']:<10} {avg_t_str}")
         w.w("  💡 Ищи отрезок с высоким AvgT и низкой агрессией — там ты 'сгораешь'.")
     else:
         w.w("  ⚠️ Нет данных.")
@@ -199,7 +235,7 @@ def build_index(w):
         d_gs_1 = day1.get("delta_gs", 0)
         win_1 = day1.get("win_rate", 0)
         acpl_1 = day1.get("acpl", 0)
-        acpl_90 = day90.get("acpl", 57.4)
+        acpl_90 = day90.get("acpl", 57.5)
         w.w(f"  🔥 Сегодня: CombR = {day1.get('combined_r', 0)} (Δ {_fmt_signed(d_1)} к дому дня, Perf = {day1.get('perf', 0)}).")
         if d_gs_1 > 50:
             w.w(f"     ⚠️ Замедление темпа (ΔGS {_fmt_signed(d_gs_1)}): ускорься ближе к {day90.get('avg_time', 1.15):.2f} сек/ход.")
@@ -217,9 +253,9 @@ def build_index(w):
         w.w(f"     → {ref}")
     w.w()
 
-    # 10. Действия
+    # 10. Динамические действия на сегодня
     w.w("🎯 ЧТО ДЕЛАТЬ СЕГОДНЯ:")
-    for i, action in enumerate(top_actions(), 1):
+    for i, action in enumerate(dynamic_today_actions(dynamics, lag_stats), 1):
         w.w(f"  {i}. {action}")
     w.w()
 
