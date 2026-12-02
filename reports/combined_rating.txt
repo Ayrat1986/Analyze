@@ -29,8 +29,8 @@ SpeedR = speed_b + speed_k × avg_time
      GameR: 2453 | SpeedR: 2561 | CombR: 2491 | Perf: 2633 | Δ: -108
   Окно 7 дней     (74 игр):
      GameR: 2524 | SpeedR: 2575 | CombR: 2542 | Perf: 2569 | Δ: -51
-  Окно 30 дней    (822 игр):
-     GameR: 2555 | SpeedR: 2538 | CombR: 2549 | Perf: 2507 | Δ: +17
+  Окно 30 дней    (815 игр):
+     GameR: 2557 | SpeedR: 2539 | CombR: 2550 | Perf: 2508 | Δ: +18
   Окно 90 дней    (2230 игр):
      GameR: 2546 | SpeedR: 2554 | CombR: 2549 | Perf: 2540 | Δ: -9
   Окно 365 дней   (2829 игр):

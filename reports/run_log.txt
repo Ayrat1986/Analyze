@@ -90,3 +90,31 @@
 [2026-12-02 18:15:59] END   12_coach.py — OK
 [2026-12-02 18:15:59] START 13_dashboard_final.py
 [2026-12-02 18:16:07] END   13_dashboard_final.py — OK
+[2026-12-02 18:30:35] START 00_data_quality.py
+[2026-12-02 18:30:35] END   00_data_quality.py — OK
+[2026-12-02 18:30:35] START 01_fetch_chess_api.py
+[2026-12-02 18:30:36] END   01_fetch_chess_api.py — OK
+[2026-12-02 18:30:36] START 02_analyze_stockfish.py
+[2026-12-02 18:30:37] END   02_analyze_stockfish.py — OK
+[2026-12-02 18:30:37] START 03_migrate_sqlite.py
+[2026-12-02 18:30:38] END   03_migrate_sqlite.py — OK
+[2026-12-02 18:30:38] START 04_export_csv.py
+[2026-12-02 18:30:41] END   04_export_csv.py — OK
+[2026-12-02 18:30:41] START 05_openings.py
+[2026-12-02 18:31:08] END   05_openings.py — OK
+[2026-12-02 18:31:08] START 06_middlegame.py
+[2026-12-02 18:31:23] END   06_middlegame.py — OK
+[2026-12-02 18:31:23] START 07_endgame.py
+[2026-12-02 18:31:24] END   07_endgame.py — OK
+[2026-12-02 18:31:24] START 08_psych_focus.py
+[2026-12-02 18:31:24] END   08_psych_focus.py — OK
+[2026-12-02 18:31:24] START 09_psych_state.py
+[2026-12-02 18:31:27] END   09_psych_state.py — OK
+[2026-12-02 18:31:28] START 10_psych_rating.py
+[2026-12-02 18:31:28] END   10_psych_rating.py — OK
+[2026-12-02 18:31:28] START 11_psych_opponents.py
+[2026-12-02 18:31:39] END   11_psych_opponents.py — OK
+[2026-12-02 18:31:39] START 12_coach.py
+[2026-12-02 18:31:40] END   12_coach.py — OK
+[2026-12-02 18:31:40] START 13_dashboard_final.py
+[2026-12-02 18:31:54] END   13_dashboard_final.py — OK
