@@ -2,11 +2,11 @@
 # Winrate: 30.0%
 # ACPL: деб 33 / мит 71 / энд 62
 # Eval после дебюта: +360.6
-# Линия-убийца: e2e4 c7c6 d2d4 d7d5 b1d2 d5e4 d2e4 g8f6 e4g5 h7h6 g5f7 e8f7 g1f3 b8d7 f1c4 f6d5 e1g1 e7e6 d1e2 f8d6 (11 зевков)
+# Линия-убийца: 1.e4 c6 2.d4 d5 3.Nd2 dxe4 4.Nxe4 Nf6 5.Ng5 h6 6.Nxf7 Kxf7 7.Nf3 Nbd7 8.Bc4+ Nd5 (11 зевков)
 # Окно уязвимости: 31+ (41 зевков)
 # Точка невозврата: после 36-го хода (100% поражений)
 
-# Позиция 1: Ход 30, потеря 9547 CP
+# Позиция 1: Ход 30, потеря 1000 CP
 FEN: 2rk1r2/pp1P2pb/7p/2q5/B1P3P1/P7/5P1P/2RQR1K1 b - - 0 30
 Лучший ход (Stockfish): Qxf2+
 Ссылка: https://lichess.org/analysis/standard/2rk1r2/pp1P2pb/7p/2q5/B1P3P1/P7/5P1P/2RQR1K1_b_-_-_0_30

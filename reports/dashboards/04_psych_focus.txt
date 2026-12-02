@@ -10,43 +10,43 @@
 ============================================================
  BLUNDER ANATOMY: время на ход и кластеризация ошибок
 ============================================================
-Всего зевков (без берсерка): 10719
-Средняя потеря: 378 CP
+Всего зевков (без берсерка): 10472
+Средняя потеря: 328 CP
 
   Категория времени         N      %       Ср. потеря   Фаза (топ)
   ----------------------------------------------------------------------
-  < 0.5 сек (паника)        1440   13.4    497          endgame
-  0.5 – 1 сек (спешка)      2214   20.7    383          endgame
-  1 – 3 сек (норма)         5569   52.0    353          middlegame
-  3 – 10 сек (обдуманно)    1476   13.8    348          middlegame
+  < 0.5 сек (паника)        1365   13.0    386          endgame
+  0.5 – 1 сек (спешка)      2118   20.2    328          endgame
+  1 – 3 сек (норма)         5500   52.5    312          middlegame
+  3 – 10 сек (обдуманно)    1469   14.0    335          middlegame
   > 10 сек (глубоко)        20     0.2     334          middlegame
 
 🎯 КЛАСТЕРИЗАЦИЯ ОШИБОК (A/B/C/D1/D2):
   Тип ошибки                                         N      %       Ср.потеря
   ----------------------------------------------------------------------
-  A: Мисклик / Срыв премува (<0.35с)                 622    5.8     776
-  C: Каскадный тильт (паника после ошибки)           1416   13.2    366
-  D1: Импульсивный ход (интуитивная слепота, 0.35-1с) 1304   12.2    383
-  B: Тактический расчёт (сбой чеклиста, 1-4с)        6358   59.3    352
-  D2: Зависание / Перегруз тайм-банка (>4с)          707    6.6     350
-  E: Прочее                                          312    2.9     202
+  A: Мисклик / Срыв премува (<0.35с)                 571    5.5     576
+  C: Каскадный тильт (паника после ошибки)           1356   12.9    325
+  D1: Импульсивный ход (интуитивная слепота, 0.35-1с) 1246   11.9    312
+  B: Тактический расчёт (сбой чеклиста, 1-4с)        6287   60.0    315
+  D2: Зависание / Перегруз тайм-банка (>4с)          702    6.7     337
+  E: Прочее                                          310    3.0     203
 
 🎯 ВЕРДИКТ:
-  ⚠️ Главный враг — СБОЙ ЧЕКЛИСТА (59%).
+  ⚠️ Главный враг — СБОЙ ЧЕКЛИСТА (60%).
   💡 Ты думаешь 1-4 сек, но не проверяешь вилки. Сканируй поля для коневых вилок.
 
 ============================================================
  РАСПРЕДЕЛЕНИЕ ПО ПАТТЕРНАМ (Глобально)
 ============================================================
- Всего зевков: 10719
- Средняя потеря: 378 CP
+ Всего зевков: 10472
+ Средняя потеря: 328 CP
 
-  Общий зевок                6049 (56.4%)  Средний урон: 206 CP
-  Позиционная ошибка         2120 (19.8%)  Средний урон: 468 CP
-  Потеря фигуры              1115 (10.4%)  Средний урон: 481 CP
-  Допущен мат соперника       662 ( 6.2%)  Средний урон: 804 CP
-  Упущен свой мат             618 ( 5.8%)  Средний урон: 1039 CP
-  Потеря ферзя                155 ( 1.4%)  Средний урон: 645 CP
+  Общий зевок                6021 (57.5%)  Средний урон: 206 CP
+  Позиционная ошибка         2118 (20.2%)  Средний урон: 468 CP
+  Потеря фигуры              1114 (10.6%)  Средний урон: 481 CP
+  Допущен мат соперника       656 ( 6.3%)  Средний урон: 550 CP
+  Упущен свой мат             408 ( 3.9%)  Средний урон: 509 CP
+  Потеря ферзя                155 ( 1.5%)  Средний урон: 645 CP
 
 ============================================================
  📊 ПЕРВЫЙ ЗЕВОК (из first_blunder_report.txt)
@@ -55,40 +55,40 @@
  ПЕРВЫЙ ЗЕВОК В ПАРТИИ (водораздел)
 ============================================================
 Всего партий: 2830
-  С зевками >150 CP:  2626
-  Без зевков:         204
-  Средний ход 1-го зевка:   19.1
+  С зевками >150 CP: 2600
+  Без зевков:           230
+  Средний ход 1-го зевка:   19.0
   Медианный ход 1-го зевка: 18
 
 📊 ПО ФАЗЕ ПЕРВОГО ЗЕВКА:
   Фаза                     Партий   Win%    Ср.потеря    Ср.ход
   -----------------------------------------------------------------
   Дебют (1–10)             392      45.4    257          7.8
-  Миттельшпиль (11–30)     1953     45.4    301          18.9
-  Эндшпиль (31+)           281      51.1    349          37.0
+  Миттельшпиль (11–30)     1942     45.1    280          18.8
+  Эндшпиль (31+)           266      48.7    315          36.8
 
 📊 ТОП-10 ХОДОВ, ГДЕ ЧАЩЕ ВСЕГО ПЕРВЫЙ ЗЕВОК:
   Ход    Партий  
   --------------------
-  17     149     
+  17     147     
   19     146     
-  18     130     
+  18     129     
   12     128     
   15     126     
   21     126     
-  14     124     
+  14     123     
   16     119     
   13     119     
   20     110     
 
 📊 СРАВНЕНИЕ WINRATE:
-  Партии БЕЗ зевков: 86.5% (204 партий)
-  Партии С зевком:   46.0% (2626 партий)
-  Δ:                 +40.5%
+  Партии БЕЗ зевков: 87.6% (230 партий)
+  Партии С зевком:   45.5% (2600 партий)
+  Δ:                 +42.1%
 
 🎯 ВЕРДИКТ:
   Больше всего первых зевков в фазе: Миттельшпиль (11–30).
-  📉 Первый зевок реально решает партию. Твой «час X» — 17-й ход.
+  📉 Первый зевок реально решает партию. Твой «час X» — 18-й ход.
 
 ============================================================
  🎯 ПРОПУЩЕННЫЕ МАТЫ (из missed_mates.txt)
@@ -96,9 +96,169 @@
 ============================================================
  ЧТО Я НЕ УВИДЕЛ (Пропущенные маты)
 ============================================================
-Найдено позиций: 0
+Найдено позиций: 20
 
-✅ За последнее время пропущенных матов нет. Отличная тактика!
+💡 Здесь ты мог поставить мат, но сыграл иначе. Тренируй эти позиции:
+
+#1. Ayrat_1986 vs ElFlacolepe (Ход 29)
+    Что случилось: упущен свой мат
+    FEN: 7k/1bp2p2/1p3p1p/8/2B1q1P1/2Q1P3/1P3PP1/R5K1 w - - 1 29
+    Сыграно: f3 (UCI f2f3)
+    💡 Лучший ход: Qxf6+ (UCI c3f6)
+    Тренируй: https://lichess.org/analysis/standard/7k/1bp2p2/1p3p1p/8/2B1q1P1/2Q1P3/1P3PP1/R5K1_w_-_-_1_29
+    Ссылка: https://www.chess.com/game/live/188473689624
+
+#2. bi12345678910 vs Ayrat_1986 (Ход 58)
+    Что случилось: упущен свой мат [пограничное]
+    FEN: 8/8/8/8/6pR/5rk1/4K2p/8 b - - 1 58
+    Сыграно: Kg2 (UCI g3g2)
+    💡 Лучший ход: Kxh4 (UCI g3h4)
+    Тренируй: https://lichess.org/analysis/standard/8/8/8/8/6pR/5rk1/4K2p/8_b_-_-_1_58
+    Ссылка: https://www.chess.com/game/live/188462385364
+
+#3. Ayrat_1986 vs Beurbon (Ход 47)
+    Что случилось: упущен свой мат [пограничное]
+    FEN: 8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2 w - - 2 47
+    Сыграно: Bf4 (UCI g3f4)
+    💡 Лучший ход: Qc7+ (UCI c3c7)
+    Тренируй: https://lichess.org/analysis/standard/8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2_w_-_-_2_47
+    Ссылка: https://www.chess.com/game/live/188462176174
+
+#4. GreenLower3252 vs Ayrat_1986 (Ход 46)
+    Что случилось: упущен свой мат
+    FEN: 8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8 b - - 0 46
+    Сыграно: Rxa5 (UCI a4a5)
+    💡 Лучший ход: Ra2 (UCI a4a2)
+    Тренируй: https://lichess.org/analysis/standard/8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8_b_-_-_0_46
+    Ссылка: https://www.chess.com/game/live/188344856004
+
+#5. GreenLower3252 vs Ayrat_1986 (Ход 48)
+    Что случилось: упущен свой мат
+    FEN: 8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48
+    Сыграно: Rf4+ (UCI a4f4)
+    💡 Лучший ход: Kd5 (UCI c6d5)
+    Тренируй: https://lichess.org/analysis/standard/8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8_b_-_-_3_48
+    Ссылка: https://www.chess.com/game/live/188344856004
+
+#6. chickyto vs Ayrat_1986 (Ход 43)
+    Что случилось: упущен свой мат
+    FEN: 3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8 b - - 0 43
+    Сыграно: Qe4+ (UCI d4e4)
+    💡 Лучший ход: Rxc2+ (UCI c7c2)
+    Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8_b_-_-_0_43
+    Ссылка: https://www.chess.com/game/live/188279674944
+
+#7. chickyto vs Ayrat_1986 (Ход 44)
+    Что случилось: упущен свой мат
+    FEN: 3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8 b - - 2 44
+    Сыграно: Rxc2 (UCI c7c2)
+    💡 Лучший ход: Qd3+ (UCI e4d3)
+    Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8_b_-_-_2_44
+    Ссылка: https://www.chess.com/game/live/188279674944
+
+#8. chickyto vs Ayrat_1986 (Ход 45)
+    Что случилось: упущен свой мат
+    FEN: Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45
+    Сыграно: Rc8 (UCI c2c8)
+    💡 Лучший ход: Kd7 (UCI d8d7)
+    Тренируй: https://lichess.org/analysis/standard/Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8_b_-_-_1_45
+    Ссылка: https://www.chess.com/game/live/188279674944
+
+#9. JessSaysYesToChess4 vs Ayrat_1986 (Ход 35)
+    Что случилось: упущен свой мат
+    FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
+    Сыграно: Bxe1 (UCI g3e1)
+    💡 Лучший ход: Qxh2# (UCI h6h2)
+    Тренируй: https://lichess.org/analysis/standard/2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K_b_-_-_1_35
+    Ссылка: https://www.chess.com/game/live/188269188490
+
+#10. Art_of_War_9000 vs Ayrat_1986 (Ход 43)
+    Что случилось: упущен свой мат
+    FEN: 8/8/7P/2b1p3/4k3/pK3p2/8/8 b - - 0 43
+    Сыграно: Bf8 (UCI c5f8)
+    💡 Лучший ход: f2 (UCI f3f2)
+    Тренируй: https://lichess.org/analysis/standard/8/8/7P/2b1p3/4k3/pK3p2/8/8_b_-_-_0_43
+    Ссылка: https://www.chess.com/game/live/188193739146
+
+#11. Art_of_War_9000 vs Ayrat_1986 (Ход 47)
+    Что случилось: упущен свой мат [берсерк]
+    FEN: 7b/8/8/4p3/4k3/1K6/5p2/8 b - - 1 47
+    Сыграно: f1=Q (UCI f2f1q)
+    💡 Лучший ход: Kd3 (UCI e4d3)
+    Тренируй: https://lichess.org/analysis/standard/7b/8/8/4p3/4k3/1K6/5p2/8_b_-_-_1_47
+    Ссылка: https://www.chess.com/game/live/188193739146
+
+#12. QingyuLi2004 vs Ayrat_1986 (Ход 24)
+    Что случилось: упущен свой мат
+    FEN: r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4 b - - 0 24
+    Сыграно: Qd7 (UCI e6d7)
+    💡 Лучший ход: Rxd1+ (UCI d8d1)
+    Тренируй: https://lichess.org/analysis/standard/r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4_b_-_-_0_24
+    Ссылка: https://www.chess.com/game/live/188112804634
+
+#13. QingyuLi2004 vs Ayrat_1986 (Ход 25)
+    Что случилось: упущен свой мат
+    FEN: r2r4/1kpq1pQp/1n6/8/8/1B2N1P1/PPP2P2/2K5 b - - 2 25
+    Сыграно: c6 (UCI c7c6)
+    💡 Лучший ход: Qd2+ (UCI d7d2)
+    Тренируй: https://lichess.org/analysis/standard/r2r4/1kpq1pQp/1n6/8/8/1B2N1P1/PPP2P2/2K5_b_-_-_2_25
+    Ссылка: https://www.chess.com/game/live/188112804634
+
+#14. QingyuLi2004 vs Ayrat_1986 (Ход 26)
+    Что случилось: упущен свой мат
+    FEN: r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6 b - - 1 26
+    Сыграно: Nd5 (UCI b6d5)
+    💡 Лучший ход: Qd1+ (UCI d7d1)
+    Тренируй: https://lichess.org/analysis/standard/r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6_b_-_-_1_26
+    Ссылка: https://www.chess.com/game/live/188112804634
+
+#15. Ayrat_1986 vs SzachowyCiulus2027 (Ход 46)
+    Что случилось: упущен свой мат
+    FEN: 4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8 w - - 4 46
+    Сыграно: Qxg8 (UCI e8g8)
+    💡 Лучший ход: Qxg6# (UCI e8g6)
+    Тренируй: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
+    Ссылка: https://www.chess.com/game/live/188112562626
+
+#16. Randoms_1 vs Ayrat_1986 (Ход 46)
+    Что случилось: упущен свой мат [мгновенный ход]
+    FEN: 6k1/5p1p/P3p1p1/2b5/2p5/5PPK/6RP/5q2 b - - 4 46
+    Сыграно: Qe2 (UCI f1e2)
+    💡 Лучший ход: Qxf3 (UCI f1f3)
+    Тренируй: https://lichess.org/analysis/standard/6k1/5p1p/P3p1p1/2b5/2p5/5PPK/6RP/5q2_b_-_-_4_46
+    Ссылка: https://www.chess.com/game/live/188112430054
+
+#17. Randoms_1 vs Ayrat_1986 (Ход 48)
+    Что случилось: упущен свой мат
+    FEN: 6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8 b - - 0 48
+    Сыграно: Kg7 (UCI g8g7)
+    💡 Лучший ход: Qh5# (UCI e5h5)
+    Тренируй: https://lichess.org/analysis/standard/6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8_b_-_-_0_48
+    Ссылка: https://www.chess.com/game/live/188112430054
+
+#18. Ayrat_1986 vs CallMeTony10 (Ход 44)
+    Что случилось: упущен свой мат
+    FEN: 5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3 w - - 0 44
+    Сыграно: Nf4 (UCI g2f4)
+    💡 Лучший ход: Rg8# (UCI f8g8)
+    Тренируй: https://lichess.org/analysis/standard/5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3_w_-_-_0_44
+    Ссылка: https://www.chess.com/game/live/188083976244
+
+#19. Ayrat_1986 vs mrmusicwriter (Ход 63)
+    Что случилось: упущен свой мат
+    FEN: 8/8/PQ5p/1p5P/2k1p3/8/4K3/8 w - - 3 63
+    Сыграно: Qxh6 (UCI b6h6)
+    💡 Лучший ход: Qe3 (UCI b6e3)
+    Тренируй: https://lichess.org/analysis/standard/8/8/PQ5p/1p5P/2k1p3/8/4K3/8_w_-_-_3_63
+    Ссылка: https://www.chess.com/game/live/188036088998
+
+#20. Ayrat_1986 vs mrmusicwriter (Ход 66)
+    Что случилось: упущен свой мат [мгновенный ход]
+    FEN: 8/8/P7/kp5P/4Q3/8/4K3/8 w - - 1 66
+    Сыграно: Qb1 (UCI e4b1)
+    💡 Лучший ход: a7 (UCI a6a7)
+    Тренируй: https://lichess.org/analysis/standard/8/8/P7/kp5P/4Q3/8/4K3/8_w_-_-_1_66
+    Ссылка: https://www.chess.com/game/live/188036088998
 
 ============================================================
  🎯 ПРОПУЩЕННЫЕ УГРОЗЫ (из missed_threats.txt)
@@ -110,303 +270,353 @@
 
 Найдено позиций: 50
 
-#1. chepf vs Ayrat_1986 (Ход 33, потеря 10476 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3 b - - 3 33
-    Тренируй: https://lichess.org/analysis/standard/6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3_b_-_-_3_33
-    Ссылка: https://www.chess.com/game/live/188036502574
-
-#2. Randoms_1 vs Ayrat_1986 (Ход 48, потеря 10014 CP)
-    Паттерн: missed_own_mate
-    FEN: 6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8 b - - 0 48
-    Тренируй: https://lichess.org/analysis/standard/6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8_b_-_-_0_48
-    Ссылка: https://www.chess.com/game/live/188112430054
-
-#3. Ayrat_1986 vs HonzaRubes95 (Ход 37, потеря 10000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5 w - - 2 37
-    Тренируй: https://lichess.org/analysis/standard/Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5_w_-_-_2_37
-    Ссылка: https://www.chess.com/game/live/188112645232
-
-#4. Ayrat_1986 vs Jair_lp (Ход 51, потеря 10000 CP)
+#1. Ayrat_1986 vs Jair_lp (Ход 51, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
     FEN: 2b5/1p2r3/p1p3k1/2Pp1p2/3PqPp1/1R2P1B1/P1Q2KP1/8 w - - 6 51
+    Сыграно: Rb1  |  Лучше: Qxe4
     Тренируй: https://lichess.org/analysis/standard/2b5/1p2r3/p1p3k1/2Pp1p2/3PqPp1/1R2P1B1/P1Q2KP1/8_w_-_-_6_51
     Ссылка: https://www.chess.com/game/live/188344999926
 
-#5. Ayrat_1986 vs GreenDayPunk (Ход 22, потеря 9918 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: r3r1k1/pp1n1pb1/3p2p1/2pP1qn1/2P1p3/1PN1P1pP/PBQ1BP1K/5R1R w - - 0 22
-    Тренируй: https://lichess.org/analysis/standard/r3r1k1/pp1n1pb1/3p2p1/2pP1qn1/2P1p3/1PN1P1pP/PBQ1BP1K/5R1R_w_-_-_0_22
-    Ссылка: https://www.chess.com/game/live/188112528084
-
-#6. Ayrat_1986 vs SzachowyCiulus2 (Ход 46, потеря 9849 CP)
-    Паттерн: missed_own_mate
-    FEN: 4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8 w - - 4 46
-    Тренируй: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
-    Ссылка: https://www.chess.com/game/live/188112562626
-
-#7. QingyuLi2004 vs Ayrat_1986 (Ход 26, потеря 9551 CP)
-    Паттерн: missed_own_mate
-    FEN: r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6 b - - 1 26
-    Тренируй: https://lichess.org/analysis/standard/r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6_b_-_-_1_26
-    Ссылка: https://www.chess.com/game/live/188112804634
-
-#8. Ayrat_1986 vs ZugZwang1201 (Ход 36, потеря 9350 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5 w - - 0 36
-    Тренируй: https://lichess.org/analysis/standard/1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5_w_-_-_0_36
-    Ссылка: https://www.chess.com/game/live/188269812116
-
-#9. chickyto vs Ayrat_1986 (Ход 45, потеря 9158 CP)
+#2. chickyto vs Ayrat_1986 (Ход 45, потеря 1000 CP)
     Паттерн: missed_own_mate
     FEN: Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45
+    Сыграно: Rc8  |  Лучше: Kd7
     Тренируй: https://lichess.org/analysis/standard/Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8_b_-_-_1_45
     Ссылка: https://www.chess.com/game/live/188279674944
 
-#10. Ayrat_1986 vs TrickyTrapChess (Ход 43, потеря 9114 CP)
+#3. Ayrat_1986 vs ZugZwang1201 (Ход 36, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 1n4k1/pP6/8/1P6/P5p1/3b2P1/4r2P/6K1 w - - 1 43
-    Тренируй: https://lichess.org/analysis/standard/1n4k1/pP6/8/1P6/P5p1/3b2P1/4r2P/6K1_w_-_-_1_43
-    Ссылка: https://www.chess.com/game/live/188206248476
+    FEN: 1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5 w - - 0 36
+    Сыграно: Nc2  |  Лучше: Ka1
+    Тренируй: https://lichess.org/analysis/standard/1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5_w_-_-_0_36
+    Ссылка: https://www.chess.com/game/live/188269812116
 
-#11. HikaruStudent vs Ayrat_1986 (Ход 28, потеря 9108 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 1B5k/4RRbp/p5p1/3p4/3P4/2P3P1/r6P/6K1 b - - 0 28
-    Тренируй: https://lichess.org/analysis/standard/1B5k/4RRbp/p5p1/3p4/3P4/2P3P1/r6P/6K1_b_-_-_0_28
-    Ссылка: https://www.chess.com/game/live/188113114670
-
-#12. Ayrat_1986 vs HonzaRubes95 (Ход 34, потеря 1280 CP)
-    Паттерн: lost_piece
-    FEN: Q7/P4ppk/3bp3/4q3/1p2P3/5Pp1/1P5P/R1R4K w - - 1 34
-    Тренируй: https://lichess.org/analysis/standard/Q7/P4ppk/3bp3/4q3/1p2P3/5Pp1/1P5P/R1R4K_w_-_-_1_34
-    Ссылка: https://www.chess.com/game/live/188112645232
-
-#13. unclerizzwan24 vs Ayrat_1986 (Ход 42, потеря 1023 CP)
-    Паттерн: lost_queen
-    FEN: 8/p3qkp1/2p3p1/1p3p2/1P1Q3P/6P1/5P2/6K1 b - - 0 42
-    Тренируй: https://lichess.org/analysis/standard/8/p3qkp1/2p3p1/1p3p2/1P1Q3P/6P1/5P2/6K1_b_-_-_0_42
-    Ссылка: https://www.chess.com/game/live/188112211554
-
-#14. Ayrat_1986 vs TrickyTrapChess (Ход 28, потеря 1015 CP)
+#4. Ayrat_1986 vs TrickyTrapChess (Ход 28, потеря 1000 CP)
     Паттерн: lost_queen
     FEN: 5rk1/pp6/2pq3Q/3Ppr1b/2P1R1p1/PP3nP1/1B4BP/5R1K w - - 0 28
+    Сыграно: dxc6  |  Лучше: Qxd6
     Тренируй: https://lichess.org/analysis/standard/5rk1/pp6/2pq3Q/3Ppr1b/2P1R1p1/PP3nP1/1B4BP/5R1K_w_-_-_0_28
     Ссылка: https://www.chess.com/game/live/188206248476
 
-#15. Ayrat_1986 vs Karateloru (Ход 60, потеря 1006 CP)
+#5. Ayrat_1986 vs TrickyTrapChess (Ход 43, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 1n4k1/pP6/8/1P6/P5p1/3b2P1/4r2P/6K1 w - - 1 43
+    Сыграно: b6  |  Лучше: Kh1
+    Тренируй: https://lichess.org/analysis/standard/1n4k1/pP6/8/1P6/P5p1/3b2P1/4r2P/6K1_w_-_-_1_43
+    Ссылка: https://www.chess.com/game/live/188206248476
+
+#6. Ayrat_1986 vs Karateloru (Ход 60, потеря 1000 CP)
     Паттерн: lost_piece
     FEN: 3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8 w - - 0 60
+    Сыграно: Bc4  |  Лучше: Ke6
     Тренируй: https://lichess.org/analysis/standard/3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8_w_-_-_0_60
     Ссылка: https://www.chess.com/game/live/188205914250
 
-#16. Ayrat_1986 vs chiquikon7 (Ход 36, потеря 1000 CP)
+#7. HikaruStudent vs Ayrat_1986 (Ход 28, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 1B5k/4RRbp/p5p1/3p4/3P4/2P3P1/r6P/6K1 b - - 0 28
+    Сыграно: Kg8  |  Лучше: h5
+    Тренируй: https://lichess.org/analysis/standard/1B5k/4RRbp/p5p1/3p4/3P4/2P3P1/r6P/6K1_b_-_-_0_28
+    Ссылка: https://www.chess.com/game/live/188113114670
+
+#8. QingyuLi2004 vs Ayrat_1986 (Ход 26, потеря 1000 CP)
     Паттерн: missed_own_mate
-    FEN: 1k3r2/3Rb2Q/4p3/4P3/1p6/6P1/2q1K1BP/3R4 w - - 2 36
-    Тренируй: https://lichess.org/analysis/standard/1k3r2/3Rb2Q/4p3/4P3/1p6/6P1/2q1K1BP/3R4_w_-_-_2_36
-    Ссылка: https://www.chess.com/game/live/186413602024
+    FEN: r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6 b - - 1 26
+    Сыграно: Nd5  |  Лучше: Qd1+
+    Тренируй: https://lichess.org/analysis/standard/r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6_b_-_-_1_26
+    Ссылка: https://www.chess.com/game/live/188112804634
 
-#17. kukinxd vs Ayrat_1986 (Ход 25, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: r3qr1k/2p3pp/1pn5/5bQ1/2B2P2/2B5/P1P1N1PP/4K2R b K - 2 25
-    Тренируй: https://lichess.org/analysis/standard/r3qr1k/2p3pp/1pn5/5bQ1/2B2P2/2B5/P1P1N1PP/4K2R_b_K_-_2_25
-    Ссылка: https://www.chess.com/game/live/186416001716
-
-#18. Ayrat_1986 vs mugetsu_09 (Ход 45, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 8/5pk1/3P2p1/4p3/4Pq2/5Pn1/6BQ/3R2K1 w - - 7 45
-    Тренируй: https://lichess.org/analysis/standard/8/5pk1/3P2p1/4p3/4Pq2/5Pn1/6BQ/3R2K1_w_-_-_7_45
-    Ссылка: https://www.chess.com/game/live/186416310042
-
-#19. Ayrat_1986 vs AndreasChristof (Ход 31, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 2k5/R6p/P5p1/2B2n2/4r3/7K/P1P1r1PP/1R6 w - - 1 31
-    Тренируй: https://lichess.org/analysis/standard/2k5/R6p/P5p1/2B2n2/4r3/7K/P1P1r1PP/1R6_w_-_-_1_31
-    Ссылка: https://www.chess.com/game/live/186419589056
-
-#20. Srawberryfields vs Ayrat_1986 (Ход 18, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: r1b4r/pp4kp/2n2pp1/4N3/2P1P3/3q2P1/P2N1QBP/3n1RK1 b - - 0 18
-    Тренируй: https://lichess.org/analysis/standard/r1b4r/pp4kp/2n2pp1/4N3/2P1P3/3q2P1/P2N1QBP/3n1RK1_b_-_-_0_18
-    Ссылка: https://www.chess.com/game/live/186439943132
-
-#21. Ayrat_1986 vs SquareSpirit (Ход 38, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 3Q4/5pk1/4p3/4b1B1/8/1P3r1P/P3q1P1/6RK w - - 2 38
-    Тренируй: https://lichess.org/analysis/standard/3Q4/5pk1/4p3/4b1B1/8/1P3r1P/P3q1P1/6RK_w_-_-_2_38
-    Ссылка: https://www.chess.com/game/live/186549707298
-
-#22. Benkaito2010 vs Ayrat_1986 (Ход 53, потеря 1000 CP)
+#9. Ayrat_1986 vs HonzaRubes95 (Ход 34, потеря 1000 CP)
     Паттерн: lost_piece
-    FEN: 8/8/8/1R1bk3/3Bp1p1/5pPp/5K1P/8 b - - 1 53
-    Тренируй: https://lichess.org/analysis/standard/8/8/8/1R1bk3/3Bp1p1/5pPp/5K1P/8_b_-_-_1_53
-    Ссылка: https://www.chess.com/game/live/186635028902
+    FEN: Q7/P4ppk/3bp3/4q3/1p2P3/5Pp1/1P5P/R1R4K w - - 1 34
+    Сыграно: Kg2  |  Лучше: Rc2
+    Тренируй: https://lichess.org/analysis/standard/Q7/P4ppk/3bp3/4q3/1p2P3/5Pp1/1P5P/R1R4K_w_-_-_1_34
+    Ссылка: https://www.chess.com/game/live/188112645232
 
-#23. Ayrat_1986 vs Graninn (Ход 30, потеря 1000 CP)
+#10. Ayrat_1986 vs HonzaRubes95 (Ход 37, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 1r4rk/7p/4Pp1b/8/1p1BpNqP/3bQ3/PP5K/5R1R w - - 8 30
-    Тренируй: https://lichess.org/analysis/standard/1r4rk/7p/4Pp1b/8/1p1BpNqP/3bQ3/PP5K/5R1R_w_-_-_8_30
-    Ссылка: https://www.chess.com/game/live/186796275568
+    FEN: Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5 w - - 2 37
+    Сыграно: Qe8  |  Лучше: Ra5
+    Тренируй: https://lichess.org/analysis/standard/Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5_w_-_-_2_37
+    Ссылка: https://www.chess.com/game/live/188112645232
+
+#11. Ayrat_1986 vs SzachowyCiulus2 (Ход 46, потеря 1000 CP)
+    Паттерн: missed_own_mate
+    FEN: 4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8 w - - 4 46
+    Сыграно: Qxg8  |  Лучше: Qxg6#
+    Тренируй: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
+    Ссылка: https://www.chess.com/game/live/188112562626
+
+#12. Ayrat_1986 vs GreenDayPunk (Ход 22, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: r3r1k1/pp1n1pb1/3p2p1/2pP1qn1/2P1p3/1PN1P1pP/PBQ1BP1K/5R1R w - - 0 22
+    Сыграно: fxg3  |  Лучше: Kg2
+    Тренируй: https://lichess.org/analysis/standard/r3r1k1/pp1n1pb1/3p2p1/2pP1qn1/2P1p3/1PN1P1pP/PBQ1BP1K/5R1R_w_-_-_0_22
+    Ссылка: https://www.chess.com/game/live/188112528084
+
+#13. Randoms_1 vs Ayrat_1986 (Ход 48, потеря 1000 CP)
+    Паттерн: missed_own_mate
+    FEN: 6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8 b - - 0 48
+    Сыграно: Kg7  |  Лучше: Qh5#
+    Тренируй: https://lichess.org/analysis/standard/6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8_b_-_-_0_48
+    Ссылка: https://www.chess.com/game/live/188112430054
+
+#14. unclerizzwan24 vs Ayrat_1986 (Ход 42, потеря 1000 CP)
+    Паттерн: lost_queen
+    FEN: 8/p3qkp1/2p3p1/1p3p2/1P1Q3P/6P1/5P2/6K1 b - - 0 42
+    Сыграно: Qd7  |  Лучше: Kg8
+    Тренируй: https://lichess.org/analysis/standard/8/p3qkp1/2p3p1/1p3p2/1P1Q3P/6P1/5P2/6K1_b_-_-_0_42
+    Ссылка: https://www.chess.com/game/live/188112211554
+
+#15. chepf vs Ayrat_1986 (Ход 33, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3 b - - 3 33
+    Сыграно: Qg7  |  Лучше: Rg2+
+    Тренируй: https://lichess.org/analysis/standard/6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3_b_-_-_3_33
+    Ссылка: https://www.chess.com/game/live/188036502574
+
+#16. Ayrat_1986 vs panku2014 (Ход 25, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2 w - - 3 25
+    Сыграно: Bc4  |  Лучше: Rfe1
+    Тренируй: https://lichess.org/analysis/standard/r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2_w_-_-_3_25
+    Ссылка: https://www.chess.com/game/live/187885274166
+
+#17. Ayrat_1986 vs srebrnalisica65 (Ход 56, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 3r4/5p1p/Kpk3p1/p7/P5PP/1P2RP2/8/8 w - - 1 56
+    Сыграно: h5  |  Лучше: Rc3+
+    Тренируй: https://lichess.org/analysis/standard/3r4/5p1p/Kpk3p1/p7/P5PP/1P2RP2/8/8_w_-_-_1_56
+    Ссылка: https://www.chess.com/game/live/187678207328
+
+#18. LifeOfRyan vs Ayrat_1986 (Ход 31, потеря 1000 CP)
+    Паттерн: lost_queen
+    FEN: 1k2r3/1p3Qp1/p1p4p/8/4P2P/1qN5/1B6/1K1R4 b - - 1 31
+    Сыграно: Rc8  |  Лучше: Qxf7
+    Тренируй: https://lichess.org/analysis/standard/1k2r3/1p3Qp1/p1p4p/8/4P2P/1qN5/1B6/1K1R4_b_-_-_1_31
+    Ссылка: https://www.chess.com/game/live/187673592752
+
+#19. LuckiCheckmate vs Ayrat_1986 (Ход 25, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 2k2bqr/1p4p1/8/Q5pp/2P5/6BP/P1bp1PP1/5RK1 b - - 2 25
+    Сыграно: d1=Q  |  Лучше: Qxc4
+    Тренируй: https://lichess.org/analysis/standard/2k2bqr/1p4p1/8/Q5pp/2P5/6BP/P1bp1PP1/5RK1_b_-_-_2_25
+    Ссылка: https://www.chess.com/game/live/187149434108
+
+#20. e1usion vs Ayrat_1986 (Ход 43, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 5r2/5p2/4p1p1/4rk1p/3Rp2P/4RPP1/6K1/8 b - - 0 43
+    Сыграно: exf3+  |  Лучше: Ra8
+    Тренируй: https://lichess.org/analysis/standard/5r2/5p2/4p1p1/4rk1p/3Rp2P/4RPP1/6K1/8_b_-_-_0_43
+    Ссылка: https://www.chess.com/game/live/187148738774
+
+#21. MironChesswalke vs Ayrat_1986 (Ход 46, потеря 1000 CP)
+    Паттерн: missed_own_mate
+    FEN: 2Q5/p4p1k/1p5p/2p1bp2/P7/5q2/8/6K1 b - - 7 46
+    Сыграно: Qf2+  |  Лучше: Bd4+
+    Тренируй: https://lichess.org/analysis/standard/2Q5/p4p1k/1p5p/2p1bp2/P7/5q2/8/6K1_b_-_-_7_46
+    Ссылка: https://www.chess.com/game/live/187145419798
+
+#22. Josjimal vs Ayrat_1986 (Ход 36, потеря 1000 CP)
+    Паттерн: lost_piece
+    FEN: 6r1/3kb3/p1p1p3/3PBq2/5N2/P3KQ2/1P5r/2R5 b - - 6 36
+    Сыграно: Rg4  |  Лучше: Qxe5+
+    Тренируй: https://lichess.org/analysis/standard/6r1/3kb3/p1p1p3/3PBq2/5N2/P3KQ2/1P5r/2R5_b_-_-_6_36
+    Ссылка: https://www.chess.com/game/live/187072959906
+
+#23. BraceTD vs Ayrat_1986 (Ход 32, потеря 1000 CP)
+    Паттерн: missed_own_mate
+    FEN: 2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8 b - - 0 32
+    Сыграно: Qh5  |  Лучше: Rxf2+
+    Тренируй: https://lichess.org/analysis/standard/2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8_b_-_-_0_32
+    Ссылка: https://www.chess.com/game/live/186864217470
 
 #24. elseres vs Ayrat_1986 (Ход 36, потеря 1000 CP)
     Паттерн: lost_queen
     FEN: 6k1/ppn3p1/8/1q2N3/8/PP1Q3P/6P1/5K2 b - - 2 36
+    Сыграно: Nd5  |  Лучше: Qxe5
     Тренируй: https://lichess.org/analysis/standard/6k1/ppn3p1/8/1q2N3/8/PP1Q3P/6P1/5K2_b_-_-_2_36
     Ссылка: https://www.chess.com/game/live/186797924734
 
-#25. BraceTD vs Ayrat_1986 (Ход 32, потеря 1000 CP)
-    Паттерн: missed_own_mate
-    FEN: 2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8 b - - 0 32
-    Тренируй: https://lichess.org/analysis/standard/2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8_b_-_-_0_32
-    Ссылка: https://www.chess.com/game/live/186864217470
+#25. Ayrat_1986 vs Graninn (Ход 30, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 1r4rk/7p/4Pp1b/8/1p1BpNqP/3bQ3/PP5K/5R1R w - - 8 30
+    Сыграно: Qf2  |  Лучше: Bxf6+
+    Тренируй: https://lichess.org/analysis/standard/1r4rk/7p/4Pp1b/8/1p1BpNqP/3bQ3/PP5K/5R1R_w_-_-_8_30
+    Ссылка: https://www.chess.com/game/live/186796275568
 
-#26. Josjimal vs Ayrat_1986 (Ход 36, потеря 1000 CP)
+#26. Benkaito2010 vs Ayrat_1986 (Ход 53, потеря 1000 CP)
     Паттерн: lost_piece
-    FEN: 6r1/3kb3/p1p1p3/3PBq2/5N2/P3KQ2/1P5r/2R5 b - - 6 36
-    Тренируй: https://lichess.org/analysis/standard/6r1/3kb3/p1p1p3/3PBq2/5N2/P3KQ2/1P5r/2R5_b_-_-_6_36
-    Ссылка: https://www.chess.com/game/live/187072959906
+    FEN: 8/8/8/1R1bk3/3Bp1p1/5pPp/5K1P/8 b - - 1 53
+    Сыграно: Ke6  |  Лучше: Kxd4
+    Тренируй: https://lichess.org/analysis/standard/8/8/8/1R1bk3/3Bp1p1/5pPp/5K1P/8_b_-_-_1_53
+    Ссылка: https://www.chess.com/game/live/186635028902
 
-#27. MironChesswalke vs Ayrat_1986 (Ход 46, потеря 1000 CP)
+#27. Ayrat_1986 vs SquareSpirit (Ход 38, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 3Q4/5pk1/4p3/4b1B1/8/1P3r1P/P3q1P1/6RK w - - 2 38
+    Сыграно: Qd1  |  Лучше: Bh6+
+    Тренируй: https://lichess.org/analysis/standard/3Q4/5pk1/4p3/4b1B1/8/1P3r1P/P3q1P1/6RK_w_-_-_2_38
+    Ссылка: https://www.chess.com/game/live/186549707298
+
+#28. Srawberryfields vs Ayrat_1986 (Ход 18, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: r1b4r/pp4kp/2n2pp1/4N3/2P1P3/3q2P1/P2N1QBP/3n1RK1 b - - 0 18
+    Сыграно: Qxd2  |  Лучше: Nxf2
+    Тренируй: https://lichess.org/analysis/standard/r1b4r/pp4kp/2n2pp1/4N3/2P1P3/3q2P1/P2N1QBP/3n1RK1_b_-_-_0_18
+    Ссылка: https://www.chess.com/game/live/186439943132
+
+#29. Ayrat_1986 vs AndreasChristof (Ход 31, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 2k5/R6p/P5p1/2B2n2/4r3/7K/P1P1r1PP/1R6 w - - 1 31
+    Сыграно: Rbb7  |  Лучше: Rxh7
+    Тренируй: https://lichess.org/analysis/standard/2k5/R6p/P5p1/2B2n2/4r3/7K/P1P1r1PP/1R6_w_-_-_1_31
+    Ссылка: https://www.chess.com/game/live/186419589056
+
+#30. Ayrat_1986 vs mugetsu_09 (Ход 45, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 8/5pk1/3P2p1/4p3/4Pq2/5Pn1/6BQ/3R2K1 w - - 7 45
+    Сыграно: d7  |  Лучше: Qxg3
+    Тренируй: https://lichess.org/analysis/standard/8/5pk1/3P2p1/4p3/4Pq2/5Pn1/6BQ/3R2K1_w_-_-_7_45
+    Ссылка: https://www.chess.com/game/live/186416310042
+
+#31. kukinxd vs Ayrat_1986 (Ход 25, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: r3qr1k/2p3pp/1pn5/5bQ1/2B2P2/2B5/P1P1N1PP/4K2R b K - 2 25
+    Сыграно: Ra4  |  Лучше: Qe7
+    Тренируй: https://lichess.org/analysis/standard/r3qr1k/2p3pp/1pn5/5bQ1/2B2P2/2B5/P1P1N1PP/4K2R_b_K_-_2_25
+    Ссылка: https://www.chess.com/game/live/186416001716
+
+#32. Ayrat_1986 vs chiquikon7 (Ход 36, потеря 1000 CP)
     Паттерн: missed_own_mate
-    FEN: 2Q5/p4p1k/1p5p/2p1bp2/P7/5q2/8/6K1 b - - 7 46
-    Тренируй: https://lichess.org/analysis/standard/2Q5/p4p1k/1p5p/2p1bp2/P7/5q2/8/6K1_b_-_-_7_46
-    Ссылка: https://www.chess.com/game/live/187145419798
+    FEN: 1k3r2/3Rb2Q/4p3/4P3/1p6/6P1/2q1K1BP/3R4 w - - 2 36
+    Сыграно: R1d2  |  Лучше: Qxc2
+    Тренируй: https://lichess.org/analysis/standard/1k3r2/3Rb2Q/4p3/4P3/1p6/6P1/2q1K1BP/3R4_w_-_-_2_36
+    Ссылка: https://www.chess.com/game/live/186413602024
 
-#28. e1usion vs Ayrat_1986 (Ход 43, потеря 1000 CP)
+#33. RavMasterChess vs Ayrat_1986 (Ход 60, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 5r2/5p2/4p1p1/4rk1p/3Rp2P/4RPP1/6K1/8 b - - 0 43
-    Тренируй: https://lichess.org/analysis/standard/5r2/5p2/4p1p1/4rk1p/3Rp2P/4RPP1/6K1/8_b_-_-_0_43
-    Ссылка: https://www.chess.com/game/live/187148738774
+    FEN: 8/1kp4p/1pQr2pP/p4p2/4p3/4P3/6P1/2R4K b - - 0 60
+    Сыграно: Kb8  |  Лучше: Rxc6
+    Тренируй: https://lichess.org/analysis/standard/8/1kp4p/1pQr2pP/p4p2/4p3/4P3/6P1/2R4K_b_-_-_0_60
+    Ссылка: https://www.chess.com/game/live/186303697848
 
-#29. LuckiCheckmate vs Ayrat_1986 (Ход 25, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 2k2bqr/1p4p1/8/Q5pp/2P5/6BP/P1bp1PP1/5RK1 b - - 2 25
-    Тренируй: https://lichess.org/analysis/standard/2k2bqr/1p4p1/8/Q5pp/2P5/6BP/P1bp1PP1/5RK1_b_-_-_2_25
-    Ссылка: https://www.chess.com/game/live/187149434108
-
-#30. LifeOfRyan vs Ayrat_1986 (Ход 31, потеря 1000 CP)
+#34. Ayrat_1986 vs Gidel33 (Ход 22, потеря 1000 CP)
     Паттерн: lost_queen
-    FEN: 1k2r3/1p3Qp1/p1p4p/8/4P2P/1qN5/1B6/1K1R4 b - - 1 31
-    Тренируй: https://lichess.org/analysis/standard/1k2r3/1p3Qp1/p1p4p/8/4P2P/1qN5/1B6/1K1R4_b_-_-_1_31
-    Ссылка: https://www.chess.com/game/live/187673592752
+    FEN: 5rk1/5ppp/1p6/3pq3/1PnQP3/3B4/P4PPP/2R3K1 w - - 1 22
+    Сыграно: Qe3  |  Лучше: Qxd5
+    Тренируй: https://lichess.org/analysis/standard/5rk1/5ppp/1p6/3pq3/1PnQP3/3B4/P4PPP/2R3K1_w_-_-_1_22
+    Ссылка: https://www.chess.com/game/live/186179510972
 
-#31. Ayrat_1986 vs srebrnalisica65 (Ход 56, потеря 1000 CP)
+#35. Wilmor34 vs Ayrat_1986 (Ход 46, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 3r4/5p1p/Kpk3p1/p7/P5PP/1P2RP2/8/8 w - - 1 56
-    Тренируй: https://lichess.org/analysis/standard/3r4/5p1p/Kpk3p1/p7/P5PP/1P2RP2/8/8_w_-_-_1_56
-    Ссылка: https://www.chess.com/game/live/187678207328
+    FEN: 8/k1r3pr/pq3p2/3QPP1p/P7/8/6BK/8 b - - 8 46
+    Сыграно: fxe5  |  Лучше: Rh8
+    Тренируй: https://lichess.org/analysis/standard/8/k1r3pr/pq3p2/3QPP1p/P7/8/6BK/8_b_-_-_8_46
+    Ссылка: https://www.chess.com/game/live/186177562804
 
-#32. Ayrat_1986 vs panku2014 (Ход 25, потеря 1000 CP)
+#36. Ayrat_1986 vs jonver123 (Ход 42, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2 w - - 3 25
-    Тренируй: https://lichess.org/analysis/standard/r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2_w_-_-_3_25
-    Ссылка: https://www.chess.com/game/live/187885274166
+    FEN: 8/5p2/2p1kp2/Q7/1P1b1q2/P2B3P/5PP1/6K1 w - - 6 42
+    Сыграно: Qd8  |  Лучше: Qa6
+    Тренируй: https://lichess.org/analysis/standard/8/5p2/2p1kp2/Q7/1P1b1q2/P2B3P/5PP1/6K1_w_-_-_6_42
+    Ссылка: https://www.chess.com/game/live/186176213234
 
-#33. ssppiderman vs Ayrat_1986 (Ход 32, потеря 1000 CP)
+#37. ACMM04 vs Ayrat_1986 (Ход 18, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 8/1p5Q/pkpq1p1p/4n3/3r3P/1R1B4/PP1K2P1/8 b - - 1 32
-    Тренируй: https://lichess.org/analysis/standard/8/1p5Q/pkpq1p1p/4n3/3r3P/1R1B4/PP1K2P1/8_b_-_-_1_32
-    Ссылка: https://www.chess.com/game/live/184715820092
+    FEN: 2k4r/Qbp2ppp/1p1b1n2/7q/N6P/6P1/PP1r1P2/2R1R1K1 b - - 5 18
+    Сыграно: Qf3  |  Лучше: Nd7
+    Тренируй: https://lichess.org/analysis/standard/2k4r/Qbp2ppp/1p1b1n2/7q/N6P/6P1/PP1r1P2/2R1R1K1_b_-_-_5_18
+    Ссылка: https://www.chess.com/game/live/186060864762
 
-#34. Ayrat_1986 vs blakmore (Ход 46, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 8/6rk/7p/4P1q1/1P2p3/4P2P/5QPK/4R3 w - - 4 46
-    Тренируй: https://lichess.org/analysis/standard/8/6rk/7p/4P1q1/1P2p3/4P2P/5QPK/4R3_w_-_-_4_46
-    Ссылка: https://www.chess.com/game/live/184717470134
-
-#35. Corbblah vs Ayrat_1986 (Ход 42, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 1kr5/1p1r1pp1/p3pb1p/8/8/5B1P/2q3P1/1R3Q1K b - - 3 42
-    Тренируй: https://lichess.org/analysis/standard/1kr5/1p1r1pp1/p3pb1p/8/8/5B1P/2q3P1/1R3Q1K_b_-_-_3_42
-    Ссылка: https://www.chess.com/game/live/184738890710
-
-#36. davidw_94 vs Ayrat_1986 (Ход 38, потеря 1000 CP)
-    Паттерн: lost_queen
-    FEN: 4kb2/1p3p2/p3p3/3p4/2NP1Q1P/6P1/3q1P2/2r2BK1 b - - 0 38
-    Тренируй: https://lichess.org/analysis/standard/4kb2/1p3p2/p3p3/3p4/2NP1Q1P/6P1/3q1P2/2r2BK1_b_-_-_0_38
-    Ссылка: https://www.chess.com/game/live/185269465614
-
-#37. Ayrat_1986 vs GMBackrang (Ход 39, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 7k/p5rp/8/P2P4/3QPp2/5P2/4BK1P/2q5 w - - 7 39
-    Тренируй: https://lichess.org/analysis/standard/7k/p5rp/8/P2P4/3QPp2/5P2/4BK1P/2q5_w_-_-_7_39
-    Ссылка: https://www.chess.com/game/live/185269564390
-
-#38. oldie_goldie vs Ayrat_1986 (Ход 20, потеря 1000 CP)
+#38. Ayrat_1986 vs HEATHBATH (Ход 31, потеря 1000 CP)
     Паттерн: missed_own_mate
-    FEN: 2kr2r1/ppp2p1p/2nb1p2/3P3q/Q1P1p3/4B2P/4NPP1/1R3R1K b - - 0 20
-    Тренируй: https://lichess.org/analysis/standard/2kr2r1/ppp2p1p/2nb1p2/3P3q/Q1P1p3/4B2P/4NPP1/1R3R1K_b_-_-_0_20
-    Ссылка: https://www.chess.com/game/live/185463231308
+    FEN: 7k/q4pbp/2p3p1/1pPp4/1P2rP1N/4P2Q/5PRP/r5RK w - - 0 31
+    Сыграно: f5  |  Лучше: Qc8+
+    Тренируй: https://lichess.org/analysis/standard/7k/q4pbp/2p3p1/1pPp4/1P2rP1N/4P2Q/5PRP/r5RK_w_-_-_0_31
+    Ссылка: https://www.chess.com/game/live/185851247368
 
-#39. oldie_goldie vs Ayrat_1986 (Ход 40, потеря 1000 CP)
+#39. bulletknight552 vs Ayrat_1986 (Ход 41, потеря 1000 CP)
+    Паттерн: lost_queen
+    FEN: 8/1p6/k2Qp3/1p2P3/3qP2P/6R1/6PK/2b2r2 b - - 1 41
+    Сыграно: Ka5  |  Лучше: Qxd6
+    Тренируй: https://lichess.org/analysis/standard/8/1p6/k2Qp3/1p2P3/3qP2P/6R1/6PK/2b2r2_b_-_-_1_41
+    Ссылка: https://www.chess.com/game/live/185827831886
+
+#40. Strigoi100 vs Ayrat_1986 (Ход 55, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 6k1/3R4/1p2pN1K/p6P/8/8/3p2r1/8 b - - 7 55
+    Сыграно: Kh8  |  Лучше: Kf8
+    Тренируй: https://lichess.org/analysis/standard/6k1/3R4/1p2pN1K/p6P/8/8/3p2r1/8_b_-_-_7_55
+    Ссылка: https://www.chess.com/game/live/185827038774
+
+#41. Ayrat_1986 vs zumpili (Ход 33, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 3r3k/6pp/2Q3q1/1R2p3/8/5P1P/r5P1/4R1K1 w - - 1 33
+    Сыграно: Qc4  |  Лучше: Qxg6
+    Тренируй: https://lichess.org/analysis/standard/3r3k/6pp/2Q3q1/1R2p3/8/5P1P/r5P1/4R1K1_w_-_-_1_33
+    Ссылка: https://www.chess.com/game/live/185825979468
+
+#42. Ayrat_1986 vs SmashTimeFools (Ход 62, потеря 1000 CP)
+    Паттерн: missed_own_mate
+    FEN: 8/8/8/6K1/6Q1/8/5kp1/8 w - - 8 62
+    Сыграно: Qxg2+  |  Лучше: Qf4+
+    Тренируй: https://lichess.org/analysis/standard/8/8/8/6K1/6Q1/8/5kp1/8_w_-_-_8_62
+    Ссылка: https://www.chess.com/game/live/185824524652
+
+#43. md2007 vs Ayrat_1986 (Ход 21, потеря 1000 CP)
     Паттерн: lost_piece
-    FEN: 8/7p/8/4k3/4ppK1/7P/5PP1/8 b - - 1 40
-    Тренируй: https://lichess.org/analysis/standard/8/7p/8/4k3/4ppK1/7P/5PP1/8_b_-_-_1_40
-    Ссылка: https://www.chess.com/game/live/185463231308
+    FEN: 2kr3r/2p2ppp/pp1b1q2/8/4R3/PQ3B1P/2R2PP1/6K1 b - - 1 21
+    Сыграно: Bc5  |  Лучше: Qa1+
+    Тренируй: https://lichess.org/analysis/standard/2kr3r/2p2ppp/pp1b1q2/8/4R3/PQ3B1P/2R2PP1/6K1_b_-_-_1_21
+    Ссылка: https://www.chess.com/game/live/185824372010
 
-#40. Ayrat_1986 vs 1motamashe (Ход 24, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 2r3rk/1p1bNp1p/p2p1P1Q/7p/2P1q3/1P6/P5PP/2R2RK1 w - - 0 24
-    Тренируй: https://lichess.org/analysis/standard/2r3rk/1p1bNp1p/p2p1P1Q/7p/2P1q3/1P6/P5PP/2R2RK1_w_-_-_0_24
-    Ссылка: https://www.chess.com/game/live/185597896606
-
-#41. Road-to-Somethi vs Ayrat_1986 (Ход 38, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 5rk1/5p1p/1q2pPpQ/4P3/p3b3/6P1/P2R3P/4K3 b - - 13 38
-    Тренируй: https://lichess.org/analysis/standard/5rk1/5p1p/1q2pPpQ/4P3/p3b3/6P1/P2R3P/4K3_b_-_-_13_38
-    Ссылка: https://www.chess.com/game/live/185598999312
-
-#42. matmard12 vs Ayrat_1986 (Ход 60, потеря 1000 CP)
-    Паттерн: lost_queen
-    FEN: 2Q5/6pk/5pqp/4p3/8/8/5K2/8 b - - 5 60
-    Тренируй: https://lichess.org/analysis/standard/2Q5/6pk/5pqp/4p3/8/8/5K2/8_b_-_-_5_60
-    Ссылка: https://www.chess.com/game/live/185603339728
-
-#43. Caio_Buys vs Ayrat_1986 (Ход 43, потеря 1000 CP)
-    Паттерн: lost_queen
-    FEN: 8/kp4p1/p2pQ3/8/3p4/PPq5/8/1K6 b - - 3 43
-    Тренируй: https://lichess.org/analysis/standard/8/kp4p1/p2pQ3/8/3p4/PPq5/8/1K6_b_-_-_3_43
-    Ссылка: https://www.chess.com/game/live/185654565744
-
-#44. Ayrat_1986 vs ChessForLife200 (Ход 27, потеря 1000 CP)
-    Паттерн: allowed_opponent_mate
-    FEN: 6rk/1ppb3p/n2p2rb/p2Ppp1q/1PP2Pn1/P5P1/1BQ1BN1P/R3RN1K w - - 1 27
-    Тренируй: https://lichess.org/analysis/standard/6rk/1ppb3p/n2p2rb/p2Ppp1q/1PP2Pn1/P5P1/1BQ1BN1P/R3RN1K_w_-_-_1_27
-    Ссылка: https://www.chess.com/game/live/185660868042
+#44. Ayrat_1986 vs Prisma-261 (Ход 48, потеря 1000 CP)
+    Паттерн: missed_own_mate
+    FEN: 8/8/4Rp2/kP2n3/4b3/2K4P/6P1/1R3r2 w - - 0 48
+    Сыграно: Ra1+  |  Лучше: Ra6#
+    Тренируй: https://lichess.org/analysis/standard/8/8/4Rp2/kP2n3/4b3/2K4P/6P1/1R3r2_w_-_-_0_48
+    Ссылка: https://www.chess.com/game/live/185706450122
 
 #45. bymtb vs Ayrat_1986 (Ход 35, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
     FEN: 1r5k/Q5pp/4p3/3pq3/5P2/1p4R1/6PK/8 b - - 0 35
+    Сыграно: Qxf4  |  Лучше: Qh5+
     Тренируй: https://lichess.org/analysis/standard/1r5k/Q5pp/4p3/3pq3/5P2/1p4R1/6PK/8_b_-_-_0_35
     Ссылка: https://www.chess.com/game/live/185674280984
 
-#46. Ayrat_1986 vs Prisma-261 (Ход 48, потеря 1000 CP)
-    Паттерн: missed_own_mate
-    FEN: 8/8/4Rp2/kP2n3/4b3/2K4P/6P1/1R3r2 w - - 0 48
-    Тренируй: https://lichess.org/analysis/standard/8/8/4Rp2/kP2n3/4b3/2K4P/6P1/1R3r2_w_-_-_0_48
-    Ссылка: https://www.chess.com/game/live/185706450122
-
-#47. md2007 vs Ayrat_1986 (Ход 21, потеря 1000 CP)
-    Паттерн: lost_piece
-    FEN: 2kr3r/2p2ppp/pp1b1q2/8/4R3/PQ3B1P/2R2PP1/6K1 b - - 1 21
-    Тренируй: https://lichess.org/analysis/standard/2kr3r/2p2ppp/pp1b1q2/8/4R3/PQ3B1P/2R2PP1/6K1_b_-_-_1_21
-    Ссылка: https://www.chess.com/game/live/185824372010
-
-#48. Ayrat_1986 vs SmashTimeFools (Ход 62, потеря 1000 CP)
-    Паттерн: missed_own_mate
-    FEN: 8/8/8/6K1/6Q1/8/5kp1/8 w - - 8 62
-    Тренируй: https://lichess.org/analysis/standard/8/8/8/6K1/6Q1/8/5kp1/8_w_-_-_8_62
-    Ссылка: https://www.chess.com/game/live/185824524652
-
-#49. Ayrat_1986 vs zumpili (Ход 33, потеря 1000 CP)
+#46. Ayrat_1986 vs ChessForLife200 (Ход 27, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 3r3k/6pp/2Q3q1/1R2p3/8/5P1P/r5P1/4R1K1 w - - 1 33
-    Тренируй: https://lichess.org/analysis/standard/3r3k/6pp/2Q3q1/1R2p3/8/5P1P/r5P1/4R1K1_w_-_-_1_33
-    Ссылка: https://www.chess.com/game/live/185825979468
+    FEN: 6rk/1ppb3p/n2p2rb/p2Ppp1q/1PP2Pn1/P5P1/1BQ1BN1P/R3RN1K w - - 1 27
+    Сыграно: fxe5  |  Лучше: Bxg4
+    Тренируй: https://lichess.org/analysis/standard/6rk/1ppb3p/n2p2rb/p2Ppp1q/1PP2Pn1/P5P1/1BQ1BN1P/R3RN1K_w_-_-_1_27
+    Ссылка: https://www.chess.com/game/live/185660868042
 
-#50. Strigoi100 vs Ayrat_1986 (Ход 55, потеря 1000 CP)
+#47. Caio_Buys vs Ayrat_1986 (Ход 43, потеря 1000 CP)
+    Паттерн: lost_queen
+    FEN: 8/kp4p1/p2pQ3/8/3p4/PPq5/8/1K6 b - - 3 43
+    Сыграно: Qxb3+  |  Лучше: d3
+    Тренируй: https://lichess.org/analysis/standard/8/kp4p1/p2pQ3/8/3p4/PPq5/8/1K6_b_-_-_3_43
+    Ссылка: https://www.chess.com/game/live/185654565744
+
+#48. matmard12 vs Ayrat_1986 (Ход 60, потеря 1000 CP)
+    Паттерн: lost_queen
+    FEN: 2Q5/6pk/5pqp/4p3/8/8/5K2/8 b - - 5 60
+    Сыграно: Qf5+  |  Лучше: h5
+    Тренируй: https://lichess.org/analysis/standard/2Q5/6pk/5pqp/4p3/8/8/5K2/8_b_-_-_5_60
+    Ссылка: https://www.chess.com/game/live/185603339728
+
+#49. Road-to-Somethi vs Ayrat_1986 (Ход 38, потеря 1000 CP)
     Паттерн: allowed_opponent_mate
-    FEN: 6k1/3R4/1p2pN1K/p6P/8/8/3p2r1/8 b - - 7 55
-    Тренируй: https://lichess.org/analysis/standard/6k1/3R4/1p2pN1K/p6P/8/8/3p2r1/8_b_-_-_7_55
-    Ссылка: https://www.chess.com/game/live/185827038774
+    FEN: 5rk1/5p1p/1q2pPpQ/4P3/p3b3/6P1/P2R3P/4K3 b - - 13 38
+    Сыграно: Qe3+  |  Лучше: Qg1+
+    Тренируй: https://lichess.org/analysis/standard/5rk1/5p1p/1q2pPpQ/4P3/p3b3/6P1/P2R3P/4K3_b_-_-_13_38
+    Ссылка: https://www.chess.com/game/live/185598999312
+
+#50. Ayrat_1986 vs 1motamashe (Ход 24, потеря 1000 CP)
+    Паттерн: allowed_opponent_mate
+    FEN: 2r3rk/1p1bNp1p/p2p1P1Q/7p/2P1q3/1P6/P5PP/2R2RK1 w - - 0 24
+    Сыграно: Nxc8  |  Лучше: Rf2
+    Тренируй: https://lichess.org/analysis/standard/2r3rk/1p1bNp1p/p2p1P1Q/7p/2P1q3/1P6/P5PP/2R2RK1_w_-_-_0_24
+    Ссылка: https://www.chess.com/game/live/185597896606
 

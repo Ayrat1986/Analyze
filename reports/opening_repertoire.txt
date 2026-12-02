@@ -17,11 +17,11 @@
   D15    36       20       55.6    
 
   🔝 ТОП-5 ЛИНИЙ:
-    d2d4 d7d5 c2c4 c7c6 b1c3 g8f6  68п, 53%
-    d2d4 g8f6 c2c4 g7g6 b1c3 f8g7  65п, 42%
-    d2d4 c7c5 c2c4 c5d4 d1d4 b8c6  64п, 50%
-    d2d4 g8f6 c2c4 e7e6 b1c3 f8b4  58п, 45%
-    d2d4 c7c6 c2c4 d7d5 b1c3 g8f6  54п, 56%
+    1.d4 Nf6 2.c4 c5 3.Nc3 cxd4 4.Qxd4 Nc6         32п,  50.0%
+    1.d4 e5 2.c4 exd4 3.Qxd4 Nc6 4.Qd3 Nf6         30п,  60.0%
+    1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.e3 cxd4            26п,  42.3%
+    1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6          26п,  34.6%
+    1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6         24п,  62.5%
 
 ♟️ ЗА ЧЁРНЫХ:
   ECO    Партий   Побед    Win%    
@@ -37,9 +37,9 @@
   A04    35       19       54.3    
 
   🔝 ТОП-5 ЛИНИЙ:
-    e2e4 d7d5 e4d5 d8d5 b1c3 d5a5  221п, 52%
-    e2e4 c7c6 d2d4 d7d5 e4d5 c6d5  31п, 55%
-    e2e4 c7c6 d2d4 d7d5 b1c3 d5e4  30п, 50%
-    e2e4 d7d5 b1c3 d5d4 c3e2 c7c5  28п, 68%
-    e2e4 d7d5 g1f3 d5e4 f3g5 g8f6  27п, 52%
+    1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6         85п,  49.4%
+    1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6        73п,  53.4%
+    1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Bc4 Nf6        29п,  48.3%
+    1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6          19п,  52.6%
+    1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.b4 Qxb4        17п,  64.7%
 

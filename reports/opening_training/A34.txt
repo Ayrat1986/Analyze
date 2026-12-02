@@ -2,32 +2,32 @@
 # Winrate: 50.0%
 # ACPL: деб 22 / мит 51 / энд 48
 # Eval после дебюта: +34.6
-# Линия-убийца: d2d4 c7c5 c2c4 c5d4 g1f3 b8c6 f3d4 g8f6 b1c3 g7g6 e2e3 f8g7 f1e2 e8g8 e1g1 d7d6 b2b3 c8d7 c1b2 a8c8 (10 зевков)
+# Линия-убийца: 1.d4 c5 2.c4 cxd4 3.Nf3 Nc6 4.Nxd4 Nf6 5.Nc3 g6 6.e3 Bg7 7.Be2 O-O 8.O-O d6 (10 зевков)
 # Окно уязвимости: 31+ (23 зевков)
 # Точка невозврата: после 41-го хода (100% поражений)
 
-# Позиция 1: Ход 33, потеря 9175 CP
+# Позиция 1: Ход 33, потеря 1000 CP
 FEN: 3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1 w - - 0 33
 Лучший ход (Stockfish): Rd6
 Ссылка: https://lichess.org/analysis/standard/3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1_w_-_-_0_33
 
-# Позиция 2: Ход 42, потеря 1000 CP
-FEN: 5rk1/6r1/1p1p2RQ/p3p2p/2PqP3/1P2N2P/P5P1/5R1K w - - 5 42
-Лучший ход (Stockfish): Rxg7#
-Ссылка: https://lichess.org/analysis/standard/5rk1/6r1/1p1p2RQ/p3p2p/2PqP3/1P2N2P/P5P1/5R1K_w_-_-_5_42
-
-# Позиция 3: Ход 31, потеря 878 CP
+# Позиция 2: Ход 31, потеря 878 CP
 FEN: 5k2/1p4bp/p2p4/1q1Ppp2/1P6/nB4P1/1B2QP1P/6K1 w - - 0 31
 Лучший ход (Stockfish): Qh5
 Ссылка: https://lichess.org/analysis/standard/5k2/1p4bp/p2p4/1q1Ppp2/1P6/nB4P1/1B2QP1P/6K1_w_-_-_0_31
 
-# Позиция 4: Ход 25, потеря 725 CP
+# Позиция 3: Ход 25, потеря 725 CP
 FEN: 4Qbk1/1r3p1p/4p3/p2p1p2/3P1B2/2P4P/Pq3PP1/2R3K1 w - - 4 25
 Лучший ход (Stockfish): Re1
 Ссылка: https://lichess.org/analysis/standard/4Qbk1/1r3p1p/4p3/p2p1p2/3P1B2/2P4P/Pq3PP1/2R3K1_w_-_-_4_25
 
-# Позиция 5: Ход 32, потеря 623 CP
+# Позиция 4: Ход 32, потеря 623 CP
 FEN: 8/5p1k/p4qpp/8/5PQ1/4P2K/5P1P/3r4 w - - 1 32
 Лучший ход (Stockfish): Qxd1
 Ссылка: https://lichess.org/analysis/standard/8/5p1k/p4qpp/8/5PQ1/4P2K/5P1P/3r4_w_-_-_1_32
+
+# Позиция 5: Ход 47, потеря 601 CP
+FEN: 8/R4pk1/5rp1/P6p/7P/6R1/r5PK/8 w - - 0 47
+Лучший ход (Stockfish): Kh3
+Ссылка: https://lichess.org/analysis/standard/8/R4pk1/5rp1/P6p/7P/6R1/r5PK/8_w_-_-_0_47
 

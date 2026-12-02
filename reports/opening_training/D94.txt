@@ -2,32 +2,32 @@
 # Winrate: 42.1%
 # ACPL: деб 16 / мит 58 / энд 37
 # Eval после дебюта: +20.6
-# Линия-убийца: d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 e2e3 f8g7 g1f3 e8g8 f1e2 c8g4 e1g1 b8d7 c4c5 c7c6 h2h3 g4f3 e2f3 e7e5 (14 зевков)
+# Линия-убийца: 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.e3 Bg7 5.Nf3 O-O 6.Be2 Bg4 7.O-O Nbd7 8.c5 c6 (14 зевков)
 # Окно уязвимости: 31+ (54 зевков)
 # Точка невозврата: после 57-го хода (100% поражений)
 
-# Позиция 1: Ход 41, потеря 1000 CP
-FEN: 6k1/p4Rb1/1p2p1Q1/4P3/2P1BP2/4n2P/P4qPK/8 w - - 1 41
-Лучший ход (Stockfish): Qxg7#
-Ссылка: https://lichess.org/analysis/standard/6k1/p4Rb1/1p2p1Q1/4P3/2P1BP2/4n2P/P4qPK/8_w_-_-_1_41
-
-# Позиция 2: Ход 42, потеря 1000 CP
-FEN: 3q1r1k/2rP1pbn/p7/1p6/4Q3/P1N3BP/1PB2PP1/3R2K1 w - - 9 42
-Лучший ход (Stockfish): Qxh7#
-Ссылка: https://lichess.org/analysis/standard/3q1r1k/2rP1pbn/p7/1p6/4Q3/P1N3BP/1PB2PP1/3R2K1_w_-_-_9_42
-
-# Позиция 3: Ход 42, потеря 1000 CP
+# Позиция 1: Ход 42, потеря 1000 CP
 FEN: 2r3k1/1Q3pb1/p5p1/7p/7P/4PNN1/5PP1/1q4K1 w - - 2 42
 Лучший ход (Stockfish): Qxb1
 Ссылка: https://lichess.org/analysis/standard/2r3k1/1Q3pb1/p5p1/7p/7P/4PNN1/5PP1/1q4K1_w_-_-_2_42
 
-# Позиция 4: Ход 48, потеря 964 CP
+# Позиция 2: Ход 48, потеря 964 CP
 FEN: 8/1R6/3bp1k1/7p/5PPP/6K1/rB6/8 w - - 0 48
 Лучший ход (Stockfish): Rg7+
 Ссылка: https://lichess.org/analysis/standard/8/1R6/3bp1k1/7p/5PPP/6K1/rB6/8_w_-_-_0_48
 
-# Позиция 5: Ход 23, потеря 887 CP
+# Позиция 3: Ход 23, потеря 887 CP
 FEN: 3r2k1/pR3p2/2p3p1/2Pnr2p/6Bq/B3P2P/P4P2/3Q1RK1 w - - 0 23
 Лучший ход (Stockfish): Bb2
 Ссылка: https://lichess.org/analysis/standard/3r2k1/pR3p2/2p3p1/2Pnr2p/6Bq/B3P2P/P4P2/3Q1RK1_w_-_-_0_23
+
+# Позиция 4: Ход 28, потеря 791 CP
+FEN: 3r2k1/1q3pbp/pn2p1p1/1p6/1P1P4/P2N1Q1P/1B3PP1/2R3K1 w - - 3 28
+Лучший ход (Stockfish): Qxb7
+Ссылка: https://lichess.org/analysis/standard/3r2k1/1q3pbp/pn2p1p1/1p6/1P1P4/P2N1Q1P/1B3PP1/2R3K1_w_-_-_3_28
+
+# Позиция 5: Ход 24, потеря 654 CP
+FEN: r5k1/pp3p1p/1q1P2p1/5b2/8/1B2rR2/PQ4PP/2R3K1 w - - 0 24
+Лучший ход (Stockfish): Bxf7+
+Ссылка: https://lichess.org/analysis/standard/r5k1/pp3p1p/1q1P2p1/5b2/8/1B2rR2/PQ4PP/2R3K1_w_-_-_0_24
 

@@ -2,32 +2,32 @@
 # Winrate: 38.5%
 # ACPL: деб 28 / мит 48 / энд 40
 # Eval после дебюта: +60.5
-# Линия-убийца: d2d4 d7d6 c2c4 g8f6 b1c3 e7e5 g1f3 e5d4 f3d4 c7c6 e2e3 b8d7 b2b3 d7b6 c1b2 f8e7 a1c1 e8g8 f1d3 f8e8 (6 зевков)
+# Линия-убийца: 1.d4 d6 2.c4 Nf6 3.Nc3 e5 4.Nf3 exd4 5.Nxd4 c6 6.e3 Nbd7 7.b3 Nb6 8.Bb2 Be7 (6 зевков)
 # Окно уязвимости: 31+ (23 зевков)
 # Точка невозврата: после 54-го хода (100% поражений)
 
-# Позиция 1: Ход 54, потеря 9255 CP
+# Позиция 1: Ход 54, потеря 1000 CP
 FEN: 8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8 w - - 2 54
 Лучший ход (Stockfish): Bxc2
 Ссылка: https://lichess.org/analysis/standard/8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8_w_-_-_2_54
 
-# Позиция 2: Ход 58, потеря 8540 CP
+# Позиция 2: Ход 58, потеря 1000 CP
 FEN: 8/p1K5/r1p2k2/3bnpp1/8/8/8/8 w - - 0 58
 Лучший ход (Stockfish): Kd6
 Ссылка: https://lichess.org/analysis/standard/8/p1K5/r1p2k2/3bnpp1/8/8/8/8_w_-_-_0_58
 
-# Позиция 3: Ход 50, потеря 1000 CP
-FEN: 4k3/N1Q3p1/5p2/6P1/1B3P1p/7P/8/6K1 w - - 0 50
-Лучший ход (Stockfish): Qe7#
-Ссылка: https://lichess.org/analysis/standard/4k3/N1Q3p1/5p2/6P1/1B3P1p/7P/8/6K1_w_-_-_0_50
-
-# Позиция 4: Ход 32, потеря 1000 CP
-FEN: 5Q2/p5pk/1p1p4/3B3P/2PB3P/1q6/2b2PK1/8 w - - 0 32
-Лучший ход (Stockfish): Qxg7#
-Ссылка: https://lichess.org/analysis/standard/5Q2/p5pk/1p1p4/3B3P/2PB3P/1q6/2b2PK1/8_w_-_-_0_32
-
-# Позиция 5: Ход 27, потеря 1000 CP
+# Позиция 3: Ход 27, потеря 1000 CP
 FEN: 6k1/2Q3p1/3p2b1/1NpPp2p/2PbP3/1P2q1PP/P5BK/8 w - - 1 27
 Лучший ход (Stockfish): h4
 Ссылка: https://lichess.org/analysis/standard/6k1/2Q3p1/3p2b1/1NpPp2p/2PbP3/1P2q1PP/P5BK/8_w_-_-_1_27
+
+# Позиция 4: Ход 30, потеря 766 CP
+FEN: 2r1r1k1/1p3p2/6p1/Q6p/2BP4/PP2Pn1P/1B5q/1RR2K2 w - - 1 30
+Лучший ход (Stockfish): Qc3
+Ссылка: https://lichess.org/analysis/standard/2r1r1k1/1p3p2/6p1/Q6p/2BP4/PP2Pn1P/1B5q/1RR2K2_w_-_-_1_30
+
+# Позиция 5: Ход 36, потеря 721 CP
+FEN: 3R4/2r2ppk/1R4p1/r1P5/5P2/6PP/5P2/6K1 w - - 1 36
+Лучший ход (Stockfish): Rbb8
+Ссылка: https://lichess.org/analysis/standard/3R4/2r2ppk/1R4p1/r1P5/5P2/6PP/5P2/6K1_w_-_-_1_36
 

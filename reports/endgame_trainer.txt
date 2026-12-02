@@ -1,67 +1,67 @@
 ============================================================
- 🛡️ ТРЕНАЖЕР ЭНДШПИЛЯ
+ 🛡️ ТРЕНАЖЕР ЭНДШПИЛЯ (позиции реальных ошибок > 30 хода)
 ============================================================
 
-Найдено позиций: 50
-Загрузи FEN в Lichess Analysis и тренируй технику.
+Найдено позиций: 25
+Загрузи FEN в Lichess Analysis и найди лучший ход за свой цвет.
 
-#1. LifeOfRyan vs Ayrat_1986 (ACPL эндшпиля: 1354)
-    FEN: 1k2r3/1p4p1/p1p4p/5Q2/4P2P/1qN5/1B6/1K1R4 w - - 0 31
+#1. Ayrat_1986 vs huskyys (ход 47, Белые, потеря 782 CP | lost_piece)
+    FEN: 8/8/1p6/1B3nRP/4k3/8/8/4K3 w - - 3 47
 
-#2. joonseok-j vs Ayrat_1986 (ACPL эндшпиля: 1054)
-    FEN: 1k6/2p2prp/1n3pr1/1Q3p2/1P5q/1B1P1P1P/P1P2RP1/5R1K w - - 3 31
+#2. Ayrat_1986 vs ElFlacolepe (ход 49, Белые, потеря 1000 CP | missed_own_mate)
+    FEN: 5Q2/7k/5Q2/8/6P1/4P3/6P1/6K1 w - - 7 49
 
-#3. Minura_S vs Ayrat_1986 (ACPL эндшпиля: 909)
-    FEN: 2b2nk1/2q1rp2/p1p1p2Q/1p2P1PP/2p1P3/2P2B2/5P2/3R2K1 w - - 3 31
+#3. Ayrat_1986 vs Thipsay (ход 33, Белые, потеря 1000 CP | allowed_opponent_mate)
+    FEN: 8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4 w - - 4 33
 
-#4. Ayrat_1986 vs artiksup69 (ACPL эндшпиля: 885)
-    FEN: 1Qb3k1/6pp/4p3/p4p2/Pp1PP3/1P3P2/1BqN4/7K w - - 3 31
+#4. Ayrat_1986 vs elmrkin (ход 53, Белые, потеря 554 CP | positional)
+    FEN: 8/8/pK6/P4P2/1k6/8/8/8 w - - 0 53
 
-#5. Ayrat_1986 vs mamba1219 (ACPL эндшпиля: 750)
-    FEN: 2br2k1/5ppp/p1p4r/4P3/1PQq4/7P/5PP1/R1R1B1K1 w - - 0 31
+#5. Ayrat_1986 vs seventoz (ход 54, Белые, потеря 1000 CP | allowed_opponent_mate)
+    FEN: 8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8 w - - 2 54
 
-#6. Ayrat_1986 vs paularossi99 (ACPL эндшпиля: 740)
-    FEN: 5rk1/1pp4p/3p4/3N4/2P2p1q/pPb3rP/P2R1QP1/5RK1 w - - 0 31
+#6. GreenLower3252 vs Ayrat_1986 (ход 48, Чёрные, потеря 1000 CP | missed_own_mate)
+    FEN: 8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48
 
-#7. Ayrat_1986 vs boburjon1106 (ACPL эндшпиля: 586)
-    FEN: 5q2/ppQ2ppk/5brp/8/8/2N2P1K/PP5P/3R4 w - - 5 31
+#7. JessSaysYesToChess4 vs Ayrat_1986 (ход 35, Чёрные, потеря 1000 CP | missed_own_mate)
+    FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
 
-#8. Ayrat_1986 vs ChillingBlunder (ACPL эндшпиля: 496)
-    FEN: b1r5/5pkp/p3pqp1/1p6/8/PPn1PN1P/4BPP1/1R1Q2K1 w - - 1 31
+#8. Ayrat_1986 vs Pruthvi_Kira (ход 38, Белые, потеря 1000 CP | positional)
+    FEN: 8/8/3k1pp1/p2P3p/P3K2P/5P2/5P2/8 w - - 1 38
 
-#9. Ayrat_1986 vs LarsvanSchooten (ACPL эндшпиля: 422)
-    FEN: 5rr1/pp2k3/2n2p2/3Rp1q1/2P1Q3/PPB3PP/5P2/3R2K1 w - - 4 31
+#9. Dr_Colossoe vs Ayrat_1986 (ход 34, Чёрные, потеря 553 CP | positional)
+    FEN: 2R4Q/4r2p/4ppk1/p2pq1p1/3N4/1P2P2P/P2n1PP1/6K1 b - - 5 34
 
-#10. Nara_Kh vs Ayrat_1986 (ACPL эндшпиля: 381)
-    FEN: 6k1/rp5p/1n2pb2/1Pp2p2/2P2P2/q1B5/2Q3PP/4R1K1 w - - 0 31
+#10. Ayrat_1986 vs Pruthvi_Kira (ход 51, Белые, потеря 1000 CP | allowed_opponent_mate)
+    FEN: 4k3/1p3r2/p3P3/2p1q1P1/8/PPKR2P1/8/3R4 w - - 2 51
 
-#11. Ayrat_1986 vs Chess3169 (ACPL эндшпиля: 356)
-    FEN: 2R5/1p2bpkp/p1p1qnp1/2P5/1P3P2/3QP2P/P5PK/8 w - - 1 31
+#11. Ayrat_1986 vs jeffb847 (ход 33, Белые, потеря 1000 CP | allowed_opponent_mate)
+    FEN: 3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1 w - - 0 33
 
-#12. Ayrat_1986 vs kaustubh85 (ACPL эндшпиля: 355)
-    FEN: 5r1k/pppb4/3p1b2/3Pp2q/2P5/1P1BBPQ1/P4KP1/5R2 w - - 5 31
+#12. Ayrat_1986 vs HonzaRubes95 (ход 37, Белые, потеря 1000 CP | allowed_opponent_mate)
+    FEN: Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5 w - - 2 37
 
-#13. Matinghaffarifar vs Ayrat_1986 (ACPL эндшпиля: 346)
-    FEN: 3q4/3r1p1k/pp4pp/3p3n/2nN3P/1NP2P2/PP2R1P1/4Q1K1 w - - 4 31
+#13. unclerizzwan24 vs Ayrat_1986 (ход 47, Чёрные, потеря 1000 CP | allowed_opponent_mate)
+    FEN: 8/6pk/2Q3p1/1p3p1P/1P6/6P1/5P2/6K1 b - - 0 47
 
-#14. johnathan113 vs Ayrat_1986 (ACPL эндшпиля: 340)
-    FEN: 2k4r/1p1b4/p3p3/3pQ3/7q/2PB1P2/PP3P1P/4RR1K w - - 1 31
+#14. KidColombia7 vs Ayrat_1986 (ход 44, Чёрные, потеря 1000 CP | positional)
+    FEN: 8/5R2/1k3p2/3p4/P2b2P1/4p2P/5P2/6K1 b - - 1 44
 
-#15. arad_ar vs Ayrat_1986 (ACPL эндшпиля: 316)
-    FEN: 5r1k/p1r4p/1p3p1R/4pP2/8/5QP1/4R2P/3q2K1 w - - 2 31
+#15. Ayrat_1986 vs CallMeTony10 (ход 44, Белые, потеря 1000 CP | missed_own_mate)
+    FEN: 5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3 w - - 0 44
 
-#16. Ayrat_1986 vs ChessGeo-Dallas1987 (ACPL эндшпиля: 304)
-    FEN: 3R4/5p1k/1p3np1/p6p/P1P1qN2/1P2r2P/3Q2P1/6K1 w - - 2 31
+#16. chepf vs Ayrat_1986 (ход 33, Чёрные, потеря 1000 CP | allowed_opponent_mate)
+    FEN: 6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3 b - - 3 33
 
-#17. brhath vs Ayrat_1986 (ACPL эндшпиля: 299)
-    FEN: 1r2k2r/Rp2q2p/2p1pp2/1p1p4/3P2P1/4P2P/3QKP2/2R5 w - - 4 31
+#17. MrIncognito_2010 vs Ayrat_1986 (ход 31, Чёрные, потеря 369 CP | positional)
+    FEN: 7k/p3N1b1/8/5ppp/4p3/P3BqP1/2Q2P1P/6K1 b - - 1 31
 
-#18. Manon-reja vs Ayrat_1986 (ACPL эндшпиля: 298)
-    FEN: 5k2/1pR1np2/1q2r3/6Q1/p6P/6P1/5PB1/6K1 w - - 2 31
+#18. Ayrat_1986 vs mrmusicwriter (ход 72, Белые, потеря 1000 CP | missed_own_mate)
+    FEN: 8/8/8/7Q/1k6/8/4K3/8 w - - 3 72
 
-#19. 43Cheess_xD vs Ayrat_1986 (ACPL эндшпиля: 293)
-    FEN: 2r3k1/5p2/4pqp1/3p3Q/p6P/6R1/P4P2/6K1 w - - 1 31
+#19. GreenLower3252 vs Ayrat_1986 (ход 52, Чёрные, потеря 158 CP | blunder)
+    FEN: 8/8/bb1k1p2/p3pP2/1pp1P2B/8/1P1K4/8 b - - 3 52
 
-#20. Ayrat_1986 vs azzu2023 (ACPL эндшпиля: 291)
-    FEN: 1k2r3/pp5p/2pq2p1/8/8/3B1RR1/PPQ3KP/4r3 w - - 2 31
+#20. MemoryReboot_0 vs Ayrat_1986 (ход 31, Чёрные, потеря 336 CP | allowed_opponent_mate)
+    FEN: 4r1k1/pp1r3p/1b2N3/q3pQ2/3P4/2P5/P5P1/4BRK1 b - - 0 31
 

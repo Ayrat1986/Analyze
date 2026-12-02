@@ -2,32 +2,32 @@
 # Winrate: 73.3%
 # ACPL: деб 36 / мит 63 / энд 27
 # Eval после дебюта: -0.4
-# Линия-убийца: e2e4 e7e6 g1f3 b7b6 d2d4 c8b7 f1d3 c7c5 d4c5 f8c5 e1g1 g8e7 b2b3 e8g8 c1b2 d7d5 b1d2 d5e4 d2e4 b7e4 (12 зевков)
+# Линия-убийца: 1.e4 e6 2.Nf3 b6 3.d4 Bb7 4.Bd3 c5 5.dxc5 Bxc5 6.O-O Ne7 7.b3 O-O 8.Bb2 d5 (12 зевков)
 # Окно уязвимости: 31+ (29 зевков)
 # Точка невозврата: после 14-го хода (100% поражений)
 
-# Позиция 1: Ход 37, потеря 1000 CP
-FEN: 4k3/p3r3/1p2r3/3QN3/2PR1P2/8/PP3K2/8 w - - 7 37
-Лучший ход (Stockfish): Qd8#
-Ссылка: https://lichess.org/analysis/standard/4k3/p3r3/1p2r3/3QN3/2PR1P2/8/PP3K2/8_w_-_-_7_37
-
-# Позиция 2: Ход 31, потеря 1000 CP
-FEN: rn2k1bR/3q4/p2B1p2/2pP4/4P3/2N3Q1/PP3KP1/8 w q - 3 31
-Лучший ход (Stockfish): Qxg8#
-Ссылка: https://lichess.org/analysis/standard/rn2k1bR/3q4/p2B1p2/2pP4/4P3/2N3Q1/PP3KP1/8_w_q_-_3_31
-
-# Позиция 3: Ход 29, потеря 970 CP
+# Позиция 1: Ход 29, потеря 970 CP
 FEN: 3n1r2/p4qpk/1pn4p/2b5/2P1R3/1P6/PB2Q1PP/4R2K w - - 11 29
 Лучший ход (Stockfish): Re8
 Ссылка: https://lichess.org/analysis/standard/3n1r2/p4qpk/1pn4p/2b5/2P1R3/1P6/PB2Q1PP/4R2K_w_-_-_11_29
 
-# Позиция 4: Ход 54, потеря 908 CP
+# Позиция 2: Ход 54, потеря 908 CP
 FEN: 8/2R3p1/1p5p/1k6/4n3/7P/P5rK/8 w - - 0 54
 Лучший ход (Stockfish): Kxg2
 Ссылка: https://lichess.org/analysis/standard/8/2R3p1/1p5p/1k6/4n3/7P/P5rK/8_w_-_-_0_54
 
-# Позиция 5: Ход 21, потеря 710 CP
+# Позиция 3: Ход 21, потеря 710 CP
 FEN: 2kr4/1pPr1pp1/3b1nq1/pN5p/2Q1n2P/2P1B3/P3BPP1/3R1K1R b - - 0 21
 Лучший ход (Stockfish): Rxc7
 Ссылка: https://lichess.org/analysis/standard/2kr4/1pPr1pp1/3b1nq1/pN5p/2Q1n2P/2P1B3/P3BPP1/3R1K1R_b_-_-_0_21
+
+# Позиция 4: Ход 24, потеря 708 CP
+FEN: 2k4r/ppp2p2/2n4q/4bp2/1P6/2P2Q2/P5BP/R4RK1 b - - 1 24
+Лучший ход (Stockfish): Bxh2+
+Ссылка: https://lichess.org/analysis/standard/2k4r/ppp2p2/2n4q/4bp2/1P6/2P2Q2/P5BP/R4RK1_b_-_-_1_24
+
+# Позиция 5: Ход 44, потеря 638 CP
+FEN: 8/1k6/1p6/1B1P3b/Pb2N1p1/4K1P1/8/8 b - - 0 44
+Лучший ход (Stockfish): Bg6
+Ссылка: https://lichess.org/analysis/standard/8/1k6/1p6/1B1P3b/Pb2N1p1/4K1P1/8/8_b_-_-_0_44
 
