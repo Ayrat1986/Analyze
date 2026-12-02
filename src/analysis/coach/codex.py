@@ -1,7 +1,9 @@
 # ============================================================
-# analysis/coach/codex.py — v25.0
+# analysis/coach/codex.py — v25.1
 # §17: SpeedR берется из core.метрики.
 # §28: убрано чтение metrics.json (positional_weaknesses удален).
+# FIX: Расчёт endurance_drop по реальным сессиям (gap >= 30 мин,
+#      партии 15+ vs 1..14) и единый лимит сессии = 14 партий.
 # ============================================================
 import os
 import sqlite3
@@ -22,6 +24,9 @@ DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 RULES_FILE = str(_common.BASE_DIR / "data" / "codex_rules.json")
 REPORTS_DIR = str(_common.REPORTS_DIR)
 PLAYER = _common.CONFIG.get("player", "")
+
+SESSION_LIMIT = 14
+SESSION_GAP_SEC = 1800  # 30 минут, синхронно с behavior_tracker.py
 
 
 def _conn():
@@ -77,6 +82,63 @@ def _compute_aggression_2700(cur):
             prev = ev
         agg_values.append(agg)
     return statistics.mean(agg_values) if agg_values else None
+
+
+def _compute_session_buckets(cur):
+    """Группирует партии по реальным сессиям (gap >= 30 мин) и считает спад после 14-й партии."""
+    cur.execute("""
+        SELECT end_time, acpl
+        FROM games
+        WHERE is_lag=0 AND is_cheater=0 AND acpl > 0 AND end_time IS NOT NULL
+        ORDER BY end_time ASC
+    """)
+    buckets = {
+        "1-5": [], "6-10": [], "11-20": [], "21-30": [],
+        "31-50": [], "51-100": [], "101+": [],
+    }
+    within_limit = []
+    over_limit = []
+
+    prev_ts = None
+    rn = 0
+    for end_time, acpl in cur.fetchall():
+        if prev_ts is None or (end_time - prev_ts) >= SESSION_GAP_SEC:
+            rn = 1
+        else:
+            rn += 1
+        prev_ts = end_time
+
+        if rn <= 5:
+            b = "1-5"
+        elif rn <= 10:
+            b = "6-10"
+        elif rn <= 20:
+            b = "11-20"
+        elif rn <= 30:
+            b = "21-30"
+        elif rn <= 50:
+            b = "31-50"
+        elif rn <= 100:
+            b = "51-100"
+        else:
+            b = "101+"
+        buckets[b].append(acpl)
+
+        if rn <= SESSION_LIMIT:
+            within_limit.append(acpl)
+        else:
+            over_limit.append(acpl)
+
+    bucket_avgs = {
+        k: statistics.mean(vals)
+        for k, vals in buckets.items()
+        if vals
+    }
+    endurance_drop = (
+        round(statistics.mean(over_limit) - statistics.mean(within_limit), 1)
+        if within_limit and over_limit else None
+    )
+    return bucket_avgs, endurance_drop
 
 
 def get_metrics(conn):
@@ -145,34 +207,10 @@ def get_metrics(conn):
             f"AND strftime('%H', datetime(end_time, 'unixepoch', '+3 hours')) = '{hour}'")
         metrics[f"acpl_{hour}"] = cur.fetchone()[0] or 0
 
-    # metrics.json больше не пишется (positional_weaknesses удалён в v25.0).
-    # Правила Кодекса не используют open_king_percent / isolated_pawn_acpl.
-
-    cur.execute("""
-        SELECT CASE WHEN rn <= 5 THEN '1-5' WHEN rn <= 10 THEN '6-10'
-                    WHEN rn <= 20 THEN '11-20' WHEN rn <= 30 THEN '21-30'
-                    WHEN rn <= 50 THEN '31-50' WHEN rn <= 100 THEN '51-100'
-                    ELSE '101+' END AS bucket,
-               AVG(acpl) AS avg_acpl, COUNT(*) AS cnt
-        FROM (SELECT acpl, ROW_NUMBER() OVER (
-                  PARTITION BY date(end_time, 'unixepoch', '+3 hours')
-                  ORDER BY end_time) AS rn
-              FROM games WHERE is_lag=0 AND is_cheater=0 AND acpl > 0)
-        GROUP BY bucket
-    """)
-    res = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
-    for b_name in ["1-5", "6-10", "11-20", "21-30", "31-50", "51-100", "101+"]:
-        if b_name in res and res[b_name][1] > 0:
-            metrics[f"acpl_bucket_{b_name.replace('-', '_').replace('+', '')}"] = res[b_name][0]
-
-    start_acpl, start_n = res.get("1-5", (0, 0))
-    worst_drop = None
-    for b_name in ["101+", "51-100", "31-50", "21-30", "11-20", "6-10"]:
-        if b_name in res and res[b_name][1] > 0 and start_n > 0:
-            drop = res[b_name][0] - start_acpl
-            if worst_drop is None or drop > worst_drop:
-                worst_drop = drop
-    metrics["endurance_drop"] = worst_drop
+    bucket_avgs, endurance_drop = _compute_session_buckets(cur)
+    for b_name, avg_val in bucket_avgs.items():
+        metrics[f"acpl_bucket_{b_name.replace('-', '_').replace('+', '')}"] = avg_val
+    metrics["endurance_drop"] = endurance_drop
 
     # avg_time, delta (активируют правила delta_high, delta_low, avg_time_high)
     avg_time = _compute_avg_time_window(cur, days=90)
@@ -237,7 +275,7 @@ def check_rules(metrics):
 
 def report_codex_advice():
     if not os.path.exists(DB_FILE):
-        print(f"⚠️ codex_advice пропущен.")
+        print("⚠️ codex_advice пропущен.")
         return
     conn = _conn()
     metrics = get_metrics(conn)
@@ -276,6 +314,8 @@ def report_codex_advice():
         w(" 💡 ПРАВИЛО ДНЯ:")
         w("=" * 60)
         w("  «Играй не против соперника, а против хаоса в своей голове».")
+        w(f"  ⏱️ Лимит сессии: после {SESSION_LIMIT} партий — перерыв 15 мин "
+          f"(спад точности на 15+ партии: {metrics.get('endurance_drop') or 0:+.1f} CP).")
 
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) FROM games WHERE is_lag=0 AND is_cheater=0 AND won=1")
