@@ -1,13 +1,20 @@
 # ============================================================
-# analysis/psych_state/speed_rating.py (v28.2)
-# FIX: Корректный расчёт времени напрямую по clocks (исправлен
-#      ply == 1: base_sec - clocks[1] + inc), учёт премувов (0 <= t < 30),
-#      защита от unknown time_control и фильтр is_primary(tc) в _calibrate.
+# analysis/psych_state/speed_rating.py (v28.3)
+# FIX: Синхронизация формул с core/метрики.py (потолок 3200)
+#      и расчёт реального оптимума темпа с учётом ACPL и GameR.
 # ============================================================
 import json
 import statistics
 from analysis.common import report_context, WINDOWS, window_label, window_cutoff_ts
 from core.time_control import parse_time_control_strict, is_primary, PRIMARY_BASE_SEC
+from core.метрики import (
+    STOCKFISH_BASE,
+    GAMER_PENALTY_K,
+    SPEED_PENALTY_K,
+    game_rating,
+    speed_rating,
+    _load_coefs,
+)
 from .common import _conn, _is_player_white
 
 
@@ -59,8 +66,8 @@ def _compute_avg_time(clocks_raw, evals_raw, player_is_white, time_control="60")
     }
 
 
-def _calibrate(conn, days, primary_only: bool = True):
-    """Bucket by avg_time → avg my_rating + avg acpl."""
+def _calibrate(conn, days, coefs, primary_only: bool = True):
+    """Bucket by avg_time → avg my_rating, avg acpl, GameR, SpeedR."""
     cur = conn.cursor()
     cutoff = window_cutoff_ts(days)
     cur.execute("""
@@ -111,74 +118,89 @@ def _calibrate(conn, days, primary_only: bool = True):
     result = []
     for label, d in buckets.items():
         if d["ratings"]:
+            avg_t = statistics.mean(d["times"])
+            avg_r = statistics.mean(d["ratings"])
+            avg_a = statistics.mean(d["acpls"])
+            gr = game_rating(avg_a)
+            sr = speed_rating(avg_t, coefs)
             result.append({
                 "label": label,
-                "avg_time": statistics.mean(d["times"]),
-                "avg_rating": statistics.mean(d["ratings"]),
-                "avg_acpl": statistics.mean(d["acpls"]),
+                "avg_time": avg_t,
+                "avg_rating": avg_r,
+                "avg_acpl": avg_a,
+                "game_r": gr,
+                "speed_r": sr,
+                "balance_gs": 0.5 * (gr + sr),
                 "count": len(d["ratings"]),
             })
     return result
 
 
-def _linear_fit(calib):
-    """Линейная регрессия: rating = b + k × avg_time."""
-    if len(calib) < 3:
-        return None, None
-    xs = [r["avg_time"] for r in calib]
-    ys = [r["avg_rating"] for r in calib]
-    n = len(xs)
-    mean_x = sum(xs) / n
-    mean_y = sum(ys) / n
-    num = sum((xs[i] - mean_x) * (ys[i] - mean_y) for i in range(n))
-    den = sum((xs[i] - mean_x) ** 2 for i in range(n))
-    if den <= 0:
-        return None, None
-    k = num / den
-    b = mean_y - k * mean_x
-    return k, b
+def _find_sweet_spot(calib):
+    """Находит реальный рабочий оптимум темпа по корзинам с достаточной выборкой."""
+    if not calib:
+        return None
+    reliable = [r for r in calib if r["count"] >= 15]
+    pool = reliable if reliable else calib
+    best_real = max(pool, key=lambda r: r["avg_rating"])
+    best_gs = max(pool, key=lambda r: r["balance_gs"])
+    return best_real, best_gs
 
 
 def report_speed_rating():
     conn = _conn()
+    coefs = _load_coefs()
+    k_speed = abs(float(coefs.get("speed_k", SPEED_PENALTY_K)))
 
     with report_context("speed_rating") as w:
         w.w_separator(title="SPEED RATING (скорость хода → рейтинг)")
-        w.w("Аналог GameR, но на основе avg_time.")
-        w.w("GameR = 3140 - ACPL × 10")
-        w.w("SpeedR = калиброванное соответствие avg_time → my_rating")
-        w.w("⚠️ База времени из time_control (1+0 → 60 сек).")
+        w.w(f"Единая шкала ядра (core/метрики.py, потолок {STOCKFISH_BASE:.0f}):")
+        w.w(f"  GameR  = {STOCKFISH_BASE:.0f} - {GAMER_PENALTY_K:.1f} × ACPL")
+        w.w(f"  SpeedR = {STOCKFISH_BASE:.0f} - {k_speed:.0f} × avg_time")
+        w.w("⚠️ Сверхбыстрый темп (< 0.7 с) повышает SpeedR, но обрушивает точность (GameR).")
+        w.w("   Реальный оптимум — зона максимума Ср. рейтинга и баланса Ср.(G,S).")
         w.w()
 
         for days in WINDOWS:
             w.w_separator(title=f"ОКНО: {window_label(days)}")
-            calib = _calibrate(conn, days, primary_only=True)
+            calib = _calibrate(conn, days, coefs, primary_only=True)
             if not calib:
                 w.w("⚠️ Нет данных.")
                 w.w()
                 continue
 
-            w.w(f"  {'Время/ход':<10} {'Игр':<6} {'Ср. рейтинг':<13} {'Ср. ACPL':<10}")
-            w.w("  " + "-" * 45)
+            w.w(
+                f"  {'Время/ход':<10} {'Игр':<6} {'Ср.рейт':<9} "
+                f"{'ACPL':<7} {'GameR':<7} {'SpeedR':<8} {'Ср.(G,S)':<8}"
+            )
+            w.w("  " + "-" * 62)
             for row in calib:
-                w.w(f"  {row['label']:<10} {row['count']:<6} "
-                    f"{row['avg_rating']:<13.0f} {row['avg_acpl']:<10.1f}")
+                w.w(
+                    f"  {row['label']:<10} {row['count']:<6} "
+                    f"{row['avg_rating']:<9.0f} {row['avg_acpl']:<7.1f} "
+                    f"{row['game_r']:<7.0f} {row['speed_r']:<8.0f} {row['balance_gs']:<8.0f}"
+                )
             w.w()
 
-            k, b = _linear_fit(calib)
-            if k is not None:
-                w.w(f"  📈 Формула (линейная): SpeedR = {b:.0f} + ({k:.0f}) × avg_time")
-                w.w(f"     avg_time=1.0 → SpeedR {b + k*1.0:.0f}")
-                w.w(f"     avg_time=1.2 → SpeedR {b + k*1.2:.0f}")
-                w.w(f"     avg_time=1.5 → SpeedR {b + k*1.5:.0f}")
-                w.w(f"     avg_time=1.8 → SpeedR {b + k*1.8:.0f}")
+            sweet = _find_sweet_spot(calib)
+            if sweet:
+                best_real, best_gs = sweet
+                w.w(
+                    f"  🎯 Рабочий оптимум по факту: {best_real['label']} сек/ход "
+                    f"(ср. темп {best_real['avg_time']:.2f} с → Ср. рейтинг {best_real['avg_rating']:.0f}, "
+                    f"ACPL {best_real['avg_acpl']:.1f}, игр: {best_real['count']})"
+                )
+                if best_gs["label"] != best_real["label"]:
+                    w.w(
+                        f"  ⚖️ Максимум баланса GameR+SpeedR: {best_gs['label']} сек/ход "
+                        f"(Ср.(G,S) = {best_gs['balance_gs']:.0f}, ACPL {best_gs['avg_acpl']:.1f})"
+                    )
             w.w()
 
         w.w_separator(title="КАК ИСПОЛЬЗОВАТЬ")
-        w.w("1. Найди свой 'сладкий темп' — где SpeedR = 2700+.")
-        w.w("2. Играй в этом темпе сознательно.")
-        w.w("3. Если SpeedR > GameR — ты спешишь (автопилот).")
-        w.w("4. Если SpeedR < GameR — ты медлишь (цейтнот).")
-        w.w("5. Цель: SpeedR ≈ GameR, оба растут.")
+        w.w("1. Держи базовый темп в зоне 'Рабочего оптимума по факту' (обычно 0.9–1.3 сек/ход).")
+        w.w("2. Не разгоняйся быстрее 0.7 сек/ход без форсированных ходов — там ACPL резко растёт.")
+        w.w("3. При перевесе >= +3.0 не замедляйся выше 1.3 сек/ход — иначе сгорит запас часов.")
+        w.w("4. Цель: SpeedR ≈ GameR в диапазоне 2550–2650+.")
 
     conn.close()

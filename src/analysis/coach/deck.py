@@ -1,7 +1,7 @@
 # ============================================================
-# analysis/coach/deck.py — v28.2
-# FIX: Исключение матовых артефактов (Qg7#/Qh7# на 20000 CP)
-#      и совпадений move_uci == best_move_uci, кэппинг 1000 CP.
+# analysis/coach/deck.py — v28.3
+# FIX: Раздельные квоты pattern_tag для fresh и random,
+#      расширение пула random до 500 тяжёлых ошибок (>= 300 CP).
 # ============================================================
 import os
 import sqlite3
@@ -86,52 +86,52 @@ def report_daily_deck():
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
     """
 
-    # --- Свежие (7 дней) ---
-    cur.execute(base_query + " AND g.end_time >= ? ORDER BY loss_capped DESC, g.end_time DESC", (ts_7d,))
-    fresh_rows = cur.fetchall()
-
     seen_fen = set()
     seen_url = set()
-    seen_pattern_count = {}
-    fresh = []
 
-    def _accept(row, max_per_pattern=2):
-        fen = row[0]
-        played = row[4]
-        url = row[8]
-        pattern = row[5] if has_pattern else None
-        if fen in seen_fen:
-            return False
-        if url in seen_url:
-            return False
-        if _is_checkmate_move(fen, played):
-            return False
-        if pattern:
-            if seen_pattern_count.get(pattern, 0) >= max_per_pattern:
-                return False
-            seen_pattern_count[pattern] = seen_pattern_count.get(pattern, 0) + 1
-        return True
+    def _select_block(rows, limit=10, max_per_pattern=2):
+        selected = []
+        pattern_counts = {}
+        for row in rows:
+            fen = row[0]
+            played = row[4]
+            pattern = row[5] if has_pattern else None
+            url = row[8]
 
-    for row in fresh_rows:
-        if _accept(row):
-            seen_fen.add(row[0])
-            seen_url.add(row[8])
-            fresh.append(row)
-            if len(fresh) >= 10:
+            if fen in seen_fen or url in seen_url:
+                continue
+            if _is_checkmate_move(fen, played):
+                continue
+            if pattern and pattern_counts.get(pattern, 0) >= max_per_pattern:
+                continue
+
+            seen_fen.add(fen)
+            seen_url.add(url)
+            if pattern:
+                pattern_counts[pattern] = pattern_counts.get(pattern, 0) + 1
+            selected.append(row)
+            if len(selected) >= limit:
                 break
+        return selected
 
-    # --- Случайные из топ-150 по кэппированному CP ---
-    cur.execute(base_query + " ORDER BY loss_capped DESC, g.end_time DESC LIMIT 150")
+    # --- 1. Свежие (7 дней) ---
+    cur.execute(
+        base_query + " AND g.end_time >= ? ORDER BY loss_capped DESC, g.end_time DESC",
+        (ts_7d,),
+    )
+    fresh = _select_block(cur.fetchall(), limit=10, max_per_pattern=2)
+
+    # --- 2. Случайные из тяжёлых зевков (>= 300 CP) по всей истории ---
+    cur.execute(
+        base_query + " AND MIN(b.loss_cp, 1000) >= 300 ORDER BY RANDOM() LIMIT 500"
+    )
     top_pool = cur.fetchall()
-    random.shuffle(top_pool)
-    random_sel = []
-    for row in top_pool:
-        if _accept(row):
-            seen_fen.add(row[0])
-            seen_url.add(row[8])
-            random_sel.append(row)
-            if len(random_sel) >= 10:
-                break
+    random_sel = _select_block(top_pool, limit=10, max_per_pattern=2)
+
+    # Фолбэк: если после фильтра по pattern_tag набралось меньше 10, добираем без лимита на паттерн
+    if len(random_sel) < 10:
+        extra = _select_block(top_pool, limit=10 - len(random_sel), max_per_pattern=99)
+        random_sel.extend(extra)
 
     txt_path = os.path.join(REPORTS_DIR, "deck_latest.txt")
     csv_path = os.path.join(REPORTS_DIR, "deck_latest.csv")
@@ -173,7 +173,7 @@ def report_daily_deck():
 
         w(f"Сформирована: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         w("Причина включения указана у каждой позиции. "
-          "Не более 1 позиции из одной партии, не более 2 на pattern_tag.")
+          "Не более 1 позиции из одной партии, не более 2 на pattern_tag в блоке.")
         w(f"Свежих (7 дней): {len(fresh)} | Случайных из топа: {len(random_sel)}")
         w()
 
@@ -196,7 +196,6 @@ def report_daily_deck():
         w("  3. Сравни с Stockfish. Если ошибся — запиши, ПОЧЕМУ.")
         w("  4. Отметь результат (✅/⚠️/❌) — это основа для прогресса.")
 
-    # CSV
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f)
         wr.writerow([
@@ -211,7 +210,6 @@ def report_daily_deck():
                     pattern or "", wh, bl, url, ts,
                 ])
 
-    # Архив
     training_dir = os.path.join(REPORTS_DIR, "training")
     os.makedirs(training_dir, exist_ok=True)
     archive = os.path.join(training_dir, f"deck_{datetime.now().strftime('%Y-%m-%d')}.txt")
