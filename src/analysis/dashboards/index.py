@@ -1,8 +1,8 @@
 # ============================================================
-# analysis/dashboards/index.py — 00_INDEX.txt (v28.2)
-# Единый потолок 3200 (Stockfish) для 4 контуров, веса 0.25,
-# AvgOpp/Perf в сессиях, лаги с мин/макс потерянных секунд,
-# дебюты по цвету и первым 4 ходам в SAN, динамические действия.
+# analysis/dashboards/index.py — 00_INDEX.txt (v28.3)
+# FIX: В блоке ВЕРДИКТ предупреждение о замедлении при ΔGS > 50
+#      выводится только если фактический AvgT дня медленнее
+#      90-дневной нормы (иначе фиксируется пиковая точность).
 # ============================================================
 import os
 from datetime import datetime
@@ -236,9 +236,17 @@ def build_index(w):
         win_1 = day1.get("win_rate", 0)
         acpl_1 = day1.get("acpl", 0)
         acpl_90 = day90.get("acpl", 57.5)
+        avg_t_1 = day1.get("avg_time", 0)
+        avg_t_90 = day90.get("avg_time", 1.15)
         w.w(f"  🔥 Сегодня: CombR = {day1.get('combined_r', 0)} (Δ {_fmt_signed(d_1)} к дому дня, Perf = {day1.get('perf', 0)}).")
         if d_gs_1 > 50:
-            w.w(f"     ⚠️ Замедление темпа (ΔGS {_fmt_signed(d_gs_1)}): ускорься ближе к {day90.get('avg_time', 1.15):.2f} сек/ход.")
+            if avg_t_1 > 0 and avg_t_1 <= avg_t_90:
+                w.w(
+                    f"     ⚡ Пиковая точность при быстром темпе (ΔGS {_fmt_signed(d_gs_1)}, {avg_t_1:.2f} сек/ход): "
+                    f"GameR вырос быстрее SpeedR — держи этот ритм."
+                )
+            else:
+                w.w(f"     ⚠️ Замедление темпа (ΔGS {_fmt_signed(d_gs_1)}): ускорься ближе к {avg_t_90:.2f} сек/ход.")
         elif d_gs_1 < -30:
             if win_1 > 55.0 and acpl_1 <= acpl_90 + 6.0:
                 w.w(f"     ⚡ Прессинг по времени (ΔGS {_fmt_signed(d_gs_1)}): высокий темп при Win% {win_1:.1f}% — соперники не успевают за ритмом.")
