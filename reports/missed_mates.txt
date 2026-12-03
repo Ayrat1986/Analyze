@@ -5,7 +5,15 @@
 
 💡 Здесь ты мог поставить мат, но сыграл иначе. Тренируй эти позиции:
 
-#1. Ayrat_1986 vs ElFlacolepe (Ход 29)
+#1. JavierSilvaIII vs Ayrat_1986 (Ход 30)
+    Что случилось: упущен свой мат
+    FEN: 1k6/1pp2pp1/p2b1n2/8/1PKP3P/P2Qr3/1qP5/5R2 b - - 2 30
+    Сыграно: Rxd3 (UCI e3d3)
+    💡 Лучший ход: b5# (UCI b7b5)
+    Тренируй: https://lichess.org/analysis/standard/1k6/1pp2pp1/p2b1n2/8/1PKP3P/P2Qr3/1qP5/5R2_b_-_-_2_30
+    Ссылка: https://www.chess.com/game/live/188592510342
+
+#2. Ayrat_1986 vs ElFlacolepe (Ход 29)
     Что случилось: упущен свой мат
     FEN: 7k/1bp2p2/1p3p1p/8/2B1q1P1/2Q1P3/1P3PP1/R5K1 w - - 1 29
     Сыграно: f3 (UCI f2f3)
@@ -13,7 +21,7 @@
     Тренируй: https://lichess.org/analysis/standard/7k/1bp2p2/1p3p1p/8/2B1q1P1/2Q1P3/1P3PP1/R5K1_w_-_-_1_29
     Ссылка: https://www.chess.com/game/live/188473689624
 
-#2. bi12345678910 vs Ayrat_1986 (Ход 58)
+#3. bi12345678910 vs Ayrat_1986 (Ход 58)
     Что случилось: упущен свой мат [пограничное]
     FEN: 8/8/8/8/6pR/5rk1/4K2p/8 b - - 1 58
     Сыграно: Kg2 (UCI g3g2)
@@ -21,7 +29,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/8/8/8/6pR/5rk1/4K2p/8_b_-_-_1_58
     Ссылка: https://www.chess.com/game/live/188462385364
 
-#3. Ayrat_1986 vs Beurbon (Ход 47)
+#4. Ayrat_1986 vs Beurbon (Ход 47)
     Что случилось: упущен свой мат [пограничное]
     FEN: 8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2 w - - 2 47
     Сыграно: Bf4 (UCI g3f4)
@@ -29,7 +37,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/pp5k/6p1/7p/1P6/2Q3B1/P6P/5K2_w_-_-_2_47
     Ссылка: https://www.chess.com/game/live/188462176174
 
-#4. GreenLower3252 vs Ayrat_1986 (Ход 46)
+#5. GreenLower3252 vs Ayrat_1986 (Ход 46)
     Что случилось: упущен свой мат
     FEN: 8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8 b - - 0 46
     Сыграно: Rxa5 (UCI a4a5)
@@ -37,7 +45,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8_b_-_-_0_46
     Ссылка: https://www.chess.com/game/live/188344856004
 
-#5. GreenLower3252 vs Ayrat_1986 (Ход 48)
+#6. GreenLower3252 vs Ayrat_1986 (Ход 48)
     Что случилось: упущен свой мат
     FEN: 8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48
     Сыграно: Rf4+ (UCI a4f4)
@@ -45,7 +53,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8_b_-_-_3_48
     Ссылка: https://www.chess.com/game/live/188344856004
 
-#6. chickyto vs Ayrat_1986 (Ход 43)
+#7. chickyto vs Ayrat_1986 (Ход 43)
     Что случилось: упущен свой мат
     FEN: 3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8 b - - 0 43
     Сыграно: Qe4+ (UCI d4e4)
@@ -53,7 +61,7 @@
     Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8_b_-_-_0_43
     Ссылка: https://www.chess.com/game/live/188279674944
 
-#7. chickyto vs Ayrat_1986 (Ход 44)
+#8. chickyto vs Ayrat_1986 (Ход 44)
     Что случилось: упущен свой мат
     FEN: 3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8 b - - 2 44
     Сыграно: Rxc2 (UCI c7c2)
@@ -61,7 +69,7 @@
     Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8_b_-_-_2_44
     Ссылка: https://www.chess.com/game/live/188279674944
 
-#8. chickyto vs Ayrat_1986 (Ход 45)
+#9. chickyto vs Ayrat_1986 (Ход 45)
     Что случилось: упущен свой мат
     FEN: Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45
     Сыграно: Rc8 (UCI c2c8)
@@ -69,7 +77,7 @@
     Тренируй: https://lichess.org/analysis/standard/Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8_b_-_-_1_45
     Ссылка: https://www.chess.com/game/live/188279674944
 
-#9. JessSaysYesToChess4 vs Ayrat_1986 (Ход 35)
+#10. JessSaysYesToChess4 vs Ayrat_1986 (Ход 35)
     Что случилось: упущен свой мат
     FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
     Сыграно: Bxe1 (UCI g3e1)
@@ -77,7 +85,7 @@
     Тренируй: https://lichess.org/analysis/standard/2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K_b_-_-_1_35
     Ссылка: https://www.chess.com/game/live/188269188490
 
-#10. Art_of_War_9000 vs Ayrat_1986 (Ход 43)
+#11. Art_of_War_9000 vs Ayrat_1986 (Ход 43)
     Что случилось: упущен свой мат
     FEN: 8/8/7P/2b1p3/4k3/pK3p2/8/8 b - - 0 43
     Сыграно: Bf8 (UCI c5f8)
@@ -85,7 +93,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/8/7P/2b1p3/4k3/pK3p2/8/8_b_-_-_0_43
     Ссылка: https://www.chess.com/game/live/188193739146
 
-#11. Art_of_War_9000 vs Ayrat_1986 (Ход 47)
+#12. Art_of_War_9000 vs Ayrat_1986 (Ход 47)
     Что случилось: упущен свой мат [берсерк]
     FEN: 7b/8/8/4p3/4k3/1K6/5p2/8 b - - 1 47
     Сыграно: f1=Q (UCI f2f1q)
@@ -93,7 +101,7 @@
     Тренируй: https://lichess.org/analysis/standard/7b/8/8/4p3/4k3/1K6/5p2/8_b_-_-_1_47
     Ссылка: https://www.chess.com/game/live/188193739146
 
-#12. QingyuLi2004 vs Ayrat_1986 (Ход 24)
+#13. QingyuLi2004 vs Ayrat_1986 (Ход 24)
     Что случилось: упущен свой мат
     FEN: r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4 b - - 0 24
     Сыграно: Qd7 (UCI e6d7)
@@ -101,7 +109,7 @@
     Тренируй: https://lichess.org/analysis/standard/r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4_b_-_-_0_24
     Ссылка: https://www.chess.com/game/live/188112804634
 
-#13. QingyuLi2004 vs Ayrat_1986 (Ход 25)
+#14. QingyuLi2004 vs Ayrat_1986 (Ход 25)
     Что случилось: упущен свой мат
     FEN: r2r4/1kpq1pQp/1n6/8/8/1B2N1P1/PPP2P2/2K5 b - - 2 25
     Сыграно: c6 (UCI c7c6)
@@ -109,7 +117,7 @@
     Тренируй: https://lichess.org/analysis/standard/r2r4/1kpq1pQp/1n6/8/8/1B2N1P1/PPP2P2/2K5_b_-_-_2_25
     Ссылка: https://www.chess.com/game/live/188112804634
 
-#14. QingyuLi2004 vs Ayrat_1986 (Ход 26)
+#15. QingyuLi2004 vs Ayrat_1986 (Ход 26)
     Что случилось: упущен свой мат
     FEN: r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6 b - - 1 26
     Сыграно: Nd5 (UCI b6d5)
@@ -117,7 +125,7 @@
     Тренируй: https://lichess.org/analysis/standard/r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6_b_-_-_1_26
     Ссылка: https://www.chess.com/game/live/188112804634
 
-#15. Ayrat_1986 vs SzachowyCiulus2027 (Ход 46)
+#16. Ayrat_1986 vs SzachowyCiulus2027 (Ход 46)
     Что случилось: упущен свой мат
     FEN: 4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8 w - - 4 46
     Сыграно: Qxg8 (UCI e8g8)
@@ -125,7 +133,7 @@
     Тренируй: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
     Ссылка: https://www.chess.com/game/live/188112562626
 
-#16. Randoms_1 vs Ayrat_1986 (Ход 46)
+#17. Randoms_1 vs Ayrat_1986 (Ход 46)
     Что случилось: упущен свой мат [мгновенный ход]
     FEN: 6k1/5p1p/P3p1p1/2b5/2p5/5PPK/6RP/5q2 b - - 4 46
     Сыграно: Qe2 (UCI f1e2)
@@ -133,7 +141,7 @@
     Тренируй: https://lichess.org/analysis/standard/6k1/5p1p/P3p1p1/2b5/2p5/5PPK/6RP/5q2_b_-_-_4_46
     Ссылка: https://www.chess.com/game/live/188112430054
 
-#17. Randoms_1 vs Ayrat_1986 (Ход 48)
+#18. Randoms_1 vs Ayrat_1986 (Ход 48)
     Что случилось: упущен свой мат
     FEN: 6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8 b - - 0 48
     Сыграно: Kg7 (UCI g8g7)
@@ -141,7 +149,7 @@
     Тренируй: https://lichess.org/analysis/standard/6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8_b_-_-_0_48
     Ссылка: https://www.chess.com/game/live/188112430054
 
-#18. Ayrat_1986 vs CallMeTony10 (Ход 44)
+#19. Ayrat_1986 vs CallMeTony10 (Ход 44)
     Что случилось: упущен свой мат
     FEN: 5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3 w - - 0 44
     Сыграно: Nf4 (UCI g2f4)
@@ -149,19 +157,11 @@
     Тренируй: https://lichess.org/analysis/standard/5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3_w_-_-_0_44
     Ссылка: https://www.chess.com/game/live/188083976244
 
-#19. Ayrat_1986 vs mrmusicwriter (Ход 63)
+#20. Ayrat_1986 vs mrmusicwriter (Ход 63)
     Что случилось: упущен свой мат
     FEN: 8/8/PQ5p/1p5P/2k1p3/8/4K3/8 w - - 3 63
     Сыграно: Qxh6 (UCI b6h6)
     💡 Лучший ход: Qe3 (UCI b6e3)
     Тренируй: https://lichess.org/analysis/standard/8/8/PQ5p/1p5P/2k1p3/8/4K3/8_w_-_-_3_63
-    Ссылка: https://www.chess.com/game/live/188036088998
-
-#20. Ayrat_1986 vs mrmusicwriter (Ход 66)
-    Что случилось: упущен свой мат [мгновенный ход]
-    FEN: 8/8/P7/kp5P/4Q3/8/4K3/8 w - - 1 66
-    Сыграно: Qb1 (UCI e4b1)
-    💡 Лучший ход: a7 (UCI a6a7)
-    Тренируй: https://lichess.org/analysis/standard/8/8/P7/kp5P/4Q3/8/4K3/8_w_-_-_1_66
     Ссылка: https://www.chess.com/game/live/188036088998
 
