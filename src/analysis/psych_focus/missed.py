@@ -1,8 +1,8 @@
 # ============================================================
-# analysis/psych_focus/missed.py (v28.2)
-# FIX: Фильтрация ложных missed_mate (когда игрок сам поставил мат
-#      или сыграл лучший ход), вывод SAN, фильтр is_lag=0/is_cheater=0
-#      и кэппинг 1000 CP в missed_threats.
+# analysis/psych_focus/missed.py (v28.3)
+# FIX: Дедупликация по game_url (не более 1 позиции на партию)
+#      в missed_mates и missed_threats с сохранением SAN и
+#      фильтрации ложных матов.
 # ============================================================
 from analysis.common import report_context
 from .common import _conn
@@ -53,22 +53,26 @@ def report_missed_mates():
           AND b.is_my_blunder = 1
           AND b.pattern_tag IN ('missed_mate', 'missed_own_mate')
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
-        ORDER BY g.end_time DESC LIMIT 60
+        ORDER BY g.end_time DESC, b.move_num ASC LIMIT 120
     """)
     raw_rows = cur.fetchall()
 
     rows = []
+    seen_games = set()
     for r in raw_rows:
-        fen, played_uci = r[4], r[5]
+        fen, played_uci, url = r[4], r[5], r[8]
+        if url in seen_games:
+            continue
         if _is_checkmate_move(fen, played_uci):
             continue
+        seen_games.add(url)
         rows.append(r)
         if len(rows) >= 20:
             break
 
     with report_context("missed_mates") as w:
         w.w_separator(title="ЧТО Я НЕ УВИДЕЛ (Пропущенные маты)")
-        w.w(f"Найдено позиций: {len(rows)}")
+        w.w(f"Найдено позиций: {len(rows)} (не более 1 на партию)")
         w.w()
 
         if not rows:
@@ -109,14 +113,25 @@ def report_missed_threats():
               AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
               AND b.missed_threat = 1
               AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
-            ORDER BY loss_capped DESC, g.end_time DESC LIMIT 50
+            ORDER BY loss_capped DESC, g.end_time DESC LIMIT 150
         """)
-        rows = cur.fetchall()
+        raw_rows = cur.fetchall()
+
+        rows = []
+        seen_games = set()
+        for r in raw_rows:
+            url = r[8]
+            if url in seen_games:
+                continue
+            seen_games.add(url)
+            rows.append(r)
+            if len(rows) >= 50:
+                break
 
         if not rows:
             w.w("✅ Отлично! Ты не пропускал явных тактических угроз.")
         else:
-            w.w(f"Найдено позиций: {len(rows)}\n")
+            w.w(f"Найдено позиций: {len(rows)} (не более 1 на партию)\n")
             for i, (move_num, loss_cp, tag, fen, played_uci, best_uci, white, black, url) in enumerate(rows, 1):
                 w.w(f"#{i}. {white[:15]} vs {black[:15]} (Ход {move_num}, потеря {int(loss_cp)} CP)")
                 w.w(f"    Паттерн: {tag or 'blunder'}")

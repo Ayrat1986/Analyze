@@ -1,18 +1,28 @@
 # ============================================================
-# 01_fetch_chess_api.py — v25.6 (Fix: Sync Cache vs SQLite DB)
+# 01_fetch_chess_api.py — v25.8
+# FIX: Устранён сбой curl (77) из-за кириллицы в пути к
+#      certifi/cacert.pem (копирование в ASCII-путь data/cacert.pem
+#      с fallback на verify=False); сохранены фиксы от HTTP 403.
 # ============================================================
 from curl_cffi import requests
 import time
 import os
 import sys
 import json
+import shutil
 import sqlite3
 import subprocess
 import traceback
 from datetime import datetime, timezone, timedelta
 import _common
 
+try:
+    import certifi
+except ImportError:
+    certifi = None
+
 CACHE_FILE = str(_common.BASE_DIR / "data" / "chess_api_cache.json")
+CA_BUNDLE_FILE = str(_common.BASE_DIR / "data" / "cacert.pem")
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 PLAYER_RAW = _common.CONFIG.get("player", "").strip()
 PLAYER = PLAYER_RAW
@@ -22,16 +32,31 @@ MAX_BULLET_BASE_TIME = 120
 DAYS_TO_FETCH = 365
 CACHE_ROTATION_DAYS = 400
 
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/120.0.0.0 Safari/537.36"
-    ),
+BASE_HEADERS = {
     "Accept": "application/json",
+    "Accept-Language": "en-US,en;q=0.9",
 }
 
 _STATS = {"http_ok": 0, "http_err": 0, "http_429": 0, "http_404": 0}
+
+
+def _resolve_ca_bundle():
+    """Возвращает ASCII-путь к cacert.pem, чтобы libcurl на Windows не падал с curl(77)."""
+    try:
+        if certifi is not None:
+            src_pem = certifi.where()
+            if src_pem and os.path.exists(src_pem):
+                if CA_BUNDLE_FILE.isascii():
+                    os.makedirs(os.path.dirname(CA_BUNDLE_FILE), exist_ok=True)
+                    if (not os.path.exists(CA_BUNDLE_FILE)
+                            or os.path.getsize(CA_BUNDLE_FILE) != os.path.getsize(src_pem)):
+                        shutil.copyfile(src_pem, CA_BUNDLE_FILE)
+                    return CA_BUNDLE_FILE
+                if src_pem.isascii():
+                    return src_pem
+    except Exception:
+        pass
+    return False
 
 
 def load_cache() -> dict:
@@ -72,21 +97,35 @@ def get_api_data(url: str, cache: dict, retries: int = 3, force: bool = False):
     if not force and url in cache:
         return cache[url]
 
-    req_url = url
-    if force:
-        req_url = f"{url}{'&' if '?' in url else '?'}t={int(time.time())}"
+    verify_ssl = _resolve_ca_bundle()
 
-    headers = HEADERS.copy()
-    headers["Cache-Control"] = "no-cache"
-    headers["Pragma"] = "no-cache"
+    # Каскад стратегий: согласованный Chrome TLS -> официальный PubAPI UA -> Safari TLS
+    strategies = [
+        {"impersonate": "chrome", "ua": None},
+        {"impersonate": None, "ua": f"AyratChessAnalyzer/1.0 (username: {PLAYER or 'Ayrat_1986'})"},
+        {"impersonate": "safari", "ua": None},
+    ]
 
     last_error = None
     for attempt in range(retries):
+        strat = strategies[attempt % len(strategies)]
+        headers = BASE_HEADERS.copy()
+        if force:
+            headers["Cache-Control"] = "no-cache"
+            headers["Pragma"] = "no-cache"
+        if strat["ua"]:
+            headers["User-Agent"] = strat["ua"]
+
+        req_kwargs = {
+            "headers": headers,
+            "verify": verify_ssl,
+            "timeout": 30,
+        }
+        if strat["impersonate"]:
+            req_kwargs["impersonate"] = strat["impersonate"]
+
         try:
-            response = requests.get(
-                req_url, headers=headers, impersonate="safari184",
-                verify=False, timeout=30,
-            )
+            response = requests.get(url, **req_kwargs)
             if response.status_code == 200:
                 _STATS["http_ok"] += 1
                 try:
@@ -110,7 +149,7 @@ def get_api_data(url: str, cache: dict, retries: int = 3, force: bool = False):
                 return None
             else:
                 _STATS["http_err"] += 1
-                print(f"  ⚠️ HTTP {response.status_code} на {url[-40:]}")
+                print(f"  ⚠️ HTTP {response.status_code} на {url[-40:]} (попытка {attempt + 1}/{retries})")
                 time.sleep(2)
                 last_error = f"HTTP {response.status_code}"
         except Exception as e:
@@ -184,7 +223,7 @@ def fetch_all_games(player: str, cache: dict) -> list:
         print(f"  Загрузка месяца: {month_str} {'(force)' if is_recent else ''} ...")
         month_data = get_api_data(url, cache, force=is_recent)
         if not month_data:
-            print(f"    ⚠️ пустой ответ")
+            print("    ⚠️ пустой ответ")
             empty_months.append(month_str)
             continue
         fetched_months += 1

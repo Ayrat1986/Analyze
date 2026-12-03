@@ -1,7 +1,7 @@
 ============================================================
  ЧТО Я НЕ УВИДЕЛ (Пропущенные маты)
 ============================================================
-Найдено позиций: 20
+Найдено позиций: 20 (не более 1 на партию)
 
 💡 Здесь ты мог поставить мат, но сыграл иначе. Тренируй эти позиции:
 
@@ -45,15 +45,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8_b_-_-_0_46
     Ссылка: https://www.chess.com/game/live/188344856004
 
-#6. GreenLower3252 vs Ayrat_1986 (Ход 48)
-    Что случилось: упущен свой мат
-    FEN: 8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48
-    Сыграно: Rf4+ (UCI a4f4)
-    💡 Лучший ход: Kd5 (UCI c6d5)
-    Тренируй: https://lichess.org/analysis/standard/8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8_b_-_-_3_48
-    Ссылка: https://www.chess.com/game/live/188344856004
-
-#7. chickyto vs Ayrat_1986 (Ход 43)
+#6. chickyto vs Ayrat_1986 (Ход 43)
     Что случилось: упущен свой мат
     FEN: 3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8 b - - 0 43
     Сыграно: Qe4+ (UCI d4e4)
@@ -61,23 +53,7 @@
     Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P1q2P1/7P/2R3K1/8_b_-_-_0_43
     Ссылка: https://www.chess.com/game/live/188279674944
 
-#8. chickyto vs Ayrat_1986 (Ход 44)
-    Что случилось: упущен свой мат
-    FEN: 3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8 b - - 2 44
-    Сыграно: Rxc2 (UCI c7c2)
-    💡 Лучший ход: Qd3+ (UCI e4d3)
-    Тренируй: https://lichess.org/analysis/standard/3k4/Qpr3p1/5b1p/8/1P2q1P1/6KP/2R5/8_b_-_-_2_44
-    Ссылка: https://www.chess.com/game/live/188279674944
-
-#9. chickyto vs Ayrat_1986 (Ход 45)
-    Что случилось: упущен свой мат
-    FEN: Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8 b - - 1 45
-    Сыграно: Rc8 (UCI c2c8)
-    💡 Лучший ход: Kd7 (UCI d8d7)
-    Тренируй: https://lichess.org/analysis/standard/Q2k4/1p4p1/5b1p/8/1P2q1P1/6KP/2r5/8_b_-_-_1_45
-    Ссылка: https://www.chess.com/game/live/188279674944
-
-#10. JessSaysYesToChess4 vs Ayrat_1986 (Ход 35)
+#7. JessSaysYesToChess4 vs Ayrat_1986 (Ход 35)
     Что случилось: упущен свой мат
     FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
     Сыграно: Bxe1 (UCI g3e1)
@@ -85,7 +61,7 @@
     Тренируй: https://lichess.org/analysis/standard/2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K_b_-_-_1_35
     Ссылка: https://www.chess.com/game/live/188269188490
 
-#11. Art_of_War_9000 vs Ayrat_1986 (Ход 43)
+#8. Art_of_War_9000 vs Ayrat_1986 (Ход 43)
     Что случилось: упущен свой мат
     FEN: 8/8/7P/2b1p3/4k3/pK3p2/8/8 b - - 0 43
     Сыграно: Bf8 (UCI c5f8)
@@ -93,15 +69,7 @@
     Тренируй: https://lichess.org/analysis/standard/8/8/7P/2b1p3/4k3/pK3p2/8/8_b_-_-_0_43
     Ссылка: https://www.chess.com/game/live/188193739146
 
-#12. Art_of_War_9000 vs Ayrat_1986 (Ход 47)
-    Что случилось: упущен свой мат [берсерк]
-    FEN: 7b/8/8/4p3/4k3/1K6/5p2/8 b - - 1 47
-    Сыграно: f1=Q (UCI f2f1q)
-    💡 Лучший ход: Kd3 (UCI e4d3)
-    Тренируй: https://lichess.org/analysis/standard/7b/8/8/4p3/4k3/1K6/5p2/8_b_-_-_1_47
-    Ссылка: https://www.chess.com/game/live/188193739146
-
-#13. QingyuLi2004 vs Ayrat_1986 (Ход 24)
+#9. QingyuLi2004 vs Ayrat_1986 (Ход 24)
     Что случилось: упущен свой мат
     FEN: r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4 b - - 0 24
     Сыграно: Qd7 (UCI e6d7)
@@ -109,23 +77,7 @@
     Тренируй: https://lichess.org/analysis/standard/r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4_b_-_-_0_24
     Ссылка: https://www.chess.com/game/live/188112804634
 
-#14. QingyuLi2004 vs Ayrat_1986 (Ход 25)
-    Что случилось: упущен свой мат
-    FEN: r2r4/1kpq1pQp/1n6/8/8/1B2N1P1/PPP2P2/2K5 b - - 2 25
-    Сыграно: c6 (UCI c7c6)
-    💡 Лучший ход: Qd2+ (UCI d7d2)
-    Тренируй: https://lichess.org/analysis/standard/r2r4/1kpq1pQp/1n6/8/8/1B2N1P1/PPP2P2/2K5_b_-_-_2_25
-    Ссылка: https://www.chess.com/game/live/188112804634
-
-#15. QingyuLi2004 vs Ayrat_1986 (Ход 26)
-    Что случилось: упущен свой мат
-    FEN: r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6 b - - 1 26
-    Сыграно: Nd5 (UCI b6d5)
-    💡 Лучший ход: Qd1+ (UCI d7d1)
-    Тренируй: https://lichess.org/analysis/standard/r2r4/1k1q1pQp/1np5/8/8/1B2N1P1/PPP2P2/1K6_b_-_-_1_26
-    Ссылка: https://www.chess.com/game/live/188112804634
-
-#16. Ayrat_1986 vs SzachowyCiulus2027 (Ход 46)
+#10. Ayrat_1986 vs SzachowyCiulus2027 (Ход 46)
     Что случилось: упущен свой мат
     FEN: 4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8 w - - 4 46
     Сыграно: Qxg8 (UCI e8g8)
@@ -133,7 +85,7 @@
     Тренируй: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
     Ссылка: https://www.chess.com/game/live/188112562626
 
-#17. Randoms_1 vs Ayrat_1986 (Ход 46)
+#11. Randoms_1 vs Ayrat_1986 (Ход 46)
     Что случилось: упущен свой мат [мгновенный ход]
     FEN: 6k1/5p1p/P3p1p1/2b5/2p5/5PPK/6RP/5q2 b - - 4 46
     Сыграно: Qe2 (UCI f1e2)
@@ -141,15 +93,7 @@
     Тренируй: https://lichess.org/analysis/standard/6k1/5p1p/P3p1p1/2b5/2p5/5PPK/6RP/5q2_b_-_-_4_46
     Ссылка: https://www.chess.com/game/live/188112430054
 
-#18. Randoms_1 vs Ayrat_1986 (Ход 48)
-    Что случилось: упущен свой мат
-    FEN: 6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8 b - - 0 48
-    Сыграно: Kg7 (UCI g8g7)
-    💡 Лучший ход: Qh5# (UCI e5h5)
-    Тренируй: https://lichess.org/analysis/standard/6k1/P4p1p/4p1p1/2b1q3/2p2P2/6PK/6RP/8_b_-_-_0_48
-    Ссылка: https://www.chess.com/game/live/188112430054
-
-#19. Ayrat_1986 vs CallMeTony10 (Ход 44)
+#12. Ayrat_1986 vs CallMeTony10 (Ход 44)
     Что случилось: упущен свой мат
     FEN: 5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3 w - - 0 44
     Сыграно: Nf4 (UCI g2f4)
@@ -157,11 +101,67 @@
     Тренируй: https://lichess.org/analysis/standard/5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3_w_-_-_0_44
     Ссылка: https://www.chess.com/game/live/188083976244
 
-#20. Ayrat_1986 vs mrmusicwriter (Ход 63)
+#13. Ayrat_1986 vs mrmusicwriter (Ход 63)
     Что случилось: упущен свой мат
     FEN: 8/8/PQ5p/1p5P/2k1p3/8/4K3/8 w - - 3 63
     Сыграно: Qxh6 (UCI b6h6)
     💡 Лучший ход: Qe3 (UCI b6e3)
     Тренируй: https://lichess.org/analysis/standard/8/8/PQ5p/1p5P/2k1p3/8/4K3/8_w_-_-_3_63
     Ссылка: https://www.chess.com/game/live/188036088998
+
+#14. Ayrat_1986 vs michael2304 (Ход 33)
+    Что случилось: упущен свой мат
+    FEN: 1RR5/p3rppk/7p/8/4bQ2/8/P4PP1/6K1 w - - 7 33
+    Сыграно: Qg4 (UCI f4g4)
+    💡 Лучший ход: Rh8+ (UCI c8h8)
+    Тренируй: https://lichess.org/analysis/standard/1RR5/p3rppk/7p/8/4bQ2/8/P4PP1/6K1_w_-_-_7_33
+    Ссылка: https://www.chess.com/game/live/187713548564
+
+#15. Ayrat_1986 vs RachidXXgaming (Ход 47)
+    Что случилось: упущен свой мат
+    FEN: 3kb3/p5Q1/1p4p1/2p3N1/6P1/P1P5/5K2/8 w - - 3 47
+    Сыграно: Ke3 (UCI f2e3)
+    💡 Лучший ход: Ne6+ (UCI g5e6)
+    Тренируй: https://lichess.org/analysis/standard/3kb3/p5Q1/1p4p1/2p3N1/6P1/P1P5/5K2/8_w_-_-_3_47
+    Ссылка: https://www.chess.com/game/live/187712001362
+
+#16. Tempestly18 vs Ayrat_1986 (Ход 32)
+    Что случилось: упущен свой мат
+    FEN: 4r3/6k1/8/5R2/6N1/1P4B1/4nPPK/8 b - - 0 32
+    Сыграно: Nd4 (UCI e2d4)
+    💡 Лучший ход: Rh8+ (UCI e8h8)
+    Тренируй: https://lichess.org/analysis/standard/4r3/6k1/8/5R2/6N1/1P4B1/4nPPK/8_b_-_-_0_32
+    Ссылка: https://www.chess.com/game/live/187674559942
+
+#17. Ayrat_1986 vs Tempestly18 (Ход 60)
+    Что случилось: упущен свой мат [берсерк]
+    FEN: 8/8/8/k7/1p3R2/1K6/8/8 w - - 0 60
+    Сыграно: Kb2 (UCI b3b2)
+    💡 Лучший ход: Rxb4 (UCI f4b4)
+    Тренируй: https://lichess.org/analysis/standard/8/8/8/k7/1p3R2/1K6/8/8_w_-_-_0_60
+    Ссылка: https://www.chess.com/game/live/187674395402
+
+#18. Ayrat_1986 vs daohuyhieumain (Ход 44)
+    Что случилось: упущен свой мат
+    FEN: 3Q4/5pkp/4p1p1/p7/3pqPP1/PP3N2/5BKP/8 w - - 1 44
+    Сыграно: Qxd4+ (UCI d8d4)
+    💡 Лучший ход: Bxd4+ (UCI f2d4)
+    Тренируй: https://lichess.org/analysis/standard/3Q4/5pkp/4p1p1/p7/3pqPP1/PP3N2/5BKP/8_w_-_-_1_44
+    Ссылка: https://www.chess.com/game/live/187673742240
+
+#19. Ayrat_1986 vs Generic21 (Ход 36)
+    Что случилось: упущен свой мат
+    FEN: 3R4/2r2ppk/1R4p1/r1P5/5P2/6PP/5P2/6K1 w - - 1 36
+    Сыграно: c6 (UCI c5c6)
+    💡 Лучший ход: Rbb8 (UCI b6b8)
+    Тренируй: https://lichess.org/analysis/standard/3R4/2r2ppk/1R4p1/r1P5/5P2/6PP/5P2/6K1_w_-_-_1_36
+    Ссылка: https://www.chess.com/game/live/187643692584
+
+#20. gamarix vs Ayrat_1986 (Ход 29)
+    Что случилось: упущен свой мат [пограничное]
+    FEN: 1k2r3/ppp2p2/2n5/5Q2/1P5q/2bK4/P5B1/3R1R2 b - - 4 29
+    Сыграно: Qxb4 (UCI h4b4)
+    💡 Лучший ход: Qd4+ (UCI h4d4)
+    Тренируй: https://lichess.org/analysis/standard/1k2r3/ppp2p2/2n5/5Q2/1P5q/2bK4/P5B1/3R1R2_b_-_-_4_29
+    Ссылка: https://www.chess.com/game/live/187451295212
 
