@@ -234,6 +234,7 @@
 [2026-12-03 13:44:12] END   12_coach.py — OK
 [2026-12-03 13:44:12] START 13_dashboard_final.py
 [2026-12-03 13:44:30] END   13_dashboard_final.py — OK
+<<<<<<< Updated upstream
 [2026-12-03 12:01:14] START 00_data_quality.py
 [2026-12-03 12:01:15] END   00_data_quality.py — OK
 [2026-12-03 12:01:15] START 01_fetch_chess_api.py
@@ -352,3 +353,25 @@
 [2026-12-03 18:18:35] END   12_coach.py — OK
 [2026-12-03 18:18:35] START 13_dashboard_final.py
 [2026-12-03 18:18:50] END   13_dashboard_final.py — OK
+=======
+[2026-12-03 14:35:14] START 00_data_quality.py
+[2026-12-03 14:35:15] END   00_data_quality.py — OK
+[2026-12-03 14:35:15] START 01_fetch_chess_api.py
+[2026-12-03 14:35:18] END   01_fetch_chess_api.py — OK
+[2026-12-03 14:35:18] START 02_analyze_stockfish.py
+[2026-12-03 14:35:19] END   02_analyze_stockfish.py — OK
+[2026-12-03 14:35:19] START 04_export_csv.py
+[2026-12-03 14:35:23] END   04_export_csv.py — OK
+[2026-12-03 14:35:23] START 05_openings.py
+[2026-12-03 14:35:57] END   05_openings.py — OK
+[2026-12-03 14:35:57] START 06_middlegame.py
+[2026-12-03 14:36:24] END   06_middlegame.py — OK
+[2026-12-03 14:36:24] START 07_endgame.py
+[2026-12-03 14:36:25] END   07_endgame.py — OK
+[2026-12-03 14:36:25] START 08_psych_focus.py
+[2026-12-03 14:36:25] END   08_psych_focus.py — OK
+[2026-12-03 14:36:25] START 09_psych_state.py
+[2026-12-03 14:36:30] END   09_psych_state.py — OK
+[2026-12-03 14:36:30] START 13_dashboard_final.py
+[2026-12-03 14:36:38] END   13_dashboard_final.py — OK
+>>>>>>> Stashed changes

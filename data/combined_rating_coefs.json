@@ -3,6 +3,7 @@
   "speed_b": 3200.0,
   "w1": 0.65,
   "w2": 0.35,
+<<<<<<< Updated upstream
   "mae": 323.7,
   "game_r_mae": 334.2,
   "speed_r_mae": 355.6,
@@ -10,5 +11,14 @@
   "n_train": 1554,
   "n_test": 666,
   "calibrated_at": "2026-12-03T15:18:24.698251+00:00",
+=======
+  "mae": 324.1,
+  "game_r_mae": 334.4,
+  "speed_r_mae": 356.9,
+  "n": 2226,
+  "n_train": 1558,
+  "n_test": 668,
+  "calibrated_at": "2026-12-03T11:36:28.499423+00:00",
+>>>>>>> Stashed changes
   "is_default": false
 }
