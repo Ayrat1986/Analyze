@@ -1,7 +1,7 @@
 # ============================================================
-# analysis/psych_state/speed_rating.py (v28.4)
-# FIX: Синхронизация формул с core/метрики.py (потолок 3200),
-#      обратная совместимость _calibrate и _linear_fit для combined_rating.py.
+# analysis/psych_state/speed_rating.py (v28.5)
+# FIX: Нормализация коэффициентов speed_b / speed_k из ядра
+#      (core/метрики.py), исключение подмены шкалы из кэша.
 # ============================================================
 import json
 import statistics
@@ -16,6 +16,14 @@ from core.метрики import (
     _load_coefs,
 )
 from .common import _conn, _is_player_white
+
+
+def _normalized_coefs(coefs: dict = None) -> dict:
+    """Возвращает словарь коэффициентов с актуальной шкалой STOCKFISH_BASE / SPEED_PENALTY_K."""
+    base = dict(coefs if coefs is not None else (_load_coefs() or {}))
+    base["speed_b"] = float(STOCKFISH_BASE)
+    base["speed_k"] = -abs(float(SPEED_PENALTY_K))
+    return base
 
 
 def _compute_avg_time(clocks_raw, evals_raw, player_is_white, time_control="60"):
@@ -68,8 +76,7 @@ def _compute_avg_time(clocks_raw, evals_raw, player_is_white, time_control="60")
 
 def _calibrate(conn, days, primary_only: bool = True, coefs: dict = None):
     """Bucket by avg_time → avg my_rating, avg acpl, GameR, SpeedR."""
-    if coefs is None:
-        coefs = _load_coefs()
+    coefs = _normalized_coefs(coefs)
 
     cur = conn.cursor()
     cutoff = window_cutoff_ts(days)
@@ -161,7 +168,7 @@ def _find_sweet_spot(calib):
     """Находит реальный рабочий оптимум темпа по корзинам с достаточной выборкой."""
     if not calib:
         return None
-    reliable = [r for r in calib if r["count"] >= 15]
+    reliable = [r for r in calib if r["count"] >= 15 and r["label"] != "< 0.7"]
     pool = reliable if reliable else calib
     best_real = max(pool, key=lambda r: r["avg_rating"])
     best_gs = max(pool, key=lambda r: r["balance_gs"])
@@ -170,8 +177,8 @@ def _find_sweet_spot(calib):
 
 def report_speed_rating():
     conn = _conn()
-    coefs = _load_coefs()
-    k_speed = abs(float(coefs.get("speed_k", SPEED_PENALTY_K)))
+    coefs = _normalized_coefs()
+    k_speed = abs(float(coefs["speed_k"]))
 
     with report_context("speed_rating") as w:
         w.w_separator(title="SPEED RATING (скорость хода → рейтинг)")

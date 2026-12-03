@@ -1,11 +1,10 @@
 # ============================================================
-# analysis/coach/deck.py — v28.3
-# FIX: Раздельные квоты pattern_tag для fresh и random,
-#      расширение пула random до 500 тяжёлых ошибок (>= 300 CP).
+# analysis/coach/deck.py — v28.4
+# FIX: Обязательное наличие best_move_uci для каждой карточки
+#      и валидация FEN через python-chess перед включением в колоду.
 # ============================================================
 import os
 import sqlite3
-import random
 import csv
 from datetime import datetime, timezone, timedelta
 
@@ -39,19 +38,28 @@ def _to_san(fen: str, uci: str) -> str:
     return uci
 
 
-def _is_checkmate_move(fen: str, uci: str) -> bool:
-    """Проверяет, ставит ли сыгранный ход мат (отсекает старые 20000 CP артефакты)."""
-    if not _HAS_CHESS or not fen or not uci:
+def _is_valid_training_pos(fen: str, played_uci: str, best_uci: str) -> bool:
+    """Проверяет валидность FEN/ходов и отсекает позиции, где сыгранный ход ставит мат."""
+    if not fen or not best_uci:
         return False
+    if not _HAS_CHESS:
+        return True
     try:
         board = chess.Board(fen)
-        mv = chess.Move.from_uci(uci)
-        if mv in board.legal_moves:
-            board.push(mv)
-            return board.is_checkmate()
+        if not board.is_valid():
+            return False
+        best_mv = chess.Move.from_uci(best_uci)
+        if best_mv not in board.legal_moves:
+            return False
+        if played_uci:
+            played_mv = chess.Move.from_uci(played_uci)
+            if played_mv in board.legal_moves:
+                board.push(played_mv)
+                if board.is_checkmate():
+                    return False
+        return True
     except Exception:
-        pass
-    return False
+        return False
 
 
 def report_daily_deck():
@@ -83,7 +91,8 @@ def report_daily_deck():
           AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
           AND b.loss_cp > 150
           AND b.fen_before IS NOT NULL AND b.fen_before != ''
-          AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
+          AND b.best_move_uci IS NOT NULL AND b.best_move_uci != ''
+          AND (b.move_uci IS NULL OR b.move_uci != b.best_move_uci)
     """
 
     seen_fen = set()
@@ -94,13 +103,14 @@ def report_daily_deck():
         pattern_counts = {}
         for row in rows:
             fen = row[0]
+            best = row[3]
             played = row[4]
             pattern = row[5] if has_pattern else None
             url = row[8]
 
             if fen in seen_fen or url in seen_url:
                 continue
-            if _is_checkmate_move(fen, played):
+            if not _is_valid_training_pos(fen, played, best):
                 continue
             if pattern and pattern_counts.get(pattern, 0) >= max_per_pattern:
                 continue

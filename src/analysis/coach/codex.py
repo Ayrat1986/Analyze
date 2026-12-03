@@ -1,9 +1,10 @@
 # ============================================================
-# analysis/coach/codex.py — v25.1
+# analysis/coach/codex.py — v29.1
 # §17: SpeedR берется из core.метрики.
 # §28: убрано чтение metrics.json (positional_weaknesses удален).
-# FIX: Расчёт endurance_drop по реальным сессиям (gap >= 30 мин,
-#      партии 15+ vs 1..14) и единый лимит сессии = 14 партий.
+# FIX: Динамический лимит сессии (без ложного «после 14 партий»,
+#      если спад точности <= 3.0 CP) + детерминированный выбор
+#      топ-правил в пределах дня.
 # ============================================================
 import os
 import sqlite3
@@ -13,12 +14,8 @@ import statistics
 from datetime import datetime, timezone, timedelta
 
 import _common
-from core.метрики import game_rating, speed_rating
-
-try:
-    from _chess_utils import parse_time_spent
-except ImportError:
-    parse_time_spent = None
+from core.метрики import STOCKFISH_BASE, SPEED_PENALTY_K, game_rating, speed_rating
+from core.time_control import parse_time_control_strict, is_primary, PRIMARY_BASE_SEC
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 RULES_FILE = str(_common.BASE_DIR / "data" / "codex_rules.json")
@@ -33,29 +30,55 @@ def _conn():
     return sqlite3.connect(DB_FILE)
 
 
+def _normalized_coefs() -> dict:
+    return {
+        "speed_b": float(STOCKFISH_BASE),
+        "speed_k": -abs(float(SPEED_PENALTY_K)),
+    }
+
+
 def _compute_avg_time_window(cur, days=90):
-    """Среднее время на ход по окну (через clocks)."""
-    if parse_time_spent is None:
-        return 0
+    """Среднее время на ход по окну (только 1+0 bullet, через clocks)."""
     ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
     cur.execute("""
-        SELECT clocks, white FROM games
+        SELECT clocks, white, time_control FROM games
         WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
           AND acpl > 0 AND clocks IS NOT NULL AND clocks != '[]'
     """, (ts,))
     player = (PLAYER or "").lower()
     all_times = []
-    for clocks_raw, white in cur.fetchall():
+    for clocks_raw, white, tc in cur.fetchall():
+        if not is_primary(tc):
+            continue
         try:
             clocks = json.loads(clocks_raw)
             if not clocks:
                 continue
         except Exception:
             continue
+
+        base_sec, inc_sec, _ = parse_time_control_strict(tc or "")
+        if base_sec is None:
+            base_sec = PRIMARY_BASE_SEC
+        inc = inc_sec or 0
+
         player_is_white = (white or "").lower() == player
-        times = parse_time_spent(clocks, player_is_white)
-        if times:
-            all_times.append(sum(times) / len(times))
+        start_ply = 0 if player_is_white else 1
+        game_times = []
+        for ply in range(start_ply, len(clocks), 2):
+            curr_clock = clocks[ply]
+            if curr_clock is None:
+                continue
+            prev_clock = clocks[ply - 2] if ply >= 2 else base_sec
+            if prev_clock is None:
+                continue
+            t = prev_clock - curr_clock + inc
+            if 0 <= t < 30:
+                game_times.append(t)
+
+        if game_times:
+            all_times.append(statistics.mean(game_times))
+
     return statistics.mean(all_times) if all_times else 0
 
 
@@ -150,11 +173,11 @@ def get_metrics(conn):
     metrics["avg_chaos_index"] = cur.fetchone()[0] or 0
 
     cur.execute("SELECT ROUND(AVG(acpl_middlegame), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0")
+                "WHERE is_lag=0 AND is_cheater=0 AND acpl_middlegame > 0")
     metrics["acpl_middlegame"] = cur.fetchone()[0] or 0
 
     cur.execute("SELECT ROUND(AVG(acpl_opening), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0")
+                "WHERE is_lag=0 AND is_cheater=0 AND acpl_opening > 0")
     metrics["acpl_opening"] = cur.fetchone()[0] or 0
 
     cur.execute("SELECT ROUND(AVG(acpl_endgame), 1) FROM games "
@@ -162,8 +185,15 @@ def get_metrics(conn):
                 "AND reason NOT LIKE '%просроч%' AND reason NOT LIKE '%time%'")
     metrics["acpl_endgame"] = cur.fetchone()[0] or 0
 
-    cur.execute("SELECT COUNT(*), SUM(CASE WHEN reason = 'просрочка' THEN 1 ELSE 0 END) "
-                "FROM games WHERE is_lag=0 AND is_cheater=0 AND max_eval_advantage >= 300")
+    cur.execute("""
+        SELECT
+            COUNT(*),
+            SUM(CASE WHEN won = 0 AND draw = 0
+                      AND (reason LIKE '%просроч%' OR timeout_at_move IS NOT NULL)
+                     THEN 1 ELSE 0 END)
+        FROM games
+        WHERE is_lag=0 AND is_cheater=0 AND max_eval_advantage >= 300
+    """)
     total_adv, timeout_adv = cur.fetchone()
     metrics["timeout_losses_percent"] = (timeout_adv / total_adv * 100) if total_adv else 0
 
@@ -179,7 +209,7 @@ def get_metrics(conn):
                 "AND b.is_berserk=0 AND b.is_instant=0")
     total_blunders = cur.fetchone()[0] or 1
     cur.execute("SELECT COUNT(*) FROM ("
-                "SELECT b1.game_url, b1.move_num FROM blunders b1 "
+                "SELECT DISTINCT b2.game_url, b2.move_num FROM blunders b1 "
                 "JOIN games g ON g.url=b1.game_url "
                 "JOIN blunders b2 ON b1.game_url=b2.game_url "
                 "WHERE g.is_lag=0 AND g.is_cheater=0 "
@@ -204,7 +234,7 @@ def get_metrics(conn):
     for hour in ["19", "02"]:
         cur.execute(
             f"SELECT ROUND(AVG(acpl), 1) FROM games WHERE is_lag=0 AND is_cheater=0 "
-            f"AND strftime('%H', datetime(end_time, 'unixepoch', '+3 hours')) = '{hour}'")
+            f"AND acpl > 0 AND strftime('%H', datetime(end_time, 'unixepoch', '+3 hours')) = '{hour}'")
         metrics[f"acpl_{hour}"] = cur.fetchone()[0] or 0
 
     bucket_avgs, endurance_drop = _compute_session_buckets(cur)
@@ -222,7 +252,7 @@ def get_metrics(conn):
         acpl_90 = cur.fetchone()[0] or 0
         if acpl_90 > 0:
             game_r = game_rating(acpl_90)
-            speed_r = speed_rating(avg_time)  # §17: из ядра
+            speed_r = speed_rating(avg_time, _normalized_coefs())
             metrics["delta"] = round(game_r - speed_r, 1)
         else:
             metrics["delta"] = None
@@ -284,11 +314,15 @@ def report_codex_advice():
     for r in all_matched:
         by_tag.setdefault(r["tag"], []).append(r)
     sorted_tags = sorted(by_tag.keys(), key=lambda t: max(r["priority"] for r in by_tag[t]), reverse=True)
+
+    rng = random.Random(datetime.now().strftime("%Y-%m-%d"))
     final_selection = []
     for tag in sorted_tags:
-        rules_in_tag = sorted(by_tag[tag], key=lambda x: x["priority"], reverse=True)
-        final_selection.append(random.choice(rules_in_tag[:3]))
+        rules_in_tag = sorted(by_tag[tag], key=lambda x: (-x["priority"], x["name"]))
+        final_selection.append(rng.choice(rules_in_tag[:2]))
     final_selection = final_selection[:5]
+
+    end_drop = metrics.get("endurance_drop")
 
     path = os.path.join(REPORTS_DIR, "codex_advice.txt")
     with open(path, "w", encoding="utf-8") as f:
@@ -314,14 +348,19 @@ def report_codex_advice():
         w(" 💡 ПРАВИЛО ДНЯ:")
         w("=" * 60)
         w("  «Играй не против соперника, а против хаоса в своей голове».")
-        w(f"  ⏱️ Лимит сессии: после {SESSION_LIMIT} партий — перерыв 15 мин "
-          f"(спад точности на 15+ партии: {metrics.get('endurance_drop') or 0:+.1f} CP).")
+        if end_drop is not None and end_drop > 3.0:
+            w(f"  ⏱️ Лимит сессии: после {SESSION_LIMIT} партий — перерыв 15 мин "
+              f"(спад точности на 15+ партии: {end_drop:+.1f} CP).")
+        else:
+            drop_txt = f"{end_drop:+.1f} CP" if end_drop is not None else "0.0 CP"
+            w(f"  ⏱️ Режим сессии: выносливость стабильна (сдвиг на 15+ партии: {drop_txt}) — "
+              "перерыв 5 мин только после 2 поражений подряд.")
 
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) FROM games WHERE is_lag=0 AND is_cheater=0 AND won=1")
         total_wins = cur.fetchone()[0] or 0
         cur.execute("SELECT COUNT(*) FROM games WHERE is_lag=0 AND is_cheater=0 "
-                    "AND won=1 AND reason LIKE '%просроч%'")
+                    "AND won=1 AND (reason LIKE '%просроч%' OR timeout_at_move IS NOT NULL)")
         flag_wins = cur.fetchone()[0] or 0
         flag_ratio = (flag_wins / total_wins * 100) if total_wins > 0 else 0
 

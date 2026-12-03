@@ -1,7 +1,7 @@
 # ============================================================
-# analysis/psych_rating/progress.py (v28.2)
-# FIX: Исключение неанализированных партий (acpl = 0) из расчёта
-#      средних ACPL и Accuracy в секциях 2, 4 и 5.
+# analysis/psych_rating/progress.py (v28.3)
+# FIX: Исправлен сброс prev_mid в 0 при пустых неделях в секции 4
+#      и согласовано округление ACPL с дельтой в секции 5.
 # ============================================================
 import os
 from datetime import datetime, timezone
@@ -136,11 +136,12 @@ def report_progress_curve():
         for week, cnt, op, mid, end, wins, draws in weeks:
             wr = ((wins or 0) + 0.5 * (draws or 0)) / cnt * 100 if cnt else 0
             mark = ""
-            if prev_mid is not None:
-                d = (mid or 0) - prev_mid
+            if prev_mid is not None and mid is not None and mid > 0:
+                d = mid - prev_mid
                 mark = " ↓" if d < -2 else (" ↑" if d > 2 else "")
             w(f"  {week:<10} {cnt:<6} {wr:<7.1f} {op or 0:<7.1f} {mid or 0:<7.1f}{mark} {end or 0:<7.1f}")
-            prev_mid = mid or 0
+            if mid is not None and mid > 0:
+                prev_mid = mid
         w()
 
         w("📊 СЕКЦИЯ 5: СРАВНЕНИЕ ПОСЛЕДНИХ 2 НЕДЕЛЬ")
@@ -176,9 +177,9 @@ def report_progress_curve():
                     "wins": row[1] or 0,
                     "draws": row[2] or 0,
                     "win_rate": ((row[1] or 0) + 0.5 * (row[2] or 0)) / cnt * 100,
-                    "acpl": row[3] or 0,
-                    "mid": row[4] or 0,
-                    "acc": row[5] or 0,
+                    "acpl": row[3] or 0.0,
+                    "mid": row[4] or 0.0,
+                    "acc": row[5] or 0.0,
                 }
 
             c = week_stats(cur_week)
@@ -195,13 +196,14 @@ def report_progress_curve():
             w(f"  {'Метрика':<28} {cur_week:<10} {prev_week:<10} {'Δ'}")
             delta_line("Игр", c["games"], p["games"], fmt="{:.0f}")
             delta_line("Win rate %", c["win_rate"], p["win_rate"])
-            delta_line("ACPL общий", c["acpl"], p["acpl"], invert=True, fmt="{:.0f}")
-            delta_line("ACPL миттельшпиль", c["mid"], p["mid"], invert=True, fmt="{:.0f}")
+            delta_line("ACPL общий", c["acpl"], p["acpl"], invert=True, fmt="{:.1f}")
+            delta_line("ACPL миттельшпиль", c["mid"], p["mid"], invert=True, fmt="{:.1f}")
             delta_line("Accuracy %", c["acc"], p["acc"])
-            w(
-                "  📈 Миттельшпиль улучшился." if c["mid"] < p["mid"] - 3
-                else ("  📉 Миттельшпиль ухудшился." if c["mid"] > p["mid"] + 3 else "  ➡️ Миттельшпиль стабилен.")
-            )
+            if c["mid"] > 0 and p["mid"] > 0:
+                w(
+                    "  📈 Миттельшпиль улучшился." if c["mid"] < p["mid"] - 3
+                    else ("  📉 Миттельшпиль ухудшился." if c["mid"] > p["mid"] + 3 else "  ➡️ Миттельшпиль стабилен.")
+                )
 
     conn.close()
     print(f"\n✅ {path}")

@@ -1,9 +1,8 @@
 # ============================================================
-# analysis/psych_rating/monitoring.py (v28.2)
-# FIX: Корректный расчёт времени на ход напрямую по clocks:
-#      исправлен ply == 1 (base_sec - clocks[1]), добавлен учёт
-#      инкремента inc_sec, включены премувы (0 <= t < 30), убрана
-#      фиктивная заглушка 1.17.
+# analysis/psych_rating/monitoring.py (v28.3)
+# FIX: Добавлена фильтрация is_primary(time_control) при расчёте
+#      avg_time / SpeedR и синхронизация коэффициентов шкалы
+#      3200 / -575 с модулями psych_state.
 # ============================================================
 import sqlite3
 import json
@@ -12,8 +11,15 @@ import argparse
 from datetime import datetime, timezone, timedelta
 
 import _common
-from core.метрики import game_rating, speed_rating, combined_rating
-from core.time_control import parse_time_control_strict, PRIMARY_BASE_SEC
+from core.метрики import (
+    STOCKFISH_BASE,
+    SPEED_PENALTY_K,
+    game_rating,
+    speed_rating,
+    combined_rating,
+    _load_coefs,
+)
+from core.time_control import parse_time_control_strict, is_primary, PRIMARY_BASE_SEC
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 PLAYER = _common.CONFIG.get("player", "")
@@ -21,6 +27,14 @@ PLAYER = _common.CONFIG.get("player", "")
 
 def _conn():
     return sqlite3.connect(DB_FILE)
+
+
+def _normalized_coefs() -> dict:
+    """Возвращает словарь коэффициентов с актуальной шкалой STOCKFISH_BASE / SPEED_PENALTY_K."""
+    coefs = dict(_load_coefs() or {})
+    coefs["speed_b"] = float(STOCKFISH_BASE)
+    coefs["speed_k"] = -abs(float(SPEED_PENALTY_K))
+    return coefs
 
 
 def _compute_avg_time(clocks_raw, player_is_white: bool, time_control: str = "60"):
@@ -107,19 +121,21 @@ def calc_metrics_for_window(conn, end_date_str, window_days=7):
     hunter_games = 0
 
     for r in rows:
-        piw = (r[5] or "").lower() == PLAYER.lower()
-        t = _compute_avg_time(r[6], piw, r[8])
-        if t is not None:
-            all_times.append(t)
+        if is_primary(r[8]):
+            piw = (r[5] or "").lower() == PLAYER.lower()
+            t = _compute_avg_time(r[6], piw, r[8])
+            if t is not None:
+                all_times.append(t)
 
         agg = _get_aggression(r[7])
         aggs.append(agg)
         if agg > 8.0:
             hunter_games += 1
 
+    coefs = _normalized_coefs()
     avg_time = statistics.mean(all_times) if all_times else 0
-    speedr = speed_rating(avg_time) if avg_time > 0 else 0
-    combr = combined_rating(gamr, speedr) if speedr > 0 else gamr
+    speedr = speed_rating(avg_time, coefs) if avg_time > 0 else 0
+    combr = combined_rating(gamr, speedr, coefs) if speedr > 0 else gamr
     delta = gamr - speedr if speedr > 0 else 0
 
     stddev = statistics.stdev(acpls) if len(acpls) > 1 else 0
