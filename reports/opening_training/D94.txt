@@ -1,33 +1,16 @@
-# Домашняя работа: D94
-# Winrate: 42.1%
+# Домашняя работа: D94 (38 партий, Очки 44.7%)
 # ACPL: деб 16 / мит 58 / энд 37
-# Eval после дебюта: +20.6
-# Линия-убийца: 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.e3 Bg7 5.Nf3 O-O 6.Be2 Bg4 7.O-O Nbd7 8.c5 c6 (14 зевков)
-# Окно уязвимости: 31+ (54 зевков)
-# Точка невозврата: после 57-го хода (100% поражений)
+# Линия-убийца: 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.e3 Bg7 5.Nf3 O-O 6.Be2 Bg4 7.O-O Nbd7 (14 зевков)
 
-# Позиция 1: Ход 42, потеря 1000 CP
-FEN: 2r3k1/1Q3pb1/p5p1/7p/7P/4PNN1/5PP1/1q4K1 w - - 2 42
-Лучший ход (Stockfish): Qxb1
-Ссылка: https://lichess.org/analysis/standard/2r3k1/1Q3pb1/p5p1/7p/7P/4PNN1/5PP1/1q4K1_w_-_-_2_42
+# Позиция 1: Ход 42, потеря 1000 CP | Твой ход: Kh2 | Лучший: Qxb1
+Партия: https://www.chess.com/game/live/173990580674
+Разбор: https://lichess.org/analysis/standard/2r3k1/1Q3pb1/p5p1/7p/7P/4PNN1/5PP1/1q4K1_w_-_-_2_42
 
-# Позиция 2: Ход 48, потеря 964 CP
-FEN: 8/1R6/3bp1k1/7p/5PPP/6K1/rB6/8 w - - 0 48
-Лучший ход (Stockfish): Rg7+
-Ссылка: https://lichess.org/analysis/standard/8/1R6/3bp1k1/7p/5PPP/6K1/rB6/8_w_-_-_0_48
+# Позиция 2: Ход 48, потеря 964 CP | Твой ход: gxh5+ | Лучший: Rg7+
+Партия: https://www.chess.com/game/live/186303465980
+Разбор: https://lichess.org/analysis/standard/8/1R6/3bp1k1/7p/5PPP/6K1/rB6/8_w_-_-_0_48
 
-# Позиция 3: Ход 23, потеря 887 CP
-FEN: 3r2k1/pR3p2/2p3p1/2Pnr2p/6Bq/B3P2P/P4P2/3Q1RK1 w - - 0 23
-Лучший ход (Stockfish): Bb2
-Ссылка: https://lichess.org/analysis/standard/3r2k1/pR3p2/2p3p1/2Pnr2p/6Bq/B3P2P/P4P2/3Q1RK1_w_-_-_0_23
-
-# Позиция 4: Ход 28, потеря 791 CP
-FEN: 3r2k1/1q3pbp/pn2p1p1/1p6/1P1P4/P2N1Q1P/1B3PP1/2R3K1 w - - 3 28
-Лучший ход (Stockfish): Qxb7
-Ссылка: https://lichess.org/analysis/standard/3r2k1/1q3pbp/pn2p1p1/1p6/1P1P4/P2N1Q1P/1B3PP1/2R3K1_w_-_-_3_28
-
-# Позиция 5: Ход 24, потеря 654 CP
-FEN: r5k1/pp3p1p/1q1P2p1/5b2/8/1B2rR2/PQ4PP/2R3K1 w - - 0 24
-Лучший ход (Stockfish): Bxf7+
-Ссылка: https://lichess.org/analysis/standard/r5k1/pp3p1p/1q1P2p1/5b2/8/1B2rR2/PQ4PP/2R3K1_w_-_-_0_24
+# Позиция 3: Ход 23, потеря 887 CP | Твой ход: Bf3 | Лучший: Bb2
+Партия: https://www.chess.com/game/live/174140534862
+Разбор: https://lichess.org/analysis/standard/3r2k1/pR3p2/2p3p1/2Pnr2p/6Bq/B3P2P/P4P2/3Q1RK1_w_-_-_0_23
 

@@ -1,33 +1,16 @@
-# Домашняя работа: D30
-# Winrate: 45.5%
+# Домашняя работа: D30 (11 партий, Очки 50.0%)
 # ACPL: деб 20 / мит 48 / энд 104
-# Eval после дебюта: +26.6
-# Линия-убийца: 1.d4 e6 2.c4 Nf6 3.Nf3 d5 4.e3 Bb4+ 5.Bd2 Bxd2+ 6.Nbxd2 O-O 7.Rc1 Nbd7 8.a3 Ne4 (11 зевков)
-# Окно уязвимости: 31+ (20 зевков)
-# Точка невозврата: после 40-го хода (100% поражений)
+# Линия-убийца: 1.d4 e6 2.c4 Nf6 3.Nf3 d5 4.e3 Bb4+ 5.Bd2 Bxd2+ 6.Nbxd2 O-O 7.Rc1 Nbd7 (11 зевков)
 
-# Позиция 1: Ход 20, потеря 1000 CP
-FEN: 1r3rk1/1p3ppp/5n2/pP6/Pq6/5Q2/5PPP/RRN3K1 b - - 5 20
-Лучший ход (Stockfish): Qe1#
-Ссылка: https://lichess.org/analysis/standard/1r3rk1/1p3ppp/5n2/pP6/Pq6/5Q2/5PPP/RRN3K1_b_-_-_5_20
+# Позиция 1: Ход 20, потеря 1000 CP | Твой ход: Qe7 | Лучший: Qe1#
+Партия: https://www.chess.com/game/live/185707491612
+Разбор: https://lichess.org/analysis/standard/1r3rk1/1p3ppp/5n2/pP6/Pq6/5Q2/5PPP/RRN3K1_b_-_-_5_20
 
-# Позиция 2: Ход 46, потеря 1000 CP
-FEN: 8/6rk/7p/4P1q1/1P2p3/4P2P/5QPK/4R3 w - - 4 46
-Лучший ход (Stockfish): Rf1
-Ссылка: https://lichess.org/analysis/standard/8/6rk/7p/4P1q1/1P2p3/4P2P/5QPK/4R3_w_-_-_4_46
+# Позиция 2: Ход 46, потеря 1000 CP | Твой ход: Qg3 | Лучший: Rf1
+Партия: https://www.chess.com/game/live/184717470134
+Разбор: https://lichess.org/analysis/standard/8/6rk/7p/4P1q1/1P2p3/4P2P/5QPK/4R3_w_-_-_4_46
 
-# Позиция 3: Ход 37, потеря 652 CP
-FEN: 1QRr2k1/5ppp/8/1P1q4/p7/6PK/5P1P/8 b - - 5 37
-Лучший ход (Stockfish): Qe6+
-Ссылка: https://lichess.org/analysis/standard/1QRr2k1/5ppp/8/1P1q4/p7/6PK/5P1P/8_b_-_-_5_37
-
-# Позиция 4: Ход 40, потеря 627 CP
-FEN: 1QRr2k1/5ppp/8/1P6/p7/5PPK/3q3P/8 b - - 2 40
-Лучший ход (Stockfish): Qd7+
-Ссылка: https://lichess.org/analysis/standard/1QRr2k1/5ppp/8/1P6/p7/5PPK/3q3P/8_b_-_-_2_40
-
-# Позиция 5: Ход 45, потеря 607 CP
-FEN: 8/R3bpp1/6kp/7n/5P2/6P1/7P/6K1 b - - 10 45
-Лучший ход (Stockfish): Bc5+
-Ссылка: https://lichess.org/analysis/standard/8/R3bpp1/6kp/7n/5P2/6P1/7P/6K1_b_-_-_10_45
+# Позиция 3: Ход 45, потеря 607 CP | Твой ход: Bf6 | Лучший: Bc5+
+Партия: https://www.chess.com/game/live/186302102438
+Разбор: https://lichess.org/analysis/standard/8/R3bpp1/6kp/7n/5P2/6P1/7P/6K1_b_-_-_10_45
 

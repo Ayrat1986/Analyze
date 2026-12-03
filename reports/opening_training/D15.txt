@@ -1,33 +1,16 @@
-# Домашняя работа: D15
-# Winrate: 50.8%
+# Домашняя работа: D15 (59 партий, Очки 56.8%)
 # ACPL: деб 22 / мит 48 / энд 59
-# Eval после дебюта: +10.8
-# Линия-убийца: 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.Nf3 e6 5.e3 a6 6.a4 dxc4 7.Bxc4 Nbd7 8.O-O Rb8 (12 зевков)
-# Окно уязвимости: 31+ (106 зевков)
-# Точка невозврата: после 47-го хода (100% поражений)
+# Линия-убийца: 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.Nf3 e6 5.e3 a6 6.a4 dxc4 7.Bxc4 Nbd7 (12 зевков)
 
-# Позиция 1: Ход 44, потеря 1000 CP
-FEN: 3R4/3P1ppk/1pr3qp/1N6/1P3n1P/P1K2P2/5P2/3R1Q2 w - - 1 44
-Лучший ход (Stockfish): Kb2
-Ссылка: https://lichess.org/analysis/standard/3R4/3P1ppk/1pr3qp/1N6/1P3n1P/P1K2P2/5P2/3R1Q2_w_-_-_1_44
+# Позиция 1: Ход 44, потеря 1000 CP | Твой ход: Kd4 | Лучший: Kb2
+Партия: https://www.chess.com/game/live/187028132662
+Разбор: https://lichess.org/analysis/standard/3R4/3P1ppk/1pr3qp/1N6/1P3n1P/P1K2P2/5P2/3R1Q2_w_-_-_1_44
 
-# Позиция 2: Ход 42, потеря 1000 CP
-FEN: 8/5p2/2p1kp2/Q7/1P1b1q2/P2B3P/5PP1/6K1 w - - 6 42
-Лучший ход (Stockfish): Qa6
-Ссылка: https://lichess.org/analysis/standard/8/5p2/2p1kp2/Q7/1P1b1q2/P2B3P/5PP1/6K1_w_-_-_6_42
+# Позиция 2: Ход 42, потеря 1000 CP | Твой ход: Qd8 | Лучший: Qa6
+Партия: https://www.chess.com/game/live/186176213234
+Разбор: https://lichess.org/analysis/standard/8/5p2/2p1kp2/Q7/1P1b1q2/P2B3P/5PP1/6K1_w_-_-_6_42
 
-# Позиция 3: Ход 63, потеря 1000 CP
-FEN: 8/6p1/4K3/7k/Pp6/1P6/8/8 b - a3 0 63
-Лучший ход (Stockfish): bxa3
-Ссылка: https://lichess.org/analysis/standard/8/6p1/4K3/7k/Pp6/1P6/8/8_b_-_a3_0_63
-
-# Позиция 4: Ход 23, потеря 1000 CP
-FEN: 2r2rk1/5ppp/1nNbpn2/1B6/Pp6/4P3/1P2QPPP/2R3K1 w - - 0 23
-Лучший ход (Stockfish): g3
-Ссылка: https://lichess.org/analysis/standard/2r2rk1/5ppp/1nNbpn2/1B6/Pp6/4P3/1P2QPPP/2R3K1_w_-_-_0_23
-
-# Позиция 5: Ход 32, потеря 1000 CP
-FEN: 3q4/4kpQp/3b1n2/p1r1pP2/PpBp4/1P6/3B1P1P/4R1K1 w - - 1 32
-Лучший ход (Stockfish): Qxf7#
-Ссылка: https://lichess.org/analysis/standard/3q4/4kpQp/3b1n2/p1r1pP2/PpBp4/1P6/3B1P1P/4R1K1_w_-_-_1_32
+# Позиция 3: Ход 63, потеря 1000 CP | Твой ход: g5 | Лучший: bxa3
+Партия: https://www.chess.com/game/live/185706768452
+Разбор: https://lichess.org/analysis/standard/8/6p1/4K3/7k/Pp6/1P6/8/8_b_-_a3_0_63
 

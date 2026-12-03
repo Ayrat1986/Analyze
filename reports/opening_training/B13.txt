@@ -1,33 +1,16 @@
-# Домашняя работа: B13
-# Winrate: 43.6%
+# Домашняя работа: B13 (39 партий, Очки 46.2%)
 # ACPL: деб 15 / мит 54 / энд 47
-# Eval после дебюта: +18.3
-# Линия-убийца: 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4 Nc6 5.Nf3 Nf6 6.Be2 e6 7.O-O Be7 8.Nc3 O-O (14 зевков)
-# Окно уязвимости: 31+ (56 зевков)
-# Точка невозврата: после 47-го хода (100% поражений)
+# Линия-убийца: 1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4 Nc6 5.Nf3 Nf6 6.Be2 e6 7.O-O Be7 (14 зевков)
 
-# Позиция 1: Ход 29, потеря 974 CP
-FEN: 2rr2k1/p5bp/q4pp1/3ppn2/1N6/1PP4P/P1R1QPP1/B1R4K b - - 7 29
-Лучший ход (Stockfish): Qxe2
-Ссылка: https://lichess.org/analysis/standard/2rr2k1/p5bp/q4pp1/3ppn2/1N6/1PP4P/P1R1QPP1/B1R4K_b_-_-_7_29
+# Позиция 1: Ход 29, потеря 974 CP | Твой ход: Qb5 | Лучший: Qxe2
+Партия: https://www.chess.com/game/live/187932409506
+Разбор: https://lichess.org/analysis/standard/2rr2k1/p5bp/q4pp1/3ppn2/1N6/1PP4P/P1R1QPP1/B1R4K_b_-_-_7_29
 
-# Позиция 2: Ход 61, потеря 912 CP
-FEN: 8/6p1/p4p1p/1p3P2/8/4p2r/4k1K1/4BR2 b - - 7 61
-Лучший ход (Stockfish): Rh2+
-Ссылка: https://lichess.org/analysis/standard/8/6p1/p4p1p/1p3P2/8/4p2r/4k1K1/4BR2_b_-_-_7_61
+# Позиция 2: Ход 61, потеря 912 CP | Твой ход: Rf3 | Лучший: Rh2+
+Партия: https://www.chess.com/game/live/187643505560
+Разбор: https://lichess.org/analysis/standard/8/6p1/p4p1p/1p3P2/8/4p2r/4k1K1/4BR2_b_-_-_7_61
 
-# Позиция 3: Ход 51, потеря 884 CP
-FEN: 2k1n3/3b2Q1/2r4p/5p2/5P2/P6P/1P4PK/8 b - - 0 51
-Лучший ход (Stockfish): Nxg7
-Ссылка: https://lichess.org/analysis/standard/2k1n3/3b2Q1/2r4p/5p2/5P2/P6P/1P4PK/8_b_-_-_0_51
-
-# Позиция 4: Ход 59, потеря 853 CP
-FEN: 5rk1/4r2n/4p1p1/3p2P1/3P1p1P/7B/1P1RRK2/8 w - - 0 59
-Лучший ход (Stockfish): Bxe6+
-Ссылка: https://lichess.org/analysis/standard/5rk1/4r2n/4p1p1/3p2P1/3P1p1P/7B/1P1RRK2/8_w_-_-_0_59
-
-# Позиция 5: Ход 52, потеря 773 CP
-FEN: 5k2/p4p1p/3qrQ2/8/8/4p1PP/P1pp2PK/5R2 b - - 0 52
-Лучший ход (Stockfish): Rxf6
-Ссылка: https://lichess.org/analysis/standard/5k2/p4p1p/3qrQ2/8/8/4p1PP/P1pp2PK/5R2_b_-_-_0_52
+# Позиция 3: Ход 51, потеря 884 CP | Твой ход: Kc7 | Лучший: Nxg7
+Партия: https://www.chess.com/game/live/186540456364
+Разбор: https://lichess.org/analysis/standard/2k1n3/3b2Q1/2r4p/5p2/5P2/P6P/1P4PK/8_b_-_-_0_51
 

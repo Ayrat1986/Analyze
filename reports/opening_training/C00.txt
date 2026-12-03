@@ -1,33 +1,16 @@
-# Домашняя работа: C00
-# Winrate: 33.3%
+# Домашняя работа: C00 (12 партий, Очки 33.3%)
 # ACPL: деб 29 / мит 56 / энд 51
-# Eval после дебюта: -18.3
-# Линия-убийца: 1.Nf3 d5 2.g3 c5 3.d3 Nc6 4.Bg2 g6 5.O-O Bg7 6.Nbd2 Nf6 7.e4 O-O 8.c3 e6 (6 зевков)
-# Окно уязвимости: 21-30 (16 зевков)
-# Точка невозврата: после 35-го хода (100% поражений)
+# Линия-убийца: 1.Nf3 d5 2.g3 c5 3.d3 Nc6 4.Bg2 g6 5.O-O Bg7 6.Nbd2 Nf6 7.e4 O-O (6 зевков)
 
-# Позиция 1: Ход 23, потеря 1000 CP
-FEN: 2k1r1r1/1p5p/p1b5/2P1Bp2/1P1p2q1/N7/P1PQR1PP/R5K1 w - - 7 23
-Лучший ход (Stockfish): Nc4
-Ссылка: https://lichess.org/analysis/standard/2k1r1r1/1p5p/p1b5/2P1Bp2/1P1p2q1/N7/P1PQR1PP/R5K1_w_-_-_7_23
+# Позиция 1: Ход 23, потеря 1000 CP | Твой ход: Bg3 | Лучший: Nc4
+Партия: https://www.chess.com/game/live/186548661096
+Разбор: https://lichess.org/analysis/standard/2k1r1r1/1p5p/p1b5/2P1Bp2/1P1p2q1/N7/P1PQR1PP/R5K1_w_-_-_7_23
 
-# Позиция 2: Ход 30, потеря 1000 CP
-FEN: 6k1/pp3ppp/2p1r3/4N3/2Q2P2/BP4PK/P1Pq3P/8 w - - 11 30
-Лучший ход (Stockfish): Nxf7
-Ссылка: https://lichess.org/analysis/standard/6k1/pp3ppp/2p1r3/4N3/2Q2P2/BP4PK/P1Pq3P/8_w_-_-_11_30
+# Позиция 2: Ход 30, потеря 1000 CP | Твой ход: Qb4 | Лучший: Nxf7
+Партия: https://www.chess.com/game/live/185707856522
+Разбор: https://lichess.org/analysis/standard/6k1/pp3ppp/2p1r3/4N3/2Q2P2/BP4PK/P1Pq3P/8_w_-_-_11_30
 
-# Позиция 3: Ход 42, потеря 758 CP
-FEN: Q3nk2/5p1p/4pPp1/2q3P1/ppr3B1/7P/PP4K1/4R3 w - - 3 42
-Лучший ход (Stockfish): Qb7
-Ссылка: https://lichess.org/analysis/standard/Q3nk2/5p1p/4pPp1/2q3P1/ppr3B1/7P/PP4K1/4R3_w_-_-_3_42
-
-# Позиция 4: Ход 26, потеря 748 CP
-FEN: 4r1k1/pp3ppp/2p5/4N3/2Q2P2/1P4Pq/PBP4P/7K w - - 3 26
-Лучший ход (Stockfish): Qxf7+
-Ссылка: https://lichess.org/analysis/standard/4r1k1/pp3ppp/2p5/4N3/2Q2P2/1P4Pq/PBP4P/7K_w_-_-_3_26
-
-# Позиция 5: Ход 27, потеря 473 CP
-FEN: 4r1k1/pp3ppp/2p5/4N2q/2Q2P2/1P4P1/PBP4P/6K1 w - - 5 27
-Лучший ход (Stockfish): g4
-Ссылка: https://lichess.org/analysis/standard/4r1k1/pp3ppp/2p5/4N2q/2Q2P2/1P4P1/PBP4P/6K1_w_-_-_5_27
+# Позиция 3: Ход 42, потеря 758 CP | Твой ход: Rd1 | Лучший: Qb7
+Партия: https://www.chess.com/game/live/186798334662
+Разбор: https://lichess.org/analysis/standard/Q3nk2/5p1p/4pPp1/2q3P1/ppr3B1/7P/PP4K1/4R3_w_-_-_3_42
 

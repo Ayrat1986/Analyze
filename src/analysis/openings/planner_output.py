@@ -1,6 +1,6 @@
 # ============================================================
-# analysis/openings/planner_output.py — Вывод planner (v28.2)
-# FIX: killer_line и sliv_lines выводятся в нумерованном SAN
+# analysis/openings/planner_output.py — Компактный вывод (v29.2)
+# Сводная таблица + карточки без обрыва ходов и шумовых паттернов
 # ============================================================
 import os
 import sqlite3
@@ -13,13 +13,7 @@ from .planner import (
     FenCache, EnginePool, analyze_opening, load_codex_rules,
     STOCKFISH_PATH, STOCKFISH_CACHE, DB_FILE, NUM_ENGINES, NUM_WORKERS,
 )
-from .advice import generate_advice, build_summary
-
-try:
-    from core.стили import get_opponent_style_map
-except ImportError:
-    def get_opponent_style_map(conn, player):
-        return {}
+from .advice import get_main_issue, build_summary
 
 try:
     from tqdm import tqdm
@@ -28,6 +22,38 @@ except ImportError:
     HAVE_TQDM = False
 
 TRAINING_DIR = os.path.join(REPORTS_DIR, "opening_training")
+MAJOR_MIN_GAMES = 25
+GENERIC_PATTERNS = {"blunder", "mistake", "inaccuracy", "positional", "unknown", "", None}
+
+
+def _extract_distinct_branches(tree, min_games=5, min_plies=4, top_k=3):
+    """Оставляет конкретные непересекающиеся ветки от 2+ полных ходов."""
+    if not tree:
+        return []
+    candidates = [
+        (k, v) for k, v in tree.items()
+        if v["n"] >= min_games and len(k.split()) >= min_plies
+    ]
+    candidates.sort(key=lambda x: (-len(x[0].split()), -x[1]["n"]))
+    selected = []
+    for key, stats in candidates:
+        is_prefix = any(
+            ext_key.startswith(key + " ") and (stats["n"] - ext_stats["n"]) < 5
+            for ext_key, ext_stats in selected
+        )
+        if not is_prefix:
+            selected.append((key, stats))
+
+    selected.sort(key=lambda x: -x[1]["n"])
+    return selected[:top_k]
+
+
+def _dominant_color_label(r):
+    by_color = r.get("by_color") or []
+    if not by_color:
+        return "-"
+    top = max(by_color, key=lambda x: x[1])
+    return f"{top[0]} ({top[1]})"
 
 
 def run_opening_planner():
@@ -47,9 +73,6 @@ def run_opening_planner():
 
     conn = sqlite3.connect(DB_FILE)
     codex_rules = load_codex_rules()
-    style_map = get_opponent_style_map(conn, PLAYER)
-    print(f"🎭 Стилей соперников: {len(style_map)}")
-
     cur = conn.cursor()
     cur.execute("""
         SELECT substr(eco, 1, 3) as eco3, COUNT(*) as cnt
@@ -68,7 +91,7 @@ def run_opening_planner():
     try:
         with ThreadPoolExecutor(max_workers=NUM_WORKERS) as executor:
             futures = {
-                executor.submit(analyze_opening, eco, codex_rules, style_map): eco
+                executor.submit(analyze_opening, eco, codex_rules, None): eco
                 for eco in ecos
             }
             iterator = as_completed(futures)
@@ -91,203 +114,157 @@ def run_opening_planner():
         if P.FEN_CACHE:
             P.FEN_CACHE.save()
 
-    results.sort(key=lambda x: x["eco"])
+    results.sort(key=lambda x: -x["total"])
     os.makedirs(TRAINING_DIR, exist_ok=True)
 
+    major_results = [r for r in results if r["total"] >= MAJOR_MIN_GAMES]
+    minor_results = [r for r in results if r["total"] < MAJOR_MIN_GAMES]
+
     with report_context("opening_planner") as w:
-        w.w_separator(title="🎯 OPENING PLANNER v4.9 — ФИНАЛ")
-        w.w(f"Дата: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        w.w(f"Игрок: {PLAYER}")
-        w.w(f"Stockfish: {'✅ ' + str(len(P.ENGINE_POOL.engines)) + ' копий' if P.ENGINE_POOL else '❌ Отключён'}")
-        w.w(f"Потоков: {NUM_WORKERS}")
-        w.w(f"FEN-кэш: {len(P.FEN_CACHE.data) if P.FEN_CACHE else 0} позиций")
+        w.w_separator(title="🎯 OPENING PLANNER v5.1 — СВОДНЫЙ ОТЧЁТ")
+        w.w(f"Дата: {datetime.now().strftime('%Y-%m-%d %H:%M')} | Игрок: {PLAYER} | "
+            f"Дебютов (N≥10): {len(results)} | FEN-кэш: {len(P.FEN_CACHE.data) if P.FEN_CACHE else 0}")
         w.w("")
 
+        # ── 1. СВОДНАЯ ТАБЛИЦА НА ПЕРВОМ ЭКРАНЕ ──
+        w.w("📊 СВОДНАЯ ТАБЛИЦА ДЕБЮТОВ (отсортировано по объёму партий):")
+        header = (
+            f"{'ECO':<5} | {'Цвет (осн.)':<13} | {'Партий':>6} | {'Очки%':>6} | "
+            f"{'ACPL (Д/М/Э)':<13} | {'Слив +3':>7} | {'Цейтнот':>7} | {'Главная проблема'}"
+        )
+        w.w(header)
+        w.w("-" * 112)
         for r in results:
-            w.w_separator(title=f"♟️ {r['eco']} ({r['total']} партий, {r['winrate']:.1f}% побед)")
+            sliv = r.get("sliv") or (0, 0)
+            sliv_str = f"{sliv[1]/sliv[0]*100:.0f}%" if sliv[0] else "-"
+            acpl_str = f"{r['acpl_op']:.0f}/{r['acpl_mid']:.0f}/{r['acpl_end']:.0f}"
+            w.w(
+                f"{r['eco']:<5} | {_dominant_color_label(r):<13} | {r['total']:>6} | "
+                f"{r['winrate']:>5.1f}% | {acpl_str:<13} | {sliv_str:>7} | "
+                f"{r['timeout_pct']:>6.1f}% | {get_main_issue(r)}"
+            )
+        w.w("")
 
-            # ACPL
-            w.w(f"  ACPL: дебют {r['acpl_op']:.0f} | мит {r['acpl_mid']:.0f} | энд {r['acpl_end']:.0f}")
-            if r.get('stddev'):
-                w.w(f"  StdDev: {r['stddev']:.0f}")
-            w.w(f"  Eval после дебюта: {r['eval_after_opening']:+.1f}")
+        # ── 2. КОМПАКТНЫЕ КАРТОЧКИ ДЛЯ МАССОВЫХ ДЕБЮТОВ (N >= 25) ──
+        w.w(f"🔍 РАЗБОР МАССОВЫХ ДЕБЮТОВ (N ≥ {MAJOR_MIN_GAMES}):")
+        w.w("")
 
-            # Проблемная фаза
-            worst_phase = "дебют"
-            worst_val = r['acpl_op']
-            if r['acpl_mid'] > worst_val:
-                worst_phase = "миттельшпиль"
-                worst_val = r['acpl_mid']
-            if r['acpl_end'] > worst_val:
-                worst_phase = "эндшпиль"
-                worst_val = r['acpl_end']
-            w.w(f"  ⚠️ Проблемная фаза: {worst_phase} (ACPL {worst_val:.0f})")
+        for r in major_results:
+            color_parts = []
+            for c_name, c_cnt, c_pts, _ in (r.get("by_color") or []):
+                short_c = "Б" if c_name == "Белые" else "Ч"
+                c_wr = (c_pts or 0) / c_cnt * 100 if c_cnt else 0
+                color_parts.append(f"{short_c}:{c_cnt}п/{c_wr:.0f}%")
+            color_str = ", ".join(color_parts) if color_parts else "-"
 
-            # ACPL миттельшпиля
-            if r.get('acpl_win_mid') or r.get('acpl_loss_mid'):
-                w.w(f"\n  📊 ACPL миттельшпиля: победы {r['acpl_win_mid']:.0f} / "
-                    f"поражения {r['acpl_loss_mid']:.0f} "
-                    f"(Δ {r['acpl_loss_mid'] - r['acpl_win_mid']:+.0f})")
+            sliv = r.get("sliv") or (0, 0)
+            sliv_pct = (sliv[1] / sliv[0] * 100) if sliv[0] else 0
 
-            # Доминирование
-            if r.get("dominance"):
-                w.w(f"\n  🥊 Доминирование: белые {r['dominance'].get('Белые', 0):.1f}, "
-                    f"чёрные {r['dominance'].get('Чёрные', 0):.1f}")
+            w.w(
+                f"=== {r['eco']} | {r['total']}п ({color_str}) | Очки: {r['winrate']:.1f}% | "
+                f"ACPL: {r['acpl_op']:.0f}/{r['acpl_mid']:.0f}/{r['acpl_end']:.0f} | "
+                f"Eval: {r['eval_after_opening']:+.1f} | Слив +3: {sliv_pct:.0f}% | "
+                f"Цейтнот: {r['timeout_pct']:.0f}% ==="
+            )
 
-            # По цвету
-            if r.get("by_color"):
-                w.w(f"\n  ♔ По цвету:")
-                for color, cnt, wins_c, acpl_c in r["by_color"]:
-                    wr_c = (wins_c or 0) / cnt * 100 if cnt else 0
-                    w.w(f"     {color:<10}: {cnt} партий, {wr_c:.0f}% побед, ACPL {acpl_c or 0:.0f}")
+            # Ветки по цветам (со склеенными транспозициями)
+            for c_name, c_cnt, _, _ in (r.get("by_color") or []):
+                if c_cnt < 10:
+                    continue
+                tree = r.get("tree_white") if c_name == "Белые" else r.get("tree_black")
+                branches = _extract_distinct_branches(tree, min_games=5, min_plies=4, top_k=3)
+                if branches:
+                    short_c = "Б" if c_name == "Белые" else "Ч"
+                    b_fmt = " | ".join(
+                        f"{k} ({st['n']}п, {st['w']/st['n']*100:.0f}%)"
+                        for k, st in branches
+                    )
+                    w.w(f"• Ветки ({short_c}): {b_fmt}")
 
-            # Проблемные ходы
-            if r.get('bad_moves'):
-                w.w(f"\n  🔴 Проблемные ходы:")
-                for move_num, cnt, avg_loss in r['bad_moves']:
-                    w.w(f"     Ход {move_num}: {cnt} раз, потеря {avg_loss:.0f} CP")
-
-            # Окно уязвимости
-            if r.get("vulnerability_window"):
-                w.w(f"\n  🎯 Окно уязвимости:")
-                for window, cnt in r["vulnerability_window"]:
-                    w.w(f"     {window:<10}: {cnt} зевков")
-
-            # Линия-убийца
+            # Линия-убийца (ровно 6 полных ходов = 12 полуходов, без обрыва текста)
             if r.get("killer_line"):
-                line, cnt = r["killer_line"]
-                san_line = _uci_to_san(line, max_moves=16, numbered=True)
-                w.w(f"\n  💀 Линия-убийца: {san_line[:65]} ({cnt} зевков)")
+                k_line, k_cnt = r["killer_line"]
+                if k_cnt >= 3:
+                    san_k = _uci_to_san(k_line, max_moves=12, numbered=True)
+                    w.w(f"• Линия-убийца: {san_k} ({k_cnt} зевков)")
 
-            # Топ-3 линии по сливу
             if r.get("sliv_lines"):
-                w.w(f"\n  💸 Топ-3 линии по сливу +3.0:")
-                for line, total_l, lost in r["sliv_lines"]:
-                    pct = lost / total_l * 100 if total_l else 0
-                    san_line = _uci_to_san(line, max_moves=16, numbered=True)
-                    w.w(f"     {san_line[:54]:<56} {lost}/{total_l} ({pct:.0f}%)")
+                s_line, s_tot, s_lost = r["sliv_lines"][0]
+                if s_tot >= 3 and s_lost >= 2:
+                    san_s = _uci_to_san(s_line, max_moves=12, numbered=True)
+                    w.w(f"• Слив +3.0: {san_s} ({s_lost}/{s_tot}, {s_lost/s_tot*100:.0f}%)")
 
-            # Точка невозврата
-            if r.get("point_of_no_return"):
-                w.w(f"\n  🚫 Точка невозврата:")
-                for move_num, blunders, loss_rate in r["point_of_no_return"]:
-                    w.w(f"     После {move_num}-го хода: {loss_rate:.0f}% поражений ({blunders} зевков)")
+            # Где сыпется: окно уязвимости + слабый рейтинг
+            leak_parts = []
+            if r.get("vulnerability_window"):
+                total_bl = sum(x[1] for x in r["vulnerability_window"])
+                worst_win, worst_cnt = max(r["vulnerability_window"], key=lambda x: x[1])
+                leak_parts.append(f"окно {worst_win} ({worst_cnt} из {total_bl} зевков)")
+            for rng, cnt, pts_r, _ in (r.get("by_rating") or []):
+                if cnt >= 5:
+                    wr_r = (pts_r or 0) / cnt * 100
+                    if wr_r < 42:
+                        leak_parts.append(f"против {rng}: {wr_r:.0f}% очков ({pts_r or 0:.1f}/{cnt})")
+            if leak_parts:
+                w.w(f"• Где сыпется: {' | '.join(leak_parts)}")
 
-            # Паттерны
-            if r.get('patterns'):
-                w.w(f"\n  🧩 Паттерны:")
-                for tag, cnt, wr in r['patterns']:
-                    w.w(f"     {tag:<15}: {cnt} раз, winrate {wr or 0:.0f}%")
+            # Критичные паттерны (только те, где реально теряются очки: Очки% < 70%)
+            if r.get("patterns"):
+                specific = [
+                    p for p in r["patterns"]
+                    if p[0] not in GENERIC_PATTERNS and (p[2] or 0) < 70.0
+                ][:3]
+                if specific:
+                    p_str = ", ".join(
+                        f"{tag} — {cnt} (Очки {wr or 0:.0f}%)" for tag, cnt, wr in specific
+                    )
+                    w.w(f"• Критичные ошибки: {p_str}")
 
-            # По рейтингу
-            if r.get("by_rating"):
-                w.w(f"\n  👥 По рейтингу:")
-                for rng, cnt, wins_r, acpl_r in r['by_rating']:
-                    wr_r = (wins_r or 0) / cnt * 100 if cnt else 0
-                    w.w(f"     {rng:<12}: {cnt} партий, {wr_r:.0f}% побед, ACPL {acpl_r or 0:.0f}")
-
-            # Слив +3.0
-            sliv = r.get("sliv")
-            if sliv and sliv[0] > 0:
-                sliv_pct = (sliv[1] or 0) / sliv[0] * 100
-                w.w(f"\n  💸 Слив +3.0: {sliv[1]} из {sliv[0]} ({sliv_pct:.0f}%)")
-
-            # Тренд
-            if r.get('weekly'):
-                w.w(f"\n  📈 Тренд:")
-                prev_wr = None
-                for week, cnt, wins_w in r['weekly']:
-                    wr_w = wins_w / cnt * 100 if cnt else 0
-                    mark = ""
-                    if prev_wr is not None:
-                        d = wr_w - prev_wr
-                        mark = " ↑" if d > 5 else (" ↓" if d < -5 else " →")
-                    w.w(f"     {week}: {cnt}п, {wr_w:.0f}%{mark}")
-                    prev_wr = wr_w
-
-            # Просрочки
-            if r.get('timeouts', 0) > 0:
-                w.w(f"\n  ⏰ Просрочки: {r['timeouts']} ({r['timeout_pct']:.1f}%)")
-
-            # Лучшая/худшая партия
-            if r.get("peak_best"):
-                w.w(f"\n  🏆 Лучшая партия: перф {r['peak_best'][2]} (сопер {r['peak_best'][1]})")
-                w.w(f"     {r['peak_best'][0]}")
-            if r.get("peak_worst"):
-                w.w(f"  🥀 Худшая партия: перф {r['peak_worst'][2]} (сопер {r['peak_worst'][1]})")
-                w.w(f"     {r['peak_worst'][0]}")
-
-            # По стилю
-            if r.get("by_style"):
-                w.w(f"\n  🎭 По стилю:")
-                for style, d in r["by_style"]:
-                    wr_s = d["w"] / d["n"] * 100
-                    w.w(f"     {style:<12}: {d['n']} партий, {wr_s:.0f}% побед")
-
-            # Деревья
-            for color_label, tree in [("За белых", r.get("tree_white")),
-                                      ("За чёрных", r.get("tree_black"))]:
-                if tree:
-                    w.w(f"\n  🌳 Дерево {color_label} (топ-5):")
-                    for key, stats in sorted(tree.items(), key=lambda x: -x[1]["n"])[:5]:
-                        wr_t = stats["w"] / stats["n"] * 100 if stats["n"] else 0
-                        w.w(f"     {key[:45]:<47} {stats['n']}п, {wr_t:.0f}%")
-
-            # Проблемные позиции
+            # Топ-3 позиции (строго по 1 на партию)
             if r.get("bad_positions"):
-                w.w(f"\n  🎯 Проблемные позиции (топ-5):")
-                for i, pos in enumerate(r['bad_positions'], 1):
-                    w.w(f"     #{i}. {pos['white']} vs {pos['black']} ({pos['date']})")
-                    w.w(f"         Ход {pos['move_num']}, потеря {pos['loss_cp']} CP")
-                    w.w(f"         FEN: {pos['fen']}")
-                    if pos['best_move']:
-                        w.w(f"         💡 Лучший ход: {pos['best_move']}")
-                    w.w(f"         Ссылка на партию: {pos['url']}")
-                    w.w(f"         Тренируй: https://lichess.org/analysis/standard/{pos['fen'].replace(' ', '_')}")
+                w.w("• Топ-3 позиции (по 1 на партию):")
+                for i, pos in enumerate(r["bad_positions"][:3], 1):
+                    played_txt = f", ход {pos['played_move']}" if pos.get("played_move") else ""
+                    best_txt = f", лучше {pos['best_move']}" if pos.get("best_move") else ""
+                    fen_slug = pos["fen"].replace(" ", "_")
+                    w.w(
+                        f"  {i}. Ход {pos['move_num']} (-{pos['loss_cp']} CP{played_txt}{best_txt}): "
+                        f"https://lichess.org/analysis/standard/{fen_slug}"
+                    )
+            w.w("")
 
-            # Совет Кодекса
-            if r.get("codex_advice"):
-                w.w(f"\n  📖 Совет Кодекса:")
-                for rule in r['codex_advice']:
-                    w.w(f"     [{rule.get('tag')}] {rule.get('name')}")
-                    w.w(f"     💡 {rule.get('advice')}")
-                    if rule.get('mantra'):
-                        w.w(f"     🗣️ «{rule['mantra']}»")
+        # ── 3. ДЕБЮТЫ С МАЛОЙ ВЫБОРКОЙ (10–24 ПАРТИИ) В ОДНУ СТРОКУ ──
+        if minor_results:
+            w.w(f"📎 МАЛАЯ ВЫБОРКА (10–{MAJOR_MIN_GAMES - 1} партий — справочно):")
+            for r in minor_results:
+                sliv = r.get("sliv") or (0, 0)
+                sliv_pct = f"{sliv[1]/sliv[0]*100:.0f}%" if sliv[0] else "-"
+                w.w(
+                    f"  {r['eco']:<4} ({r['total']}п) | Очки {r['winrate']:>5.1f}% | "
+                    f"ACPL {r['acpl_op']:.0f}/{r['acpl_mid']:.0f}/{r['acpl_end']:.0f} | "
+                    f"Слив {sliv_pct} | Цейтнот {r['timeout_pct']:.0f}%"
+                )
 
-            # Рекомендации тренера
-            advice = generate_advice(r)
-            if advice:
-                w.w(f"\n  💡 РЕКОМЕНДАЦИИ ТРЕНЕРА:")
-                for a in advice:
-                    w.w(f"     • {a}")
-
-            # Домашка
+        # ── 4. ДОМАШНЯЯ РАБОТА ──
+        for r in results:
             if r.get("bad_positions"):
                 hw_file = os.path.join(TRAINING_DIR, f"{r['eco']}.txt")
                 with open(hw_file, "w", encoding="utf-8") as hw:
-                    hw.write(f"# Домашняя работа: {r['eco']}\n")
-                    hw.write(f"# Winrate: {r['winrate']:.1f}%\n")
+                    hw.write(f"# Домашняя работа: {r['eco']} ({r['total']} партий, Очки {r['winrate']:.1f}%)\n")
                     hw.write(f"# ACPL: деб {r['acpl_op']:.0f} / мит {r['acpl_mid']:.0f} / энд {r['acpl_end']:.0f}\n")
-                    hw.write(f"# Eval после дебюта: {r['eval_after_opening']:+.1f}\n")
                     if r.get("killer_line"):
                         line, cnt = r["killer_line"]
-                        san_line = _uci_to_san(line, max_moves=16, numbered=True)
+                        san_line = _uci_to_san(line, max_moves=14, numbered=True)
                         hw.write(f"# Линия-убийца: {san_line} ({cnt} зевков)\n")
-                    if r.get("vulnerability_window"):
-                        worst = max(r["vulnerability_window"], key=lambda x: x[1])
-                        hw.write(f"# Окно уязвимости: {worst[0]} ({worst[1]} зевков)\n")
-                    if r.get("point_of_no_return"):
-                        move_num, blunders, loss_rate = r["point_of_no_return"][0]
-                        hw.write(f"# Точка невозврата: после {move_num}-го хода ({loss_rate:.0f}% поражений)\n")
                     hw.write("\n")
-                    for i, pos in enumerate(r["bad_positions"], 1):
-                        hw.write(f"# Позиция {i}: Ход {pos['move_num']}, потеря {pos['loss_cp']} CP\n")
-                        hw.write(f"FEN: {pos['fen']}\n")
-                        if pos['best_move']:
-                            hw.write(f"Лучший ход (Stockfish): {pos['best_move']}\n")
-                        hw.write(f"Ссылка: https://lichess.org/analysis/standard/{pos['fen'].replace(' ', '_')}\n\n")
+                    for i, pos in enumerate(r["bad_positions"][:3], 1):
+                        played_txt = f" | Твой ход: {pos['played_move']}" if pos.get("played_move") else ""
+                        best_txt = f" | Лучший: {pos['best_move']}" if pos.get("best_move") else ""
+                        fen_slug = pos["fen"].replace(" ", "_")
+                        hw.write(f"# Позиция {i}: Ход {pos['move_num']}, потеря {pos['loss_cp']} CP{played_txt}{best_txt}\n")
+                        hw.write(f"Партия: {pos['url']}\n")
+                        hw.write(f"Разбор: https://lichess.org/analysis/standard/{fen_slug}\n\n")
 
-        # Резюме
         w.w(build_summary(results))
 
     print(f"\n✅ Planner: {os.path.join(REPORTS_DIR, 'opening_planner.txt')}")

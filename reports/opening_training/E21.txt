@@ -1,33 +1,16 @@
-# Домашняя работа: E21
-# Winrate: 40.7%
+# Домашняя работа: E21 (27 партий, Очки 48.1%)
 # ACPL: деб 20 / мит 50 / энд 60
-# Eval после дебюта: -47.4
-# Линия-убийца: 1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.Nf3 c5 5.d5 b5 6.Qb3 bxc4 7.Qxc4 exd5 8.Qh4 d4 (10 зевков)
-# Окно уязвимости: 31+ (34 зевков)
-# Точка невозврата: после 51-го хода (100% поражений)
+# Линия-убийца: 1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.Nf3 c5 5.d5 b5 6.Qb3 bxc4 7.Qxc4 exd5 (10 зевков)
 
-# Позиция 1: Ход 32, потеря 1000 CP
-FEN: 2b3k1/4q2p/3p2p1/2pP4/2P5/1Q2B3/6PP/6K1 w - - 1 32
-Лучший ход (Stockfish): h3
-Ссылка: https://lichess.org/analysis/standard/2b3k1/4q2p/3p2p1/2pP4/2P5/1Q2B3/6PP/6K1_w_-_-_1_32
+# Позиция 1: Ход 32, потеря 1000 CP | Твой ход: Bf4 | Лучший: h3
+Партия: https://www.chess.com/game/live/174143397884
+Разбор: https://lichess.org/analysis/standard/2b3k1/4q2p/3p2p1/2pP4/2P5/1Q2B3/6PP/6K1_w_-_-_1_32
 
-# Позиция 2: Ход 48, потеря 1000 CP
-FEN: 8/3bkpp1/8/3P4/3R1q2/5P1P/7P/3R2K1 w - - 17 48
-Лучший ход (Stockfish): Rxf4
-Ссылка: https://lichess.org/analysis/standard/8/3bkpp1/8/3P4/3R1q2/5P1P/7P/3R2K1_w_-_-_17_48
+# Позиция 2: Ход 48, потеря 1000 CP | Твой ход: Kg2 | Лучший: Rxf4
+Партия: https://www.chess.com/game/live/173087795064
+Разбор: https://lichess.org/analysis/standard/8/3bkpp1/8/3P4/3R1q2/5P1P/7P/3R2K1_w_-_-_17_48
 
-# Позиция 3: Ход 31, потеря 940 CP
-FEN: 5r2/p5kp/2b2qp1/2PB1p2/8/4PP2/QrN3PP/3R1RK1 w - - 1 31
-Лучший ход (Stockfish): Qxa7+
-Ссылка: https://lichess.org/analysis/standard/5r2/p5kp/2b2qp1/2PB1p2/8/4PP2/QrN3PP/3R1RK1_w_-_-_1_31
-
-# Позиция 4: Ход 15, потеря 930 CP
-FEN: rn1q2k1/1bpp3p/1p2p2r/4Np2/2PPn1p1/1Q1BP2P/P4PP1/R1B2RK1 w - - 0 15
-Лучший ход (Stockfish): Bxe4
-Ссылка: https://lichess.org/analysis/standard/rn1q2k1/1bpp3p/1p2p2r/4Np2/2PPn1p1/1Q1BP2P/P4PP1/R1B2RK1_w_-_-_0_15
-
-# Позиция 5: Ход 65, потеря 790 CP
-FEN: 8/8/3k2K1/7p/7P/6n1/5P2/8 w - - 0 65
-Лучший ход (Stockfish): fxg3
-Ссылка: https://lichess.org/analysis/standard/8/8/3k2K1/7p/7P/6n1/5P2/8_w_-_-_0_65
+# Позиция 3: Ход 31, потеря 940 CP | Твой ход: Qa4 | Лучший: Qxa7+
+Партия: https://www.chess.com/game/live/184425265742
+Разбор: https://lichess.org/analysis/standard/5r2/p5kp/2b2qp1/2PB1p2/8/4PP2/QrN3PP/3R1RK1_w_-_-_1_31
 

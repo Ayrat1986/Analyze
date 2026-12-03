@@ -1,33 +1,16 @@
-# Домашняя работа: D38
-# Winrate: 47.8%
+# Домашняя работа: D38 (23 партий, Очки 47.8%)
 # ACPL: деб 14 / мит 62 / энд 55
-# Eval после дебюта: +43.0
-# Линия-убийца: 1.d4 e6 2.c4 d5 3.Nc3 Nf6 4.Nf3 Bb4 5.Bg5 c6 6.e3 Nbd7 7.Qb3 Bxc3+ 8.bxc3 O-O (15 зевков)
-# Окно уязвимости: 21-30 (39 зевков)
-# Точка невозврата: после 34-го хода (100% поражений)
+# Линия-убийца: 1.d4 e6 2.c4 d5 3.Nc3 Nf6 4.Nf3 Bb4 5.Bg5 c6 6.e3 Nbd7 7.Qb3 Bxc3+ (15 зевков)
 
-# Позиция 1: Ход 25, потеря 1000 CP
-FEN: r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2 w - - 3 25
-Лучший ход (Stockfish): Rfe1
-Ссылка: https://lichess.org/analysis/standard/r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2_w_-_-_3_25
+# Позиция 1: Ход 25, потеря 1000 CP | Твой ход: Bc4 | Лучший: Rfe1
+Партия: https://www.chess.com/game/live/187885274166
+Разбор: https://lichess.org/analysis/standard/r3r2k/p5pp/2Q5/3P1b2/3P1p2/q4P2/P3BKPP/2R2R2_w_-_-_3_25
 
-# Позиция 2: Ход 28, потеря 1000 CP
-FEN: 2q5/p4pkp/1p3np1/8/1Q1R4/P3PP2/1P3r1P/6RK w - - 0 28
-Лучший ход (Stockfish): Rh4
-Ссылка: https://lichess.org/analysis/standard/2q5/p4pkp/1p3np1/8/1Q1R4/P3PP2/1P3r1P/6RK_w_-_-_0_28
+# Позиция 2: Ход 28, потеря 1000 CP | Твой ход: Rf4 | Лучший: Rh4
+Партия: https://www.chess.com/game/live/184737667460
+Разбор: https://lichess.org/analysis/standard/2q5/p4pkp/1p3np1/8/1Q1R4/P3PP2/1P3r1P/6RK_w_-_-_0_28
 
-# Позиция 3: Ход 34, потеря 976 CP
-FEN: 4r1k1/5pp1/5n1p/4NQ2/5B2/5R1P/5qP1/1r5K w - - 2 34
-Лучший ход (Stockfish): Qxb1
-Ссылка: https://lichess.org/analysis/standard/4r1k1/5pp1/5n1p/4NQ2/5B2/5R1P/5qP1/1r5K_w_-_-_2_34
-
-# Позиция 4: Ход 29, потеря 969 CP
-FEN: 8/p4pkp/1p3np1/8/1Q3R2/P3PP2/1Pq2r1P/6RK w - - 2 29
-Лучший ход (Stockfish): Rh4
-Ссылка: https://lichess.org/analysis/standard/8/p4pkp/1p3np1/8/1Q3R2/P3PP2/1Pq2r1P/6RK_w_-_-_2_29
-
-# Позиция 5: Ход 41, потеря 896 CP
-FEN: 6k1/1b3p2/7p/p3n1p1/1p2P3/3BKP1P/PB4P1/8 w - - 4 41
-Лучший ход (Stockfish): Bxe5
-Ссылка: https://lichess.org/analysis/standard/6k1/1b3p2/7p/p3n1p1/1p2P3/3BKP1P/PB4P1/8_w_-_-_4_41
+# Позиция 3: Ход 34, потеря 976 CP | Твой ход: Kh2 | Лучший: Qxb1
+Партия: https://www.chess.com/game/live/186536978492
+Разбор: https://lichess.org/analysis/standard/4r1k1/5pp1/5n1p/4NQ2/5B2/5R1P/5qP1/1r5K_w_-_-_2_34
 

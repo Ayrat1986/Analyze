@@ -1,33 +1,16 @@
-# Домашняя работа: B14
-# Winrate: 50.9%
+# Домашняя работа: B14 (53 партий, Очки 52.8%)
 # ACPL: деб 19 / мит 49 / энд 41
-# Eval после дебюта: -5.7
-# Линия-убийца: 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.Nf3 Bg7 5.e3 O-O 6.Be2 c5 7.O-O cxd4 8.exd4 dxc4 (14 зевков)
-# Окно уязвимости: 31+ (72 зевков)
-# Точка невозврата: после 59-го хода (100% поражений)
+# Линия-убийца: 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.Nf3 Bg7 5.e3 O-O 6.Be2 c5 7.O-O cxd4 (14 зевков)
 
-# Позиция 1: Ход 38, потеря 1000 CP
-FEN: 5rk1/pp5p/6p1/2PP4/P1Bn4/4q1Nb/1Q5K/4B3 w - - 0 38
-Лучший ход (Stockfish): Kxh3
-Ссылка: https://lichess.org/analysis/standard/5rk1/pp5p/6p1/2PP4/P1Bn4/4q1Nb/1Q5K/4B3_w_-_-_0_38
+# Позиция 1: Ход 38, потеря 1000 CP | Твой ход: Bc3 | Лучший: Kxh3
+Партия: https://www.chess.com/game/live/186179390736
+Разбор: https://lichess.org/analysis/standard/5rk1/pp5p/6p1/2PP4/P1Bn4/4q1Nb/1Q5K/4B3_w_-_-_0_38
 
-# Позиция 2: Ход 38, потеря 1000 CP
-FEN: 5Q2/p2r1p1k/5Pp1/8/6P1/7q/5K2/4R3 b - - 1 38
-Лучший ход (Stockfish): Rd2+
-Ссылка: https://lichess.org/analysis/standard/5Q2/p2r1p1k/5Pp1/8/6P1/7q/5K2/4R3_b_-_-_1_38
+# Позиция 2: Ход 38, потеря 1000 CP | Твой ход: Qh2+ | Лучший: Rd2+
+Партия: https://www.chess.com/game/live/173152054382
+Разбор: https://lichess.org/analysis/standard/5Q2/p2r1p1k/5Pp1/8/6P1/7q/5K2/4R3_b_-_-_1_38
 
-# Позиция 3: Ход 32, потеря 999 CP
-FEN: 8/3rpk1p/p4pp1/1p2n3/8/1P2B1P1/P3BP1P/2R3K1 w - - 2 32
-Лучший ход (Stockfish): f4
-Ссылка: https://lichess.org/analysis/standard/8/3rpk1p/p4pp1/1p2n3/8/1P2B1P1/P3BP1P/2R3K1_w_-_-_2_32
-
-# Позиция 4: Ход 24, потеря 774 CP
-FEN: 2b2rk1/Q6p/2P1p3/3p1pb1/3P4/2P2Pq1/P5P1/1R3RK1 w - - 1 24
-Лучший ход (Stockfish): f4
-Ссылка: https://lichess.org/analysis/standard/2b2rk1/Q6p/2P1p3/3p1pb1/3P4/2P2Pq1/P5P1/1R3RK1_w_-_-_1_24
-
-# Позиция 5: Ход 48, потеря 720 CP
-FEN: r7/8/5k2/P6p/1P4p1/2N2pPP/2K2P2/8 w - - 1 48
-Лучший ход (Stockfish): hxg4
-Ссылка: https://lichess.org/analysis/standard/r7/8/5k2/P6p/1P4p1/2N2pPP/2K2P2/8_w_-_-_1_48
+# Позиция 3: Ход 32, потеря 999 CP | Твой ход: Rc6 | Лучший: f4
+Партия: https://www.chess.com/game/live/185709515942
+Разбор: https://lichess.org/analysis/standard/8/3rpk1p/p4pp1/1p2n3/8/1P2B1P1/P3BP1P/2R3K1_w_-_-_2_32
 

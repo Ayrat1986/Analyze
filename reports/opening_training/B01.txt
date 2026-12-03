@@ -1,33 +1,16 @@
-# Домашняя работа: B01
-# Winrate: 53.0%
+# Домашняя работа: B01 (387 партий, Очки 55.0%)
 # ACPL: деб 33 / мит 59 / энд 40
-# Eval после дебюта: -0.2
-# Линия-убийца: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d3 Bg4 6.Bd2 Nc6 7.Be2 O-O-O 8.h3 Bh5 (12 зевков)
-# Окно уязвимости: 31+ (440 зевков)
-# Точка невозврата: после 64-го хода (100% поражений)
+# Линия-убийца: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d3 Bg4 6.Bd2 Nc6 7.Be2 O-O-O (12 зевков)
 
-# Позиция 1: Ход 46, потеря 1000 CP
-FEN: 8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8 b - - 0 46
-Лучший ход (Stockfish): Ra2
-Ссылка: https://lichess.org/analysis/standard/8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8_b_-_-_0_46
+# Позиция 1: Ход 46, потеря 1000 CP | Твой ход: Rxa5 | Лучший: Ra2
+Партия: https://www.chess.com/game/live/188344856004
+Разбор: https://lichess.org/analysis/standard/8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8_b_-_-_0_46
 
-# Позиция 2: Ход 48, потеря 1000 CP
-FEN: 8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48
-Лучший ход (Stockfish): Kd5
-Ссылка: https://lichess.org/analysis/standard/8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8_b_-_-_3_48
+# Позиция 2: Ход 35, потеря 1000 CP | Твой ход: Bxe1 | Лучший: Qxh2#
+Партия: https://www.chess.com/game/live/188269188490
+Разбор: https://lichess.org/analysis/standard/2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K_b_-_-_1_35
 
-# Позиция 3: Ход 35, потеря 1000 CP
-FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
-Лучший ход (Stockfish): Qxh2#
-Ссылка: https://lichess.org/analysis/standard/2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K_b_-_-_1_35
-
-# Позиция 4: Ход 43, потеря 1000 CP
-FEN: 8/8/7P/2b1p3/4k3/pK3p2/8/8 b - - 0 43
-Лучший ход (Stockfish): f2
-Ссылка: https://lichess.org/analysis/standard/8/8/7P/2b1p3/4k3/pK3p2/8/8_b_-_-_0_43
-
-# Позиция 5: Ход 24, потеря 1000 CP
-FEN: r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4 b - - 0 24
-Лучший ход (Stockfish): Rxd1+
-Ссылка: https://lichess.org/analysis/standard/r2r4/1kp2pQp/1n2q3/8/8/1B4P1/PPP2P2/2KN4_b_-_-_0_24
+# Позиция 3: Ход 43, потеря 1000 CP | Твой ход: Bf8 | Лучший: f2
+Партия: https://www.chess.com/game/live/188193739146
+Разбор: https://lichess.org/analysis/standard/8/8/7P/2b1p3/4k3/pK3p2/8/8_b_-_-_0_43
 

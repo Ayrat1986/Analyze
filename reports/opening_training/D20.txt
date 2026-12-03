@@ -1,33 +1,16 @@
-# Домашняя работа: D20
-# Winrate: 58.3%
+# Домашняя работа: D20 (24 партий, Очки 60.4%)
 # ACPL: деб 37 / мит 56 / энд 34
-# Eval после дебюта: -145.0
-# Линия-убийца: 1.d4 d5 2.c4 e5 3.e3 dxc4 4.Nc3 exd4 5.exd4 Nf6 6.Nf3 Nc6 7.Bxc4 Bg4 8.Be3 Bxf3 (7 зевков)
-# Окно уязвимости: 31+ (26 зевков)
-# Точка невозврата: после 28-го хода (75% поражений)
+# Линия-убийца: 1.d4 d5 2.c4 e5 3.e3 dxc4 4.Nc3 exd4 5.exd4 Nf6 6.Nf3 Nc6 7.Bxc4 Bg4 (7 зевков)
 
-# Позиция 1: Ход 35, потеря 1000 CP
-FEN: 5r1k/3R4/2N3p1/1P2p2p/4Pp2/1QR3bP/P4qP1/7K w - - 7 35
-Лучший ход (Stockfish): Rd1
-Ссылка: https://lichess.org/analysis/standard/5r1k/3R4/2N3p1/1P2p2p/4Pp2/1QR3bP/P4qP1/7K_w_-_-_7_35
+# Позиция 1: Ход 35, потеря 1000 CP | Твой ход: Qe6 | Лучший: Rd1
+Партия: https://www.chess.com/game/live/174141398584
+Разбор: https://lichess.org/analysis/standard/5r1k/3R4/2N3p1/1P2p2p/4Pp2/1QR3bP/P4qP1/7K_w_-_-_7_35
 
-# Позиция 2: Ход 33, потеря 1000 CP
-FEN: r7/4Qp2/5qk1/1p2p1p1/2p1P3/2P2PP1/6K1/7R w - - 4 33
-Лучший ход (Stockfish): Rh6+
-Ссылка: https://lichess.org/analysis/standard/r7/4Qp2/5qk1/1p2p1p1/2p1P3/2P2PP1/6K1/7R_w_-_-_4_33
+# Позиция 2: Ход 33, потеря 1000 CP | Твой ход: Qb4 | Лучший: Rh6+
+Партия: https://www.chess.com/game/live/173992904302
+Разбор: https://lichess.org/analysis/standard/r7/4Qp2/5qk1/1p2p1p1/2p1P3/2P2PP1/6K1/7R_w_-_-_4_33
 
-# Позиция 3: Ход 33, потеря 1000 CP
-FEN: 7k/p5p1/8/7p/1R3Nn1/3r4/P3N1P1/5K2 w - - 4 33
-Лучший ход (Stockfish): Nxd3
-Ссылка: https://lichess.org/analysis/standard/7k/p5p1/8/7p/1R3Nn1/3r4/P3N1P1/5K2_w_-_-_4_33
-
-# Позиция 4: Ход 14, потеря 981 CP
-FEN: rnb2rk1/2p2ppp/p7/2bPN3/3q4/2N3P1/PP4KP/R1BQ3R w - - 1 14
-Лучший ход (Stockfish): Qxd4
-Ссылка: https://lichess.org/analysis/standard/rnb2rk1/2p2ppp/p7/2bPN3/3q4/2N3P1/PP4KP/R1BQ3R_w_-_-_1_14
-
-# Позиция 5: Ход 31, потеря 971 CP
-FEN: 3r2k1/1r1b1pp1/p3p2p/6q1/Pb1QPnN1/1P5P/1B4P1/3R1R1K w - - 8 31
-Лучший ход (Stockfish): Rxf4
-Ссылка: https://lichess.org/analysis/standard/3r2k1/1r1b1pp1/p3p2p/6q1/Pb1QPnN1/1P5P/1B4P1/3R1R1K_w_-_-_8_31
+# Позиция 3: Ход 33, потеря 1000 CP | Твой ход: Nxh5 | Лучший: Nxd3
+Партия: https://www.chess.com/game/live/173037787630
+Разбор: https://lichess.org/analysis/standard/7k/p5p1/8/7p/1R3Nn1/3r4/P3N1P1/5K2_w_-_-_4_33
 

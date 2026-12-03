@@ -1,26 +1,63 @@
 # ============================================================
-# analysis/openings/cheat_sheets.py (v28.2)
-# FIX: Разделение планов по цветам [Б]/[Ч] в SAN, динамический
-#      выбор проблемных дебютов, реальные выводы из базы.
+# analysis/openings/cheat_sheets.py — Шпаргалки по дебютам (v29.2)
+# Склейка транспозиций через board.epd(), глубина 4–5 ходов (n >= 3),
+# индивидуальный фокус по паттернам ошибок и рейтингу соперников.
 # ============================================================
-import io
-import os
-from collections import Counter
+import re
+from collections import Counter, defaultdict
 from datetime import datetime
-from analysis.common import _conn, REPORTS_DIR, PLAYER
+import chess
 
-try:
-    import chess.pgn
-    HAVE_CHESS = True
-except ImportError:
-    HAVE_CHESS = False
+from analysis.common import _conn, report_context
+from .common import PLAYER, _parse_plies, _format_san_moves
+
+PATTERN_LABELS = {
+    "lost_piece": "частые зевки фигур",
+    "allowed_opponent_mate": "зевки матовых атак соперника",
+    "lost_queen": "потери ферзя",
+    "fork_heavy": "пропуск двойных ударов/вилок",
+}
+
+
+def _collect_color_branches(game_rows, target_plies=10, min_games=3):
+    """Группирует партии по позиции board.epd() на глубине target_plies полуходов."""
+    pos_map = defaultdict(lambda: {"n": 0, "pts": 0.0, "acpl": 0.0, "seqs": Counter()})
+
+    for won, draw, g_acpl, ol in game_rows:
+        moves = _parse_plies(ol, max_moves=target_plies)
+        if len(moves) < target_plies:
+            continue
+        board = chess.Board()
+        for m in moves:
+            board.push(m)
+        epd = board.epd()
+        san_seq = _format_san_moves(moves, numbered=True)
+
+        d = pos_map[epd]
+        d["n"] += 1
+        d["pts"] += 1.0 if won else (0.5 if draw else 0.0)
+        d["acpl"] += g_acpl or 0
+        d["seqs"][san_seq] += 1
+
+    branches = []
+    for _, d in pos_map.items():
+        if d["n"] >= min_games:
+            canonical = d["seqs"].most_common(1)[0][0]
+            branches.append({
+                "line": canonical,
+                "n": d["n"],
+                "pts": d["pts"],
+                "acpl": d["acpl"] / d["n"],
+                "transp": len(d["seqs"]),
+            })
+    branches.sort(key=lambda x: (-x["n"], -x["pts"]))
+    return branches[:3]
 
 
 def report_opening_cheat_sheets():
     conn = _conn()
     cur = conn.cursor()
 
-    # Базовые проблемные коды + топ-2 худших по винрейту с N >= 20
     base_targets = ["D00", "D02", "D10"]
     cur.execute("""
         SELECT substr(eco, 1, 3) AS eco3,
@@ -37,19 +74,10 @@ def report_opening_cheat_sheets():
         if eco3 and eco3 not in base_targets:
             base_targets.append(eco3)
 
-    path = os.path.join(REPORTS_DIR, "opening_cheat_sheets.txt")
-
-    with open(path, "w", encoding="utf-8") as f:
-        def w(line=""):
-            print(line)
-            f.write(line + "\n")
-
-        w("=" * 60)
-        w(f" 🧠 ШПАРГАЛКИ ПО ПРОБЛЕМНЫМ ДЕБЮТАМ ({', '.join(base_targets)})")
-        w("=" * 60)
-        w(f"Сформировано: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        w("💡 Цель: выучить первые 8–10 ходов в SAN, чтобы не тратить время в дебюте.")
-        w()
+    with report_context("opening_cheat_sheets") as w:
+        w.w_separator(title=f"🧠 ШПАРГАЛКИ ПО ПРОБЛЕМНЫМ ДЕБЮТАМ ({', '.join(base_targets)})")
+        w.w(f"Сформировано: {datetime.now().strftime('%Y-%m-%d %H:%M')} | Цель: первые 4–5 ходов на автомате (выборка ≥ 3п)")
+        w.w("")
 
         for eco in base_targets:
             cur.execute("""
@@ -59,13 +87,10 @@ def report_opening_cheat_sheets():
                 GROUP BY opening ORDER BY cnt DESC LIMIT 1
             """, (eco,))
             op_row = cur.fetchone()
-            op_name = op_row[0] if op_row and op_row[0] else eco
+            raw_name = op_row[0] if op_row and op_row[0] else eco
+            # Убираем дублирующий префикс кода ECO в названии (например "D00 Queens Pawn..." -> "Queens Pawn...")
+            op_name = re.sub(rf"^{re.escape(eco)}\s*[-—:]?\s*", "", raw_name).strip() or eco
 
-            w("=" * 60)
-            w(f" ♟️ {eco} — {op_name}")
-            w("=" * 60)
-
-            # 1. Общая статистика
             cur.execute("""
                 SELECT COUNT(*), SUM(won), SUM(draw), AVG(acpl), AVG(my_rating), AVG(opp_rating),
                        SUM(CASE WHEN reason='просрочка' THEN 1 ELSE 0 END)
@@ -75,8 +100,6 @@ def report_opening_cheat_sheets():
             n, wins, draws, acpl, my_r, opp_r, timeouts = cur.fetchone()
 
             if not n or n < 5:
-                w(" ⚠️ Мало данных для анализа.")
-                w()
                 continue
 
             wins = wins or 0
@@ -84,11 +107,13 @@ def report_opening_cheat_sheets():
             timeouts = timeouts or 0
             score = (wins + 0.5 * draws) / n * 100
             timeout_pct = timeouts / n * 100
-            w(f" 📊 Партий: {n} | Винрейт: {score:.1f}% | ACPL: {acpl or 0:.1f} | Флаги: {timeout_pct:.1f}%")
-            w(f"    Твой рейтинг: {my_r or 0:.0f} | Соперники: {opp_r or 0:.0f}")
-            w()
 
-            # 2. Где ты зеваешь (Номер хода)
+            w.w(
+                f"=== {eco} — {op_name} | {n}п | Очки: {score:.1f}% | "
+                f"ACPL: {acpl or 0:.0f} | Флаги: {timeout_pct:.0f}% (рейт {my_r or 0:.0f} vs {opp_r or 0:.0f}) ==="
+            )
+
+            # Пиковые ходы зевков
             cur.execute("""
                 SELECT b.move_num, COUNT(*), AVG(MIN(b.loss_cp, 1000))
                 FROM blunders b JOIN games g ON g.url = b.game_url
@@ -97,73 +122,89 @@ def report_opening_cheat_sheets():
                   AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
                 GROUP BY b.move_num
                 ORDER BY COUNT(*) DESC
-                LIMIT 5
+                LIMIT 4
             """, (eco,))
             blunders = cur.fetchall()
             if blunders:
-                w(" 🚨 ТОП-5 ХОДОВ, ГДЕ ТЫ ЗЕВАЕШЬ (в этом дебюте):")
-                for mn, cnt, loss in blunders:
-                    w(f"    Ход {mn}: {cnt} раз (средняя потеря {loss:.0f} CP)")
-                w()
+                b_str = " | ".join(
+                    f"ход {mn} ({cnt}x, -{loss:.0f} CP)" for mn, cnt, loss in blunders
+                )
+                w.w(f"• Пик зевков: {b_str}")
 
-            # 3. Планы по цветам в SAN
+            # Цельные ветки на 4–5 ходов со склейкой транспозиций (min_games=3)
             cur.execute("""
-                SELECT white, pgn FROM games
+                SELECT white, won, draw, acpl, opening_line
+                FROM games
                 WHERE is_lag=0 AND is_cheater=0
-                  AND substr(eco, 1, 3) = ? AND pgn IS NOT NULL AND pgn != ''
-                LIMIT 150
+                  AND substr(eco, 1, 3) = ? AND opening_line IS NOT NULL AND opening_line != ''
             """, (eco,))
-            pgn_rows = cur.fetchall()
+            by_color_rows = {"white": [], "black": []}
+            for white, won, draw, g_acpl, ol in cur.fetchall():
+                c_key = "white" if (white or "").strip().lower() == PLAYER.strip().lower() else "black"
+                by_color_rows[c_key].append((won, draw, g_acpl, ol))
 
-            moves_by_color = {
-                "white": [Counter() for _ in range(8)],
-                "black": [Counter() for _ in range(8)],
-            }
-            games_by_color = {"white": 0, "black": 0}
-
-            if HAVE_CHESS:
-                for white, pgn in pgn_rows:
-                    try:
-                        game = chess.pgn.read_game(io.StringIO(pgn))
-                        if not game:
-                            continue
-                        is_w = (white or "").strip().lower() == PLAYER.strip().lower()
-                        c_key = "white" if is_w else "black"
-                        games_by_color[c_key] += 1
-                        board = game.board()
-                        for ply_idx, node in enumerate(game.mainline()):
-                            if ply_idx >= 16:
-                                break
-                            san = board.san(node.move)
-                            move_idx = ply_idx // 2
-                            prefix = f"{move_idx + 1}." if ply_idx % 2 == 0 else f"{move_idx + 1}..."
-                            moves_by_color[c_key][move_idx][f"{prefix}{san}"] += 1
-                            board.push(node.move)
-                    except Exception:
-                        continue
-
-            for c_key, label in [("white", "ЗА БЕЛЫХ"), ("black", "ЗА ЧЁРНЫХ")]:
-                if games_by_color[c_key] < 3:
+            for c_key, label in [("white", "Б"), ("black", "Ч")]:
+                rows_c = by_color_rows[c_key]
+                if len(rows_c) < 5:
                     continue
-                w(f" 📖 ПЛАН НА ПЕРВЫЕ 8 ХОДОВ ({label}, {games_by_color[c_key]} партий):")
-                for idx, counter in enumerate(moves_by_color[c_key]):
-                    if not counter:
-                        continue
-                    top_moves = counter.most_common(2)
-                    moves_str = ", ".join([f"{m} ({c})" for m, c in top_moves])
-                    w(f"    Ход {idx + 1}: {moves_str}")
-                w()
+                # Сначала пробуем глубину 5 полных ходов (10 полуходов), при нехватке данных — 4 хода (8 полуходов)
+                branches = _collect_color_branches(rows_c, target_plies=10, min_games=3)
+                if len(branches) < 2:
+                    branches = _collect_color_branches(rows_c, target_plies=8, min_games=3)
+                if branches:
+                    w.w(f"• Основные ветки [{label}] ({len(rows_c)}п):")
+                    for b in branches:
+                        wr_l = b["pts"] / b["n"] * 100
+                        tr_tag = f" [+{b['transp'] - 1} тр.]" if b["transp"] > 1 else ""
+                        w.w(
+                            f"  - {b['line']:<36} | {b['n']:>2}п, {wr_l:>4.0f}%, ACPL {b['acpl']:.0f}{tr_tag}"
+                        )
 
-            # 4. Рекомендации по фактическим данным
-            w(" 🎯 РЕКОМЕНДАЦИЯ:")
+            # Главный паттерн ошибок для индивидуального фокуса
+            cur.execute("""
+                SELECT b.pattern_tag, COUNT(*),
+                       100.0 * SUM(CASE WHEN g.won=1 THEN 1.0 WHEN g.draw=1 THEN 0.5 ELSE 0.0 END) / COUNT(*)
+                FROM blunders b JOIN games g ON g.url = b.game_url
+                WHERE substr(g.eco, 1, 3) = ? AND g.is_lag=0 AND g.is_cheater=0
+                  AND b.is_my_blunder = 1 AND b.pattern_tag IN ('lost_piece', 'allowed_opponent_mate', 'lost_queen', 'fork_heavy')
+                GROUP BY b.pattern_tag
+                ORDER BY COUNT(*) DESC
+                LIMIT 1
+            """, (eco,))
+            top_pat = cur.fetchone()
+
+            # Самый провальный диапазон рейтинга (N >= 5)
+            cur.execute("""
+                SELECT
+                    CASE
+                        WHEN opp_rating < 2500 THEN '<2500'
+                        WHEN opp_rating < 2600 THEN '2500-2600'
+                        WHEN opp_rating < 2700 THEN '2600-2700'
+                        ELSE '2700+'
+                    END as rng,
+                    COUNT(*) as cnt,
+                    100.0 * SUM(CASE WHEN won=1 THEN 1.0 WHEN draw=1 THEN 0.5 ELSE 0.0 END) / COUNT(*) as wr
+                FROM games
+                WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0
+                GROUP BY rng
+                HAVING cnt >= 5
+                ORDER BY wr ASC
+                LIMIT 1
+            """, (eco,))
+            worst_rng = cur.fetchone()
+
+            tips = []
             if blunders:
-                peak_mn, peak_cnt, _ = blunders[0]
-                w(f"    • Критический переход: ход {peak_mn} ({peak_cnt} ошибок) — притормози на 0.3 сек и проверь тактику.")
+                tips.append(f"проверка тактики на {blunders[0][0]}-м ходу")
             if timeout_pct > 28:
-                w(f"    • Доля флагов {timeout_pct:.0f}% — первые 8 ходов играй по шпаргалке быстрее 0.6 сек/ход.")
-            if score < 43:
-                w(f"    • Низкий винрейт ({score:.1f}%) — избегай ранних разменных упрощений в пользу соперника и развивай фигуры перед атакой.")
-            w()
+                tips.append(f"первые 5 ходов по шаблону (<0.6 с/ход, флаги {timeout_pct:.0f}%)")
+            if top_pat and top_pat[2] < 50:
+                label_pat = PATTERN_LABELS.get(top_pat[0], top_pat[0])
+                tips.append(f"{label_pat} ({top_pat[1]}x, очки {top_pat[2]:.0f}%)")
+            if worst_rng and worst_rng[2] < 40:
+                tips.append(f"провал против {worst_rng[0]} ({worst_rng[2]:.0f}% очков)")
+            if tips:
+                w.w(f"• Фокус: {'; '.join(tips)}.")
+            w.w("")
 
     conn.close()
-    print(f"\n✅ {path}")

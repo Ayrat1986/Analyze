@@ -1,33 +1,16 @@
-# Домашняя работа: D14
-# Winrate: 30.0%
+# Домашняя работа: D14 (10 партий, Очки 30.0%)
 # ACPL: деб 16 / мит 72 / энд 49
-# Eval после дебюта: +39.8
-# Линия-убийца: 1.Nf3 c6 2.c4 d5 3.cxd5 cxd5 4.d4 Nc6 5.Nc3 Nf6 6.Bf4 Bf5 7.e3 e6 8.Bd3 Bg4 (9 зевков)
-# Окно уязвимости: 21-30 (20 зевков)
-# Точка невозврата: после 32-го хода (100% поражений)
+# Линия-убийца: 1.Nf3 c6 2.c4 d5 3.cxd5 cxd5 4.d4 Nc6 5.Nc3 Nf6 6.Bf4 Bf5 7.e3 e6 (9 зевков)
 
-# Позиция 1: Ход 32, потеря 1000 CP
-FEN: 2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8 b - - 0 32
-Лучший ход (Stockfish): Rxf2+
-Ссылка: https://lichess.org/analysis/standard/2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8_b_-_-_0_32
+# Позиция 1: Ход 32, потеря 1000 CP | Твой ход: Qh5 | Лучший: Rxf2+
+Партия: https://www.chess.com/game/live/186864217470
+Разбор: https://lichess.org/analysis/standard/2R5/p4pk1/5rp1/4q3/7Q/P5PP/5P1K/8_b_-_-_0_32
 
-# Позиция 2: Ход 39, потеря 1000 CP
-FEN: 8/6k1/1p4pp/6p1/3N4/P3PR1P/5nPK/5r2 b - - 3 39
-Лучший ход (Stockfish): Rh1+
-Ссылка: https://lichess.org/analysis/standard/8/6k1/1p4pp/6p1/3N4/P3PR1P/5nPK/5r2_b_-_-_3_39
+# Позиция 2: Ход 39, потеря 1000 CP | Твой ход: h5 | Лучший: Rh1+
+Партия: https://www.chess.com/game/live/186670629640
+Разбор: https://lichess.org/analysis/standard/8/6k1/1p4pp/6p1/3N4/P3PR1P/5nPK/5r2_b_-_-_3_39
 
-# Позиция 3: Ход 40, потеря 1000 CP
-FEN: 8/6k1/1p4p1/6pp/3N4/P3PRKP/5nP1/5r2 b - - 1 40
-Лучший ход (Stockfish): h4+
-Ссылка: https://lichess.org/analysis/standard/8/6k1/1p4p1/6pp/3N4/P3PRKP/5nP1/5r2_b_-_-_1_40
-
-# Позиция 4: Ход 29, потеря 1000 CP
-FEN: 2R4k/p5p1/Np5p/n2QP1n1/5r2/1P3P1q/P3BP2/6K1 b - - 1 29
-Лучший ход (Stockfish): Qxc8
-Ссылка: https://lichess.org/analysis/standard/2R4k/p5p1/Np5p/n2QP1n1/5r2/1P3P1q/P3BP2/6K1_b_-_-_1_29
-
-# Позиция 5: Ход 27, потеря 705 CP
-FEN: 3r2r1/1p3k2/p1qB1p1Q/2P1pp1p/1P1n3P/P1R2PP1/5K2/3R4 b - - 1 27
-Лучший ход (Stockfish): Rxd6
-Ссылка: https://lichess.org/analysis/standard/3r2r1/1p3k2/p1qB1p1Q/2P1pp1p/1P1n3P/P1R2PP1/5K2/3R4_b_-_-_1_27
+# Позиция 3: Ход 29, потеря 1000 CP | Твой ход: Kh7 | Лучший: Qxc8
+Партия: https://www.chess.com/game/live/184269438254
+Разбор: https://lichess.org/analysis/standard/2R4k/p5p1/Np5p/n2QP1n1/5r2/1P3P1q/P3BP2/6K1_b_-_-_1_29
 

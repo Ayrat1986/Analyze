@@ -1,33 +1,16 @@
-# Домашняя работа: D07
-# Winrate: 45.5%
+# Домашняя работа: D07 (11 партий, Очки 45.5%)
 # ACPL: деб 30 / мит 64 / энд 69
-# Eval после дебюта: +125.5
-# Линия-убийца: 1.d4 d5 2.Nf3 Nf6 3.c4 Nc6 4.Nc3 Bg4 5.cxd5 Nxd5 6.e4 Bxf3 7.gxf3 Nf6 8.d5 Ne5 (8 зевков)
-# Окно уязвимости: 31+ (14 зевков)
-# Точка невозврата: после 38-го хода (100% поражений)
+# Линия-убийца: 1.d4 d5 2.Nf3 Nf6 3.c4 Nc6 4.Nc3 Bg4 5.cxd5 Nxd5 6.e4 Bxf3 7.gxf3 Nf6 (8 зевков)
 
-# Позиция 1: Ход 38, потеря 899 CP
-FEN: 3r4/p1k1b3/2B5/1Pp2pp1/P3p2P/1K2P3/5r2/1R4R1 w - - 0 38
-Лучший ход (Stockfish): Rbd1
-Ссылка: https://lichess.org/analysis/standard/3r4/p1k1b3/2B5/1Pp2pp1/P3p2P/1K2P3/5r2/1R4R1_w_-_-_0_38
+# Позиция 1: Ход 38, потеря 899 CP | Твой ход: hxg5 | Лучший: Rbd1
+Партия: https://www.chess.com/game/live/186930166926
+Разбор: https://lichess.org/analysis/standard/3r4/p1k1b3/2B5/1Pp2pp1/P3p2P/1K2P3/5r2/1R4R1_w_-_-_0_38
 
-# Позиция 2: Ход 32, потеря 715 CP
-FEN: 6rk/5Rpp/p4n2/6Q1/5P2/6P1/Pq3P1P/4R1K1 b - - 6 32
-Лучший ход (Stockfish): Ne4
-Ссылка: https://lichess.org/analysis/standard/6rk/5Rpp/p4n2/6Q1/5P2/6P1/Pq3P1P/4R1K1_b_-_-_6_32
+# Позиция 2: Ход 32, потеря 715 CP | Твой ход: Nd5 | Лучший: Ne4
+Партия: https://www.chess.com/game/live/173684452174
+Разбор: https://lichess.org/analysis/standard/6rk/5Rpp/p4n2/6Q1/5P2/6P1/Pq3P1P/4R1K1_b_-_-_6_32
 
-# Позиция 3: Ход 17, потеря 712 CP
-FEN: 2krr3/ppp2ppp/2n5/3n4/3P1P1P/P3P3/2Q1qP2/R1B2K1R w - - 0 17
-Лучший ход (Stockfish): Qxe2
-Ссылка: https://lichess.org/analysis/standard/2krr3/ppp2ppp/2n5/3n4/3P1P1P/P3P3/2Q1qP2/R1B2K1R_w_-_-_0_17
-
-# Позиция 4: Ход 15, потеря 596 CP
-FEN: r2q1rk1/pp2p1bp/2p1bpp1/8/2QPNn2/4PB2/PP4PP/R1B2RK1 w - - 0 15
-Лучший ход (Stockfish): Qb4
-Ссылка: https://lichess.org/analysis/standard/r2q1rk1/pp2p1bp/2p1bpp1/8/2QPNn2/4PB2/PP4PP/R1B2RK1_w_-_-_0_15
-
-# Позиция 5: Ход 45, потеря 515 CP
-FEN: 8/1pk5/2p4r/p7/P2R4/1PKB4/8/8 b - - 8 45
-Лучший ход (Stockfish): Rh8
-Ссылка: https://lichess.org/analysis/standard/8/1pk5/2p4r/p7/P2R4/1PKB4/8/8_b_-_-_8_45
+# Позиция 3: Ход 17, потеря 712 CP | Твой ход: Kxe2 | Лучший: Qxe2
+Партия: https://www.chess.com/game/live/187199696084
+Разбор: https://lichess.org/analysis/standard/2krr3/ppp2ppp/2n5/3n4/3P1P1P/P3P3/2Q1qP2/R1B2K1R_w_-_-_0_17
 

@@ -1,10 +1,10 @@
 # ============================================================
-# analysis/dashboard_index_ext.py — v28.2
+# analysis/dashboard_index_ext.py — v29.0
 # Расширенные сводки для 00_INDEX.txt:
 #   • session_trend_extended   — тренд сессии с AvgOpp и Perf
 #   • opening_moves_summary    — дебюты по цвету и первым 4 ходам (SAN)
 #   • lag_and_timeout_summary  — лаги (мин/макс потерянных сек) и флаги при +3.0
-#   • dynamic_today_actions    — динамические рекомендации по свежим метрикам
+#   • dynamic_today_actions    — динамические рекомендации (синхронизировано с ВЕРДИКТ)
 # ============================================================
 import json
 import re
@@ -27,7 +27,6 @@ def _format_plies_to_san(plies: list[str], max_full_moves: int = 4) -> str:
 
     trimmed = plies[: max_full_moves * 2]
 
-    # Если токены в формате UCI (e2e4, g1f3) — конвертируем в SAN через python-chess
     if any(_UCI_TOKEN_RE.match(t) for t in trimmed):
         try:
             import chess
@@ -342,7 +341,7 @@ def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90)) -> list[dict]
 def dynamic_today_actions(dynamics: list[dict], lag_stats: list[dict]) -> list[str]:
     """
     Формирует актуальные действия на сегодня на базе свежих метрик
-    1д / 2д / 90д вместо статичных заглушек.
+    1д / 2д / 90д (без противоречий с блоком ВЕРДИКТ).
     """
     day1 = next((d for d in dynamics if d.get("window") == "1 день"), None)
     day2 = next((d for d in dynamics if d.get("window") == "2 дня"), None)
@@ -357,15 +356,26 @@ def dynamic_today_actions(dynamics: list[dict], lag_stats: list[dict]) -> list[s
         d_gs = short.get("delta_gs", 0)
         d_as = short.get("delta_as", 0)
         aggr_r = short.get("aggr_r", 2530)
+        win_short = short.get("win_rate", 0.0)
+        acpl_short = short.get("acpl", 0.0)
+        acpl_90 = day90.get("acpl", 57.5)
+        avg_t_short = short.get("avg_time") or 0.0
+        avg_t_90 = day90.get("avg_time") or 1.15
 
-        if p90_short >= 95 or d_gs < -30:
+        is_haste = (d_gs < -30) and not (win_short > 55.0 and acpl_short <= acpl_90 + 6.0)
+        if p90_short >= 95 or is_haste:
             actions.append(
                 f"На ходах 16–25 — микро-пауза 0.2 сек: проверь шахи и коневые вилки (P90 = {p90_short})  → 04_psych_focus.txt"
             )
         elif d_gs > 30:
-            actions.append(
-                f"Ускорь дебют и простые ходы: перекос в счёт (ΔGS = {d_gs:+d}) сжигает банк времени  → 05_psych_state.txt"
-            )
+            if avg_t_short > 0 and avg_t_short <= avg_t_90:
+                actions.append(
+                    f"Держи текущий ритм ({avg_t_short:.2f} с/ход, ΔGS = {d_gs:+d}): пиковая точность без затягивания → 05_psych_state.txt"
+                )
+            else:
+                actions.append(
+                    f"Ускорь дебют и простые ходы: перекос в счёт (ΔGS = {d_gs:+d}, {avg_t_short:.2f} с/ход) жжёт время  → 05_psych_state.txt"
+                )
 
         if d_as > 40 or (lag1 and lag1.get("timeouts_winning", 0) > 0):
             actions.append(

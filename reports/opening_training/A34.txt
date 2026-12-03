@@ -1,33 +1,16 @@
-# Домашняя работа: A34
-# Winrate: 50.0%
+# Домашняя работа: A34 (18 партий, Очки 52.8%)
 # ACPL: деб 22 / мит 51 / энд 48
-# Eval после дебюта: +34.6
-# Линия-убийца: 1.d4 c5 2.c4 cxd4 3.Nf3 Nc6 4.Nxd4 Nf6 5.Nc3 g6 6.e3 Bg7 7.Be2 O-O 8.O-O d6 (10 зевков)
-# Окно уязвимости: 31+ (23 зевков)
-# Точка невозврата: после 41-го хода (100% поражений)
+# Линия-убийца: 1.d4 c5 2.c4 cxd4 3.Nf3 Nc6 4.Nxd4 Nf6 5.Nc3 g6 6.e3 Bg7 7.Be2 O-O (10 зевков)
 
-# Позиция 1: Ход 33, потеря 1000 CP
-FEN: 3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1 w - - 0 33
-Лучший ход (Stockfish): Rd6
-Ссылка: https://lichess.org/analysis/standard/3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1_w_-_-_0_33
+# Позиция 1: Ход 33, потеря 1000 CP | Твой ход: exd4 | Лучший: Rd6
+Партия: https://www.chess.com/game/live/188193344686
+Разбор: https://lichess.org/analysis/standard/3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1_w_-_-_0_33
 
-# Позиция 2: Ход 31, потеря 878 CP
-FEN: 5k2/1p4bp/p2p4/1q1Ppp2/1P6/nB4P1/1B2QP1P/6K1 w - - 0 31
-Лучший ход (Stockfish): Qh5
-Ссылка: https://lichess.org/analysis/standard/5k2/1p4bp/p2p4/1q1Ppp2/1P6/nB4P1/1B2QP1P/6K1_w_-_-_0_31
+# Позиция 2: Ход 31, потеря 878 CP | Твой ход: Qc2 | Лучший: Qh5
+Партия: https://www.chess.com/game/live/187932728958
+Разбор: https://lichess.org/analysis/standard/5k2/1p4bp/p2p4/1q1Ppp2/1P6/nB4P1/1B2QP1P/6K1_w_-_-_0_31
 
-# Позиция 3: Ход 25, потеря 725 CP
-FEN: 4Qbk1/1r3p1p/4p3/p2p1p2/3P1B2/2P4P/Pq3PP1/2R3K1 w - - 4 25
-Лучший ход (Stockfish): Re1
-Ссылка: https://lichess.org/analysis/standard/4Qbk1/1r3p1p/4p3/p2p1p2/3P1B2/2P4P/Pq3PP1/2R3K1_w_-_-_4_25
-
-# Позиция 4: Ход 32, потеря 623 CP
-FEN: 8/5p1k/p4qpp/8/5PQ1/4P2K/5P1P/3r4 w - - 1 32
-Лучший ход (Stockfish): Qxd1
-Ссылка: https://lichess.org/analysis/standard/8/5p1k/p4qpp/8/5PQ1/4P2K/5P1P/3r4_w_-_-_1_32
-
-# Позиция 5: Ход 47, потеря 601 CP
-FEN: 8/R4pk1/5rp1/P6p/7P/6R1/r5PK/8 w - - 0 47
-Лучший ход (Stockfish): Kh3
-Ссылка: https://lichess.org/analysis/standard/8/R4pk1/5rp1/P6p/7P/6R1/r5PK/8_w_-_-_0_47
+# Позиция 3: Ход 25, потеря 725 CP | Твой ход: Bh6 | Лучший: Re1
+Партия: https://www.chess.com/game/live/186550542002
+Разбор: https://lichess.org/analysis/standard/4Qbk1/1r3p1p/4p3/p2p1p2/3P1B2/2P4P/Pq3PP1/2R3K1_w_-_-_4_25
 

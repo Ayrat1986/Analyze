@@ -1,33 +1,16 @@
-# Домашняя работа: E43
-# Winrate: 38.5%
+# Домашняя работа: E43 (13 партий, Очки 38.5%)
 # ACPL: деб 14 / мит 71 / энд 50
-# Eval после дебюта: +53.6
-# Линия-убийца: 1.d4 Nf6 2.c4 e6 3.Nc3 b6 4.Nf3 Bb7 5.e3 Bb4 6.Be2 O-O 7.Bd2 Re8 8.Rc1 d5 (8 зевков)
-# Окно уязвимости: 21-30 (21 зевков)
-# Точка невозврата: после 30-го хода (100% поражений)
+# Линия-убийца: 1.d4 Nf6 2.c4 e6 3.Nc3 b6 4.Nf3 Bb7 5.e3 Bb4 6.Be2 O-O 7.Bd2 Re8 (8 зевков)
 
-# Позиция 1: Ход 47, потеря 1000 CP
-FEN: 8/6pk/5p1p/8/2p5/3q2R1/6PP/5Q1K w - - 8 47
-Лучший ход (Stockfish): Rxd3
-Ссылка: https://lichess.org/analysis/standard/8/6pk/5p1p/8/2p5/3q2R1/6PP/5Q1K_w_-_-_8_47
+# Позиция 1: Ход 47, потеря 1000 CP | Твой ход: h3 | Лучший: Rxd3
+Партия: https://www.chess.com/game/live/184736960288
+Разбор: https://lichess.org/analysis/standard/8/6pk/5p1p/8/2p5/3q2R1/6PP/5Q1K_w_-_-_8_47
 
-# Позиция 2: Ход 48, потеря 1000 CP
-FEN: 8/6pk/5p1p/8/2p5/6RP/6P1/3q1Q1K w - - 1 48
-Лучший ход (Stockfish): Qxd1
-Ссылка: https://lichess.org/analysis/standard/8/6pk/5p1p/8/2p5/6RP/6P1/3q1Q1K_w_-_-_1_48
+# Позиция 2: Ход 20, потеря 834 CP | Твой ход: Qxf5 | Лучший: exd4
+Партия: https://www.chess.com/game/live/186054737042
+Разбор: https://lichess.org/analysis/standard/2rq1rk1/pb4pp/3n1n2/2p2p2/3p1N2/1P2PP2/PBQ1B1PP/3R1RK1_w_-_-_0_20
 
-# Позиция 3: Ход 20, потеря 834 CP
-FEN: 2rq1rk1/pb4pp/3n1n2/2p2p2/3p1N2/1P2PP2/PBQ1B1PP/3R1RK1 w - - 0 20
-Лучший ход (Stockfish): exd4
-Ссылка: https://lichess.org/analysis/standard/2rq1rk1/pb4pp/3n1n2/2p2p2/3p1N2/1P2PP2/PBQ1B1PP/3R1RK1_w_-_-_0_20
-
-# Позиция 4: Ход 19, потеря 726 CP
-FEN: 5rk1/pbpn1ppp/1p1pr3/7q/2P1P3/1P3P2/PBQ1BP1P/R5RK w - - 5 19
-Лучший ход (Stockfish): Rxg7+
-Ссылка: https://lichess.org/analysis/standard/5rk1/pbpn1ppp/1p1pr3/7q/2P1P3/1P3P2/PBQ1BP1P/R5RK_w_-_-_5_19
-
-# Позиция 5: Ход 18, потеря 594 CP
-FEN: r4rk1/1bp3pp/1p1pp2q/5p2/P1PPn3/4PN1P/1BQ1BKP1/R2R4 w - - 1 18
-Лучший ход (Stockfish): Kg1
-Ссылка: https://lichess.org/analysis/standard/r4rk1/1bp3pp/1p1pp2q/5p2/P1PPn3/4PN1P/1BQ1BKP1/R2R4_w_-_-_1_18
+# Позиция 3: Ход 19, потеря 726 CP | Твой ход: Rg3 | Лучший: Rxg7+
+Партия: https://www.chess.com/game/live/186613094796
+Разбор: https://lichess.org/analysis/standard/5rk1/pbpn1ppp/1p1pr3/7q/2P1P3/1P3P2/PBQ1BP1P/R5RK_w_-_-_5_19
 

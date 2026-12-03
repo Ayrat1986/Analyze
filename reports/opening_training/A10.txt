@@ -1,33 +1,16 @@
-# Домашняя работа: A10
-# Winrate: 41.2%
+# Домашняя работа: A10 (17 партий, Очки 47.1%)
 # ACPL: деб 32 / мит 56 / энд 32
-# Eval после дебюта: -68.9
-# Линия-убийца: 1.c4 d5 2.cxd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Bd2 Nc6 7.e3 O-O-O 8.a3 e5 (9 зевков)
-# Окно уязвимости: 31+ (19 зевков)
-# Точка невозврата: после 29-го хода (100% поражений)
+# Линия-убийца: 1.c4 d5 2.cxd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Bd2 Nc6 7.e3 O-O-O (9 зевков)
 
-# Позиция 1: Ход 18, потеря 1000 CP
-FEN: 2k4r/Qbp2ppp/1p1b1n2/7q/N6P/6P1/PP1r1P2/2R1R1K1 b - - 5 18
-Лучший ход (Stockfish): Nd7
-Ссылка: https://lichess.org/analysis/standard/2k4r/Qbp2ppp/1p1b1n2/7q/N6P/6P1/PP1r1P2/2R1R1K1_b_-_-_5_18
+# Позиция 1: Ход 18, потеря 1000 CP | Твой ход: Qf3 | Лучший: Nd7
+Партия: https://www.chess.com/game/live/186060864762
+Разбор: https://lichess.org/analysis/standard/2k4r/Qbp2ppp/1p1b1n2/7q/N6P/6P1/PP1r1P2/2R1R1K1_b_-_-_5_18
 
-# Позиция 2: Ход 37, потеря 653 CP
-FEN: 5k2/5p2/3p1n2/1p1P1BQ1/6P1/1P5P/P3RPK1/q1r5 w - - 7 37
-Лучший ход (Stockfish): Qh6+
-Ссылка: https://lichess.org/analysis/standard/5k2/5p2/3p1n2/1p1P1BQ1/6P1/1P5P/P3RPK1/q1r5_w_-_-_7_37
+# Позиция 2: Ход 37, потеря 653 CP | Твой ход: Qf4 | Лучший: Qh6+
+Партия: https://www.chess.com/game/live/185269675598
+Разбор: https://lichess.org/analysis/standard/5k2/5p2/3p1n2/1p1P1BQ1/6P1/1P5P/P3RPK1/q1r5_w_-_-_7_37
 
-# Позиция 3: Ход 26, потеря 653 CP
-FEN: 4rrk1/1p4p1/p2p3p/2pP2q1/2P1BR2/1P2P3/P6P/2RQ2K1 w - - 5 26
-Лучший ход (Stockfish): Bg2
-Ссылка: https://lichess.org/analysis/standard/4rrk1/1p4p1/p2p3p/2pP2q1/2P1BR2/1P2P3/P6P/2RQ2K1_w_-_-_5_26
-
-# Позиция 4: Ход 43, потеря 633 CP
-FEN: 8/7r/2k5/1p4p1/1R6/PP4KP/8/8 w - - 5 43
-Лучший ход (Stockfish): Rd4
-Ссылка: https://lichess.org/analysis/standard/8/7r/2k5/1p4p1/1R6/PP4KP/8/8_w_-_-_5_43
-
-# Позиция 5: Ход 45, потеря 627 CP
-FEN: 2nr3k/6p1/5P1p/8/3B4/4Q1P1/P1BR4/5K1q w - - 6 45
-Лучший ход (Stockfish): Ke2
-Ссылка: https://lichess.org/analysis/standard/2nr3k/6p1/5P1p/8/3B4/4Q1P1/P1BR4/5K1q_w_-_-_6_45
+# Позиция 3: Ход 26, потеря 653 CP | Твой ход: Rg4 | Лучший: Bg2
+Партия: https://www.chess.com/game/live/173906703328
+Разбор: https://lichess.org/analysis/standard/4rrk1/1p4p1/p2p3p/2pP2q1/2P1BR2/1P2P3/P6P/2RQ2K1_w_-_-_5_26
 

@@ -262,3 +262,49 @@
 [2026-12-03 12:01:59] END   12_coach.py — OK
 [2026-12-03 12:01:59] START 13_dashboard_final.py
 [2026-12-03 12:02:09] END   13_dashboard_final.py — OK
+[2026-12-03 15:23:25] START 00_data_quality.py
+[2026-12-03 15:23:25] END   00_data_quality.py — OK
+[2026-12-03 15:23:25] START 01_fetch_chess_api.py
+[2026-12-03 15:23:29] END   01_fetch_chess_api.py — OK
+[2026-12-03 15:23:29] START 02_analyze_stockfish.py
+[2026-12-03 15:23:29] END   02_analyze_stockfish.py — OK
+[2026-12-03 15:23:29] START 04_export_csv.py
+[2026-12-03 15:23:32] END   04_export_csv.py — OK
+[2026-12-03 15:23:32] START 05_openings.py
+[2026-12-03 15:23:54] END   05_openings.py — OK
+[2026-12-03 15:23:54] START 06_middlegame.py
+[2026-12-03 15:24:11] END   06_middlegame.py — OK
+[2026-12-03 15:24:11] START 07_endgame.py
+[2026-12-03 15:24:12] END   07_endgame.py — OK
+[2026-12-03 15:24:12] START 08_psych_focus.py
+[2026-12-03 15:24:12] END   08_psych_focus.py — OK
+[2026-12-03 15:24:12] START 09_psych_state.py
+[2026-12-03 15:24:15] END   09_psych_state.py — OK
+[2026-12-03 15:24:15] START 10_psych_rating.py
+[2026-12-03 15:24:16] END   10_psych_rating.py — OK
+[2026-12-03 15:24:16] START 11_psych_opponents.py
+[2026-12-03 15:24:24] END   11_psych_opponents.py — OK
+[2026-12-03 15:24:24] START 12_coach.py
+[2026-12-03 15:24:25] END   12_coach.py — OK
+[2026-12-03 15:24:25] START 13_dashboard_final.py
+[2026-12-03 15:24:39] END   13_dashboard_final.py — OK
+[2026-12-03 15:56:22] START 00_data_quality.py
+[2026-12-03 15:56:23] END   00_data_quality.py — OK
+[2026-12-03 15:56:23] START 04_export_csv.py
+[2026-12-03 15:56:27] END   04_export_csv.py — OK
+[2026-12-03 15:56:27] START 05_openings.py
+[2026-12-03 15:56:43] END   05_openings.py — OK
+[2026-12-03 15:56:43] START 06_middlegame.py
+[2026-12-03 15:57:09] END   06_middlegame.py — OK
+[2026-12-03 15:57:09] START 07_endgame.py
+[2026-12-03 15:57:10] END   07_endgame.py — OK
+[2026-12-03 15:57:10] START 08_psych_focus.py
+[2026-12-03 15:57:10] END   08_psych_focus.py — OK
+[2026-12-03 15:57:10] START 09_psych_state.py
+[2026-12-03 15:57:15] END   09_psych_state.py — OK
+[2026-12-03 15:57:15] START 13_dashboard_final.py
+[2026-12-03 15:57:22] END   13_dashboard_final.py — OK
+[2026-12-03 16:07:47] START 13_dashboard_final.py
+[2026-12-03 16:07:52] END   13_dashboard_final.py — OK
+[2026-12-03 16:09:52] START 13_dashboard_final.py
+[2026-12-03 16:09:57] END   13_dashboard_final.py — OK

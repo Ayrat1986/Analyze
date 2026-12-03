@@ -1,33 +1,16 @@
-# Домашняя работа: D06
-# Winrate: 44.4%
+# Домашняя работа: D06 (18 партий, Очки 50.0%)
 # ACPL: деб 27 / мит 57 / энд 35
-# Eval после дебюта: +12.8
-# Линия-убийца: 1.d4 d5 2.c4 Nf6 3.cxd5 Qxd5 4.Nc3 Qa5 5.Nf3 Nc6 6.Bd2 Bg4 7.e3 O-O-O 8.Be2 e5 (8 зевков)
-# Окно уязвимости: 21-30 (28 зевков)
-# Точка невозврата: после 25-го хода (100% поражений)
+# Линия-убийца: 1.d4 d5 2.c4 Nf6 3.cxd5 Qxd5 4.Nc3 Qa5 5.Nf3 Nc6 6.Bd2 Bg4 7.e3 O-O-O (8 зевков)
 
-# Позиция 1: Ход 46, потеря 1000 CP
-FEN: 4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8 w - - 4 46
-Лучший ход (Stockfish): Qxg6#
-Ссылка: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
+# Позиция 1: Ход 46, потеря 1000 CP | Твой ход: Qxg8 | Лучший: Qxg6#
+Партия: https://www.chess.com/game/live/188112562626
+Разбор: https://lichess.org/analysis/standard/4Q1q1/p5b1/5Rpk/8/4p1K1/4P1P1/5P1r/8_w_-_-_4_46
 
-# Позиция 2: Ход 30, потеря 1000 CP
-FEN: 5rk1/5ppp/1pB5/3P4/4N3/Q4P2/PP3KR1/2q4r w - - 6 30
-Лучший ход (Stockfish): Nf6+
-Ссылка: https://lichess.org/analysis/standard/5rk1/5ppp/1pB5/3P4/4N3/Q4P2/PP3KR1/2q4r_w_-_-_6_30
+# Позиция 2: Ход 30, потеря 1000 CP | Твой ход: Qc3 | Лучший: Nf6+
+Партия: https://www.chess.com/game/live/184617483558
+Разбор: https://lichess.org/analysis/standard/5rk1/5ppp/1pB5/3P4/4N3/Q4P2/PP3KR1/2q4r_w_-_-_6_30
 
-# Позиция 3: Ход 23, потеря 1000 CP
-FEN: 2r5/pQpk2p1/1p2pp2/1N1Pnb1p/2P5/4P1Pq/PP3P1P/R4RK1 w - - 1 23
-Лучший ход (Stockfish): Nd4
-Ссылка: https://lichess.org/analysis/standard/2r5/pQpk2p1/1p2pp2/1N1Pnb1p/2P5/4P1Pq/PP3P1P/R4RK1_w_-_-_1_23
-
-# Позиция 4: Ход 23, потеря 930 CP
-FEN: 1k1r3r/1pp2p1p/5P2/p1n5/1nP5/K4N1B/PP5P/4R2R w - - 1 23
-Лучший ход (Stockfish): Bf5
-Ссылка: https://lichess.org/analysis/standard/1k1r3r/1pp2p1p/5P2/p1n5/1nP5/K4N1B/PP5P/4R2R_w_-_-_1_23
-
-# Позиция 5: Ход 21, потеря 733 CP
-FEN: 5rk1/pp3pp1/5p1p/4n3/Q7/4P3/P2qBPKP/4R3 b - - 1 21
-Лучший ход (Stockfish): Qxe1
-Ссылка: https://lichess.org/analysis/standard/5rk1/pp3pp1/5p1p/4n3/Q7/4P3/P2qBPKP/4R3_b_-_-_1_21
+# Позиция 3: Ход 23, потеря 1000 CP | Твой ход: Rad1 | Лучший: Nd4
+Партия: https://www.chess.com/game/live/173806667552
+Разбор: https://lichess.org/analysis/standard/2r5/pQpk2p1/1p2pp2/1N1Pnb1p/2P5/4P1Pq/PP3P1P/R4RK1_w_-_-_1_23
 

@@ -1,33 +1,16 @@
-# Домашняя работа: D18
-# Winrate: 20.0%
+# Домашняя работа: D18 (10 партий, Очки 25.0%)
 # ACPL: деб 14 / мит 49 / энд 91
-# Eval после дебюта: +71.0
-# Линия-убийца: 1.d4 c6 2.c4 d5 3.Nc3 Nf6 4.Nf3 dxc4 5.a4 Bf5 6.e3 Nbd7 7.Bxc4 Qc7 8.O-O e6 (11 зевков)
-# Окно уязвимости: 31+ (26 зевков)
-# Точка невозврата: после 41-го хода (100% поражений)
+# Линия-убийца: 1.d4 c6 2.c4 d5 3.Nc3 Nf6 4.Nf3 dxc4 5.a4 Bf5 6.e3 Nbd7 7.Bxc4 Qc7 (11 зевков)
 
-# Позиция 1: Ход 37, потеря 922 CP
-FEN: 3r2k1/p4pp1/1p2p1n1/b1q3Pp/P1P2B1P/5Q2/5PK1/R1R5 b - - 2 37
-Лучший ход (Stockfish): Nxh4+
-Ссылка: https://lichess.org/analysis/standard/3r2k1/p4pp1/1p2p1n1/b1q3Pp/P1P2B1P/5Q2/5PK1/R1R5_b_-_-_2_37
+# Позиция 1: Ход 37, потеря 922 CP | Твой ход: Qf5 | Лучший: Nxh4+
+Партия: https://www.chess.com/game/live/185480264508
+Разбор: https://lichess.org/analysis/standard/3r2k1/p4pp1/1p2p1n1/b1q3Pp/P1P2B1P/5Q2/5PK1/R1R5_b_-_-_2_37
 
-# Позиция 2: Ход 32, потеря 779 CP
-FEN: 6k1/1p3pp1/1q2p1p1/p2pP3/P2P2PQ/nP3N1P/2r2PK1/3R4 b - - 1 32
-Лучший ход (Stockfish): Rc6
-Ссылка: https://lichess.org/analysis/standard/6k1/1p3pp1/1q2p1p1/p2pP3/P2P2PQ/nP3N1P/2r2PK1/3R4_b_-_-_1_32
+# Позиция 2: Ход 32, потеря 779 CP | Твой ход: Qxb3 | Лучший: Rc6
+Партия: https://www.chess.com/game/live/184969139564
+Разбор: https://lichess.org/analysis/standard/6k1/1p3pp1/1q2p1p1/p2pP3/P2P2PQ/nP3N1P/2r2PK1/3R4_b_-_-_1_32
 
-# Позиция 3: Ход 25, потеря 734 CP
-FEN: 4r1rk/p2n1p1p/nqp1pPpQ/1p6/8/2B1R3/1PB2PPP/R5K1 b - - 6 25
-Лучший ход (Stockfish): Nf8
-Ссылка: https://lichess.org/analysis/standard/4r1rk/p2n1p1p/nqp1pPpQ/1p6/8/2B1R3/1PB2PPP/R5K1_b_-_-_6_25
-
-# Позиция 4: Ход 34, потеря 729 CP
-FEN: 3r1r2/1p3pk1/p1p4p/P2q1R2/3N3P/3QP3/1P4P1/6K1 w - - 5 34
-Лучший ход (Stockfish): Rxd5
-Ссылка: https://lichess.org/analysis/standard/3r1r2/1p3pk1/p1p4p/P2q1R2/3N3P/3QP3/1P4P1/6K1_w_-_-_5_34
-
-# Позиция 5: Ход 35, потеря 554 CP
-FEN: 1n2rn1k/p5rp/2p1qpPR/1p2p2Q/1B6/8/1PB2PP1/3R2K1 b - - 4 35
-Лучший ход (Stockfish): c5
-Ссылка: https://lichess.org/analysis/standard/1n2rn1k/p5rp/2p1qpPR/1p2p2Q/1B6/8/1PB2PP1/3R2K1_b_-_-_4_35
+# Позиция 3: Ход 25, потеря 734 CP | Твой ход: e5 | Лучший: Nf8
+Партия: https://www.chess.com/game/live/184968917730
+Разбор: https://lichess.org/analysis/standard/4r1rk/p2n1p1p/nqp1pPpQ/1p6/8/2B1R3/1PB2PPP/R5K1_b_-_-_6_25
 

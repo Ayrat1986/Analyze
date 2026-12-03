@@ -1,6 +1,5 @@
 # ============================================================
-# analysis/openings/anatomy.py — Анатомия дебютов (v28.2)
-# FIX: Вывод реального 6-ходового префикса в SAN без обрыва
+# analysis/openings/anatomy.py — Анатомия дебютов (v29.1)
 # ============================================================
 import os
 import sys
@@ -11,7 +10,7 @@ import _common
 from analysis.common import report_context
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import REPORTS_DIR, PLAYER, _uci_to_san
+from common import _uci_to_san
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 
@@ -28,14 +27,13 @@ def report_line_anatomy():
     rows = cur.fetchall()
 
     with report_context("line_anatomy") as w:
-        w.w_separator(title="АНАТОМИЯ ДЕБЮТОВ ПО ЛИНИЯМ (топ-6 ходов)")
+        w.w_separator(title="АНАТОМИЯ ДЕБЮТОВ ПО ЛИНИЯМ (первые 6 ходов)")
 
         if not rows:
             w.w("⚠️ Нет данных opening_line.")
             conn.close()
             return
 
-        # Группируем по первым 6 полным ходам (12 полуходов)
         lines = defaultdict(lambda: {
             "opening": "",
             "n": 0,
@@ -53,7 +51,7 @@ def report_line_anatomy():
                 continue
             key = " ".join(parts[:12])
             d = lines[key]
-            d["opening"] = opening or "Unknown"
+            d["opening"] = (opening or "Unknown").strip()
             d["prefix"] = key
             d["n"] += 1
             if won:
@@ -65,7 +63,7 @@ def report_line_anatomy():
             d["opp_sum"] += opp_rating or 0
 
         filtered = []
-        for key, d in lines.items():
+        for _, d in lines.items():
             if d["n"] >= 3:
                 winrate = (d["w"] + 0.5 * d["d"]) / d["n"] * 100
                 perf = (d["opp_sum"] / d["n"]) + (winrate / 100 - 0.5) * 800
@@ -93,29 +91,25 @@ def report_line_anatomy():
             key=lambda x: (x["winrate"], -x["n"]),
         )[:10]
 
-        w.w(f"Всего веток (n >= 3): {len(filtered)}")
+        w.w(f"Всего веток (n >= 3): {len(filtered)} | Показаны ветки с n >= 5")
         w.w()
 
-        if best:
-            w.w("📈 ЛИНИИ-КОЗЫРИ (winrate >= 60%, n >= 5):")
-            for l in best:
-                san_fmt = _uci_to_san(l["prefix"], max_moves=12, numbered=True)
-                w.w(f"  {l['opening'][:40]:<42} | {l['n']}п, {l['winrate']:.0f}%, ACPL {l['acpl']:.0f}")
-                w.w(f"    └─ {san_fmt}")
+        for title, bucket in [
+            ("📈 ЛИНИИ-КОЗЫРИ (очки >= 60%, n >= 5):", best),
+            ("📉 ЛИНИИ-УБИЙЦЫ (очки <= 40%, n >= 5):", worst),
+        ]:
+            w.w(title)
+            if not bucket:
+                w.w("  ⚠️ Нет подходящих линий.")
                 w.w()
-        else:
-            w.w("  ⚠️ Нет линий с winrate >= 60% и n >= 5.")
-            w.w()
-
-        if worst:
-            w.w("📉 ЛИНИИ-УБИЙЦЫ (winrate <= 40%, n >= 5):")
-            for l in worst:
+                continue
+            for l in bucket:
                 san_fmt = _uci_to_san(l["prefix"], max_moves=12, numbered=True)
-                w.w(f"  {l['opening'][:40]:<42} | {l['n']}п, {l['winrate']:.0f}%, ACPL {l['acpl']:.0f}")
-                w.w(f"    └─ {san_fmt}")
-                w.w()
-        else:
-            w.w("  ⚠️ Нет линий с winrate <= 40% и n >= 5.")
+                op_short = l["opening"][:32].strip()
+                w.w(
+                    f"  {san_fmt:<42} | {l['n']:>2}п, {l['winrate']:>4.0f}%, "
+                    f"ACPL {l['acpl']:.0f}/{l['acpl_mid']:.0f}, Perf {l['perf']:.0f} ({op_short})"
+                )
             w.w()
 
     conn.close()

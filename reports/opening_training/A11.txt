@@ -1,33 +1,16 @@
-# Домашняя работа: A11
-# Winrate: 58.6%
+# Домашняя работа: A11 (29 партий, Очки 58.6%)
 # ACPL: деб 24 / мит 62 / энд 40
-# Eval после дебюта: +30.7
-# Линия-убийца: 1.Nf3 d5 2.c4 c6 3.cxd5 cxd5 4.g3 Nf6 5.Bg2 Nc6 6.O-O Bf5 7.a3 e6 8.b4 Be7 (8 зевков)
-# Окно уязвимости: 31+ (56 зевков)
-# Точка невозврата: после 50-го хода (100% поражений)
+# Линия-убийца: 1.Nf3 d5 2.c4 c6 3.cxd5 cxd5 4.g3 Nf6 5.Bg2 Nc6 6.O-O Bf5 7.a3 e6 (8 зевков)
 
-# Позиция 1: Ход 51, потеря 1000 CP
-FEN: 4r1k1/1p4p1/7q/1PB5/1p4Q1/3P2K1/8/8 b - - 4 51
-Лучший ход (Stockfish): b3
-Ссылка: https://lichess.org/analysis/standard/4r1k1/1p4p1/7q/1PB5/1p4Q1/3P2K1/8/8_b_-_-_4_51
+# Позиция 1: Ход 51, потеря 1000 CP | Твой ход: Qe3+ | Лучший: b3
+Партия: https://www.chess.com/game/live/184524510980
+Разбор: https://lichess.org/analysis/standard/4r1k1/1p4p1/7q/1PB5/1p4Q1/3P2K1/8/8_b_-_-_4_51
 
-# Позиция 2: Ход 42, потеря 1000 CP
-FEN: 8/p4R2/1p4Rp/5B1k/3P2n1/4P1P1/3q1PK1/8 b - - 6 42
-Лучший ход (Stockfish): Qxf2+
-Ссылка: https://lichess.org/analysis/standard/8/p4R2/1p4Rp/5B1k/3P2n1/4P1P1/3q1PK1/8_b_-_-_6_42
+# Позиция 2: Ход 42, потеря 1000 CP | Твой ход: Nxe3+ | Лучший: Qxf2+
+Партия: https://www.chess.com/game/live/173013055668
+Разбор: https://lichess.org/analysis/standard/8/p4R2/1p4Rp/5B1k/3P2n1/4P1P1/3q1PK1/8_b_-_-_6_42
 
-# Позиция 3: Ход 49, потеря 1000 CP
-FEN: 6R1/p7/1p5p/7k/4qR2/6P1/5P2/4nK2 b - - 5 49
-Лучший ход (Stockfish): Qd3+
-Ссылка: https://lichess.org/analysis/standard/6R1/p7/1p5p/7k/4qR2/6P1/5P2/4nK2_b_-_-_5_49
-
-# Позиция 4: Ход 33, потеря 967 CP
-FEN: 1r4k1/6p1/p6p/1p6/3p2n1/3P2N1/PP2PPQq/4RK2 b - - 6 33
-Лучший ход (Stockfish): Ne3+
-Ссылка: https://lichess.org/analysis/standard/1r4k1/6p1/p6p/1p6/3p2n1/3P2N1/PP2PPQq/4RK2_b_-_-_6_33
-
-# Позиция 5: Ход 18, потеря 814 CP
-FEN: 2rqr1k1/pb1n2pp/3b4/2pp1p2/N3n3/1P2PP2/PB1N2PP/1BRQR1K1 b - - 0 18
-Лучший ход (Stockfish): Bxh2+
-Ссылка: https://lichess.org/analysis/standard/2rqr1k1/pb1n2pp/3b4/2pp1p2/N3n3/1P2PP2/PB1N2PP/1BRQR1K1_b_-_-_0_18
+# Позиция 3: Ход 33, потеря 967 CP | Твой ход: Qh4 | Лучший: Ne3+
+Партия: https://www.chess.com/game/live/184535536176
+Разбор: https://lichess.org/analysis/standard/1r4k1/6p1/p6p/1p6/3p2n1/3P2N1/PP2PPQq/4RK2_b_-_-_6_33
 

@@ -1,33 +1,16 @@
-# Домашняя работа: A54
-# Winrate: 38.5%
+# Домашняя работа: A54 (13 партий, Очки 38.5%)
 # ACPL: деб 28 / мит 48 / энд 40
-# Eval после дебюта: +60.5
-# Линия-убийца: 1.d4 d6 2.c4 Nf6 3.Nc3 e5 4.Nf3 exd4 5.Nxd4 c6 6.e3 Nbd7 7.b3 Nb6 8.Bb2 Be7 (6 зевков)
-# Окно уязвимости: 31+ (23 зевков)
-# Точка невозврата: после 54-го хода (100% поражений)
+# Линия-убийца: 1.d4 d6 2.c4 Nf6 3.Nc3 e5 4.Nf3 exd4 5.Nxd4 c6 6.e3 Nbd7 7.b3 Nb6 (6 зевков)
 
-# Позиция 1: Ход 54, потеря 1000 CP
-FEN: 8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8 w - - 2 54
-Лучший ход (Stockfish): Bxc2
-Ссылка: https://lichess.org/analysis/standard/8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8_w_-_-_2_54
+# Позиция 1: Ход 54, потеря 1000 CP | Твой ход: Kd4 | Лучший: Bxc2
+Партия: https://www.chess.com/game/live/188423994648
+Разбор: https://lichess.org/analysis/standard/8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8_w_-_-_2_54
 
-# Позиция 2: Ход 58, потеря 1000 CP
-FEN: 8/p1K5/r1p2k2/3bnpp1/8/8/8/8 w - - 0 58
-Лучший ход (Stockfish): Kd6
-Ссылка: https://lichess.org/analysis/standard/8/p1K5/r1p2k2/3bnpp1/8/8/8/8_w_-_-_0_58
+# Позиция 2: Ход 27, потеря 1000 CP | Твой ход: Qxd6 | Лучший: h4
+Партия: https://www.chess.com/game/live/173037620436
+Разбор: https://lichess.org/analysis/standard/6k1/2Q3p1/3p2b1/1NpPp2p/2PbP3/1P2q1PP/P5BK/8_w_-_-_1_27
 
-# Позиция 3: Ход 27, потеря 1000 CP
-FEN: 6k1/2Q3p1/3p2b1/1NpPp2p/2PbP3/1P2q1PP/P5BK/8 w - - 1 27
-Лучший ход (Stockfish): h4
-Ссылка: https://lichess.org/analysis/standard/6k1/2Q3p1/3p2b1/1NpPp2p/2PbP3/1P2q1PP/P5BK/8_w_-_-_1_27
-
-# Позиция 4: Ход 30, потеря 766 CP
-FEN: 2r1r1k1/1p3p2/6p1/Q6p/2BP4/PP2Pn1P/1B5q/1RR2K2 w - - 1 30
-Лучший ход (Stockfish): Qc3
-Ссылка: https://lichess.org/analysis/standard/2r1r1k1/1p3p2/6p1/Q6p/2BP4/PP2Pn1P/1B5q/1RR2K2_w_-_-_1_30
-
-# Позиция 5: Ход 36, потеря 721 CP
-FEN: 3R4/2r2ppk/1R4p1/r1P5/5P2/6PP/5P2/6K1 w - - 1 36
-Лучший ход (Stockfish): Rbb8
-Ссылка: https://lichess.org/analysis/standard/3R4/2r2ppk/1R4p1/r1P5/5P2/6PP/5P2/6K1_w_-_-_1_36
+# Позиция 3: Ход 30, потеря 766 CP | Твой ход: Qb6 | Лучший: Qc3
+Партия: https://www.chess.com/game/live/174365848326
+Разбор: https://lichess.org/analysis/standard/2r1r1k1/1p3p2/6p1/Q6p/2BP4/PP2Pn1P/1B5q/1RR2K2_w_-_-_1_30
 

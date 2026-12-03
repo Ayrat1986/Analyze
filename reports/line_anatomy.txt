@@ -1,52 +1,24 @@
 ============================================================
- АНАТОМИЯ ДЕБЮТОВ ПО ЛИНИЯМ (топ-6 ходов)
+ АНАТОМИЯ ДЕБЮТОВ ПО ЛИНИЯМ (первые 6 ходов)
 ============================================================
-Всего веток (n >= 3): 100
+Всего веток (n >= 3): 100 | Показаны ветки с n >= 5
 
-📈 ЛИНИИ-КОЗЫРИ (winrate >= 60%, n >= 5):
-  A43 Old Benoni Defense                     | 6п, 83%, ACPL 40
-    └─ 1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 e5 6.Nc3 Bb4
+📈 ЛИНИИ-КОЗЫРИ (очки >= 60%, n >= 5):
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 e5 6.Nc3 Bb4 |  6п,   83%, ACPL 40/45, Perf 2835 (A43 Old Benoni Defense)
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Bc4 Nc6 | 11п,   82%, ACPL 54/34, Perf 2785 (B01 Scandinavian Defense Mieses)
+  1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.Nf3 O-O 5.e3 d6 6.Be2 Nbd7 |  5п,   80%, ACPL 36/41, Perf 2823 (E61 Kings Indian Defense Semi Cl)
+  1.e4 d5 2.Nc3 d4 3.Nce2 c5 4.d3 Nc6 5.f4 e5 6.Nf3 exf4 |  5п,   80%, ACPL 37/40, Perf 2778 (B01 Scandinavian Defense Closed)
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.b4 Qxb4 5.Rb1 Qd6 6.Nf3 c6 |  7п,   79%, ACPL 67/67, Perf 2742 (B01 Scandinavian Defense Mieses)
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.Bc4 Bg4 6.O-O Nc6 |  7п,   71%, ACPL 51/50, Perf 2694 (B01 Scandinavian Defense Mieses)
+  1.d4 Nf6 2.c4 c5 3.Nc3 cxd4 4.Qxd4 Nc6 5.Qd3 g6 6.Nf3 Bg7 | 14п,   64%, ACPL 52/47, Perf 2635 (A56 Benoni Defense)
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 g6 6.Nc3 Bg7 |  7п,   64%, ACPL 51/51, Perf 2703 (A43 Old Benoni Defense)
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Be2 Nc6 |  5п,   60%, ACPL 42/43, Perf 2607 (B01 Scandinavian Defense Mieses)
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 Bg4 6.Bd2 Nc6 |  5п,   60%, ACPL 47/62, Perf 2576 (B01 Scandinavian Defense Mieses)
 
-  B01 Scandinavian Defense Mieses Kotrc Ma   | 11п, 82%, ACPL 54
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Bc4 Nc6
-
-  E61 Kings Indian Defense Semi Classical    | 5п, 80%, ACPL 36
-    └─ 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.Nf3 O-O 5.e3 d6 6.Be2 Nbd7
-
-  B01 Scandinavian Defense Closed 2...d4 3   | 5п, 80%, ACPL 37
-    └─ 1.e4 d5 2.Nc3 d4 3.Nce2 c5 4.d3 Nc6 5.f4 e5 6.Nf3 exf4
-
-  B01 Scandinavian Defense Mieses Kotrc Ma   | 7п, 79%, ACPL 67
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.b4 Qxb4 5.Rb1 Qd6 6.Nf3 c6
-
-  B01 Scandinavian Defense Mieses Kotrc Ma   | 7п, 71%, ACPL 51
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.Bc4 Bg4 6.O-O Nc6
-
-  A56 Benoni Defense                         | 14п, 64%, ACPL 52
-    └─ 1.d4 Nf6 2.c4 c5 3.Nc3 cxd4 4.Qxd4 Nc6 5.Qd3 g6 6.Nf3 Bg7
-
-  A43 Old Benoni Defense                     | 7п, 64%, ACPL 51
-    └─ 1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 g6 6.Nc3 Bg7
-
-  B01 Scandinavian Defense Mieses Kotrc Ma   | 5п, 60%, ACPL 42
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Be2 Nc6
-
-  B01 Scandinavian Defense Mieses Kotrc Ma   | 5п, 60%, ACPL 47
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 Bg4 6.Bd2 Nc6
-
-📉 ЛИНИИ-УБИЙЦЫ (winrate <= 40%, n >= 5):
-  B01 Scandinavian Defense Modern Variatio   | 5п, 20%, ACPL 55
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.b4 Qxb4 6.Rb1 Qd6
-
-  A43 Old Benoni Defense                     | 11п, 23%, ACPL 55
-    └─ 1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 Nf6
-
-  A43 Old Benoni Defense                     | 9п, 33%, ACPL 46
-    └─ 1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 d6
-
-  B01 Scandinavian Defense Mieses Kotrc Ma   | 12п, 38%, ACPL 74
-    └─ 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Bc4 Nf6 5.d3 Bg4 6.f3 Bh5
-
-  E61 Kings Indian Defense Normal Variatio   | 9п, 39%, ACPL 54
-    └─ 1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.e3 cxd4 5.exd4 Nf6 6.Nf3 O-O
+📉 ЛИНИИ-УБИЙЦЫ (очки <= 40%, n >= 5):
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.b4 Qxb4 6.Rb1 Qd6 |  5п,   20%, ACPL 55/66, Perf 2271 (B01 Scandinavian Defense Modern)
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 Nf6 | 11п,   23%, ACPL 55/69, Perf 2390 (A43 Old Benoni Defense)
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 d6 |  9п,   33%, ACPL 46/46, Perf 2451 (A43 Old Benoni Defense)
+  1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Bc4 Nf6 5.d3 Bg4 6.f3 Bh5 | 12п,   38%, ACPL 74/60, Perf 2445 (B01 Scandinavian Defense Mieses)
+  1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.e3 cxd4 5.exd4 Nf6 6.Nf3 O-O |  9п,   39%, ACPL 54/53, Perf 2514 (E61 Kings Indian Defense Normal)
 

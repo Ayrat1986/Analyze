@@ -1,33 +1,16 @@
-# Домашняя работа: D31
-# Winrate: 52.4%
+# Домашняя работа: D31 (42 партий, Очки 54.8%)
 # ACPL: деб 22 / мит 50 / энд 57
-# Eval после дебюта: -3.2
-# Линия-убийца: 1.d4 d5 2.c4 c6 3.Nc3 e6 4.Nf3 f6 5.e3 Kf7 6.Be2 Ne7 7.O-O Ng6 8.b3 h5 (12 зевков)
-# Окно уязвимости: 31+ (100 зевков)
-# Точка невозврата: после 48-го хода (100% поражений)
+# Линия-убийца: 1.d4 d5 2.c4 c6 3.Nc3 e6 4.Nf3 f6 5.e3 Kf7 6.Be2 Ne7 7.O-O Ng6 (12 зевков)
 
-# Позиция 1: Ход 60, потеря 1000 CP
-FEN: 3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8 w - - 0 60
-Лучший ход (Stockfish): Ke6
-Ссылка: https://lichess.org/analysis/standard/3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8_w_-_-_0_60
+# Позиция 1: Ход 60, потеря 1000 CP | Твой ход: Bc4 | Лучший: Ke6
+Партия: https://www.chess.com/game/live/188205914250
+Разбор: https://lichess.org/analysis/standard/3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8_w_-_-_0_60
 
-# Позиция 2: Ход 39, потеря 1000 CP
-FEN: 6rk/p1R3p1/1p6/4Q3/1P2p2P/4qbP1/PB6/5RK1 w - - 6 39
-Лучший ход (Stockfish): Rf2
-Ссылка: https://lichess.org/analysis/standard/6rk/p1R3p1/1p6/4Q3/1P2p2P/4qbP1/PB6/5RK1_w_-_-_6_39
+# Позиция 2: Ход 39, потеря 1000 CP | Твой ход: Kh2 | Лучший: Rf2
+Партия: https://www.chess.com/game/live/187885507206
+Разбор: https://lichess.org/analysis/standard/6rk/p1R3p1/1p6/4Q3/1P2p2P/4qbP1/PB6/5RK1_w_-_-_6_39
 
-# Позиция 3: Ход 37, потеря 1000 CP
-FEN: 8/7k/4q1p1/7p/2p1p2P/2BbbrP1/6K1/R2B2Q1 w - - 0 37
-Лучший ход (Stockfish): Ra8
-Ссылка: https://lichess.org/analysis/standard/8/7k/4q1p1/7p/2p1p2P/2BbbrP1/6K1/R2B2Q1_w_-_-_0_37
-
-# Позиция 4: Ход 33, потеря 1000 CP
-FEN: 3r3k/6pp/2Q3q1/1R2p3/8/5P1P/r5P1/4R1K1 w - - 1 33
-Лучший ход (Stockfish): Qxg6
-Ссылка: https://lichess.org/analysis/standard/3r3k/6pp/2Q3q1/1R2p3/8/5P1P/r5P1/4R1K1_w_-_-_1_33
-
-# Позиция 5: Ход 47, потеря 1000 CP
-FEN: 7k/pp1b3p/2p5/3p4/2P2P1R/1P3B2/P3NK2/2q5 w - - 3 47
-Лучший ход (Stockfish): Nxc1
-Ссылка: https://lichess.org/analysis/standard/7k/pp1b3p/2p5/3p4/2P2P1R/1P3B2/P3NK2/2q5_w_-_-_3_47
+# Позиция 3: Ход 37, потеря 1000 CP | Твой ход: Qe1 | Лучший: Ra8
+Партия: https://www.chess.com/game/live/186671983112
+Разбор: https://lichess.org/analysis/standard/8/7k/4q1p1/7p/2p1p2P/2BbbrP1/6K1/R2B2Q1_w_-_-_0_37
 
