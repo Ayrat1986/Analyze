@@ -1,5 +1,5 @@
 
- CHESS ANALYTICS PROJECT — README
+ANALYTICS PROJECT — README
  Версия: v26.2 (GitHub Actions + Turso)
  Обновлён: 2026-11-28
 =========================================
