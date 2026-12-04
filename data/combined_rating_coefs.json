@@ -6,9 +6,9 @@
   "mae": 323.9,
   "game_r_mae": 334.7,
   "speed_r_mae": 356.6,
-  "n": 2216,
-  "n_train": 1551,
+  "n": 2214,
+  "n_train": 1549,
   "n_test": 665,
-  "calibrated_at": "2026-12-04T04:51:24.949373+00:00",
+  "calibrated_at": "2026-12-04T14:25:13.031665+00:00",
   "is_default": false
 }
