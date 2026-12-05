@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Analytics — Ayrat_1986</title>
+  <link rel="stylesheet" href="vendor/cm-chessboard/chessboard.css" />
+  <link rel="stylesheet" href="vendor/cm-chessboard/extensions/arrows/arrows.css" />
+  <link rel="stylesheet" href="vendor/cm-chessboard/extensions/markers/markers.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Левый сайдбар -->
+    <aside class="sidebar">
+      <div class="nav-group">
+        <button class="nav-btn active" data-tab="overview"><span class="nav-icon">🏠</span><span>Обзор</span></button>
+        <button class="nav-btn" data-tab="trainer"><span class="nav-icon">🎯</span><span>Тренажёр</span></button>
+        <button class="nav-btn" data-tab="openings"><span class="nav-icon">♟️</span><span>Дебюты</span></button>
+        <button class="nav-btn" data-tab="middlegame"><span class="nav-icon">⚔️</span><span>Миттельшпиль</span></button>
+        <button class="nav-btn" data-tab="psychology"><span class="nav-icon">🧠</span><span>Психология</span></button>
+        <button class="nav-btn" data-tab="time"><span class="nav-icon">⏱️</span><span>Время</span></button>
+        <button class="nav-btn" data-tab="opponents"><span class="nav-icon">🎭</span><span>Соперники</span></button>
+        <button class="nav-btn" data-tab="review"><span class="nav-icon">🔍</span><span>Разбор</span></button>
+      </div>
+      <div class="nav-group">
+        <button class="nav-btn" id="btn-sound" title="Звук"><span class="nav-icon">🔊</span><span id="sound-label">Звук: ВКЛ</span></button>
+      </div>
+    </aside>
+
+    <!-- Рабочая область -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="brand-info">
+          <span class="blade-badge" id="blade-badge">⚔️ Загрузка...</span>
+          <span class="meta-stamp" id="meta-stamp"></span>
+        </div>
+
+        <div class="segmented" id="window-switcher">
+          <button class="seg-btn active" data-win="1d">1д</button>
+          <button class="seg-btn" data-win="7d">7д</button>
+          <button class="seg-btn" data-win="30d">30д</button>
+          <button class="seg-btn" data-win="90d">90д</button>
+          <button class="seg-btn" data-win="365d">Вся история</button>
+        </div>
+
+        <div class="top-actions">
+          <button class="btn" id="btn-compact" title="Компактный режим перед сессией">📌 Компакт</button>
+          <button class="btn btn-primary" id="btn-refresh">↻ Обновить</button>
+        </div>
+      </header>
+
+      <main class="content-scroll">
+        <!-- 1. ОБЗОР -->
+        <section class="tab-view active" id="view-overview">
+          <div class="mantra-box">
+            <div class="mantra-text" id="coach-mantra">Загрузка установки дня...</div>
+            <ul class="rules-list" id="coach-rules"></ul>
+          </div>
+
+          <div class="alerts-stack" id="alerts-box"></div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Рейтинг</div>
+              <div class="kpi-value" id="kpi-rating">—</div>
+              <div class="kpi-sub" id="kpi-home">Дом: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">CombR (4 контура)</div>
+              <div class="kpi-value" id="kpi-combr">—</div>
+              <div class="kpi-sub" id="kpi-window-label">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Performance</div>
+              <div class="kpi-value c-green" id="kpi-perf">—</div>
+              <div class="kpi-sub">По силе соперников</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Медиана ACPL</div>
+              <div class="kpi-value" id="kpi-acpl">—</div>
+              <div class="kpi-sub" id="kpi-std">StdDev: —</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Риск просадки Δ</div>
+              <div class="kpi-value" id="kpi-delta">—</div>
+              <div class="kpi-sub">CombR − Дом</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Радар 4 контуров</span><span class="mono" id="contour-diffs">ΔGS: — | ΔAS: —</span></div>
+              <div style="height: 260px;"><canvas id="chart-radar"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Кривая прогресса (блоки по 50 партий)</span></div>
+              <div style="height: 260px;"><canvas id="chart-progress"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Коридор стабильности ACPL (P10 / P50 / P90)</span><span class="mono" id="acpl-band-text">—</span></div>
+            <div class="band-bar">
+              <div class="band-fill" id="band-fill" style="left: 15%; right: 20%;"></div>
+              <div class="band-median" id="band-median" style="left: 35%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ТРЕНАЖЁР -->
+        <section class="tab-view" id="view-trainer">
+          <div class="card">
+            <div class="card-title">
+              <span id="trainer-header">Позиция 1 из 20</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn" id="btn-mode-a">⚡ Режим A (3 сек)</button>
+                <button class="btn btn-primary" id="btn-mode-b">♟️ Режим B (Ход)</button>
+                <button class="btn" id="btn-flip" title="Клавиша F">⇅ Повернуть</button>
+                <button class="btn" id="btn-hint" title="Клавиша H">💡 Подсказка</button>
+                <button class="btn" id="btn-sf">⚙️ Stockfish</button>
+              </div>
+            </div>
+
+            <div class="trainer-layout">
+              <div class="board-stage">
+                <div class="eval-bar"><div class="eval-fill" id="trainer-eval-fill"></div></div>
+                <div class="board-wrap" id="trainer-board"></div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <div class="kpi-label">Паттерн / Потеря</div>
+                    <div style="font-size:16px; font-weight:600; color:#fff;" id="trainer-meta">—</div>
+                  </div>
+                  <div class="timer-box" id="trainer-timer">00.0</div>
+                </div>
+
+                <div class="alert-item info" id="trainer-feedback">Сделай лучший ход на доске (или запусти Режим A на 3 секунды).</div>
+
+                <div id="mode-a-controls" style="display:none; gap:8px;">
+                  <button class="btn btn-primary" data-rate="understood">✅ Понял угрозу</button>
+                  <button class="btn" data-rate="missed">❌ Не увидел</button>
+                  <button class="btn" data-rate="skipped">⏭ Пропустить</button>
+                </div>
+
+                <div style="display:flex; gap:8px;">
+                  <button class="btn" id="btn-prev-task">← Назад</button>
+                  <button class="btn btn-primary" id="btn-next-task">Следующая (Space) →</button>
+                </div>
+
+                <div>
+                  <div class="kpi-label">Колода дня (клик для перехода)</div>
+                  <div class="deck-pills" id="deck-pills"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ДЕБЮТЫ -->
+        <section class="tab-view" id="view-openings">
+          <div class="card">
+            <div class="card-title">
+              <span>Проблемные и рабочие дебютные линии (N ≥ 3)</span>
+              <select id="opening-side-filter" class="btn">
+                <option value="all">Все цвета</option>
+                <option value="white">Белые</option>
+                <option value="black">Чёрные</option>
+              </select>
+            </div>
+            <table>
+              <thead>
+                <tr><th>ECO</th><th>Дебют</th><th>Цвет</th><th>Партий</th><th>Очки %</th><th>Ср. ACPL</th></tr>
+              </thead>
+              <tbody id="openings-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. МИТТЕЛЬШПИЛЬ -->
+        <section class="tab-view" id="view-middlegame">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Час X: темп и зевки по отрезкам ходов</span></div>
+              <div style="height:260px;"><canvas id="chart-middlegame"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Ключевые индикаторы миттельшпиля</span></div>
+              <div id="mg-summary" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. ПСИХОЛОГИЯ -->
+        <section class="tab-view" id="view-psychology">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Распределение зевков по паттернам</span></div>
+              <div style="height:260px;"><canvas id="chart-patterns"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Диагностика тильта и первого зевка</span></div>
+              <div id="psych-summary" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. ВРЕМЯ -->
+        <section class="tab-view" id="view-time">
+          <div class="card">
+            <div class="card-title"><span>Контроль времени и просрочки</span></div>
+            <div id="time-summary" class="grid-3"></div>
+          </div>
+        </section>
+
+        <!-- 7. СОПЕРНИКИ -->
+        <section class="tab-view" id="view-opponents">
+          <div class="card">
+            <div class="card-title"><span>Неудобные соперники (Score &lt; 30%, N ≥ 5)</span></div>
+            <table>
+              <thead>
+                <tr><th>Соперник</th><th>Партий</th><th>Очки %</th><th>Ср. ACPL</th></tr>
+              </thead>
+              <tbody id="opponents-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 8. РАЗБОР ПАРТИИ -->
+        <section class="tab-view" id="view-review">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title"><span>Последние 30 партий</span></div>
+              <table>
+                <thead><tr><th>Соперник</th><th>Рейтинг</th><th>Результат</th><th>ACPL</th></tr></thead>
+                <tbody id="recent-games-tbody"></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="card-title"><span id="review-title">Выберите партию слева</span></div>
+              <div id="review-blunders"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Правая шторка деталей -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="detail-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <strong style="color:#fff; font-size:15px;" id="drawer-title">Детали</strong>
+      <button class="btn" id="drawer-close">✕</button>
+    </div>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/chess.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
