@@ -3,12 +3,12 @@
   "speed_b": 3200.0,
   "w1": 0.65,
   "w2": 0.35,
-  "mae": 323.9,
-  "game_r_mae": 334.7,
+  "mae": 322.6,
+  "game_r_mae": 334.2,
   "speed_r_mae": 356.6,
-  "n": 2214,
-  "n_train": 1549,
-  "n_test": 665,
-  "calibrated_at": "2026-12-04T14:25:13.031665+00:00",
+  "n": 2222,
+  "n_train": 1555,
+  "n_test": 667,
+  "calibrated_at": "2026-12-05T05:59:45.715368+00:00",
   "is_default": false
 }
