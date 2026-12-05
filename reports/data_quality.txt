@@ -2,15 +2,15 @@
  DATA QUALITY REPORT (v25.1)
 ============================================================
 
-✅ OK  БД найдена: 18.5 МБ
+✅ OK  БД найдена: 18.6 МБ
 ✅ OK  PRAGMA integrity_check: ok (файл БД цел)
 ✅ OK  PRAGMA foreign_key_check: 0 нарушений (FK работают)
-✅ OK  FK целостность: 11518 зевков, 0 orphans
-✅ OK  Уникальность games: 2987 партий, 0 дубликатов
+✅ OK  FK целостность: 11536 зевков, 0 orphans
+✅ OK  Уникальность games: 2992 партий, 0 дубликатов
 ✅ OK  Дубликаты PGN: 0 (все партии уникальны)
-✅ OK  next_move_time: 10714/11518 (93.0%) заполнено
+✅ OK  next_move_time: 10732/11536 (93.0%) заполнено
 ⚠️  WARN ACPL sanity: min=4.8 (слишком мало); max=1461.0 (выброс >300 CP, старые партии с матами)
-✅ OK  opening_line: 2885/2885 (100.0%) заполнено
-✅ OK  stockfish_cache: 2988 партий (19.7 МБ)
+✅ OK  opening_line: 2890/2890 (100.0%) заполнено
+✅ OK  stockfish_cache: 2993 партий (19.7 МБ)
 
 Итог: passed=9, warnings=1, failed=0
