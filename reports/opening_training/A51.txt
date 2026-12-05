@@ -1,0 +1,16 @@
+# Домашняя работа: A51 (10 партий, Очки 45.0%)
+# ACPL: деб 39 / мит 55 / энд 27
+# Линия-убийца: 1.d4 Nf6 2.c4 e5 3.d5 Bb4+ 4.Nc3 d6 5.Bd2 O-O 6.g3 c6 7.dxc6 Nxc6 (7 зевков)
+
+# Позиция 1: Ход 60, потеря 1000 CP | Твой ход: exd5 | Лучший: Rxh1+
+Партия: https://www.chess.com/game/live/173906856592
+Разбор: https://lichess.org/analysis/standard/8/6pk/8/1P1q4/3NPP2/8/4KP2/2R4q_w_-_-_0_60
+
+# Позиция 2: Ход 33, потеря 778 CP | Твой ход: Rd5 | Лучший: Kh2
+Партия: https://www.chess.com/game/live/184741681216
+Разбор: https://lichess.org/analysis/standard/3r2k1/1pp2pp1/p5n1/2P4R/1P6/PB4QP/6P1/1q1N2K1_w_-_-_3_33
+
+# Позиция 3: Ход 23, потеря 638 CP | Твой ход: c5 | Лучший: Rxd4
+Партия: https://www.chess.com/game/live/184221740064
+Разбор: https://lichess.org/analysis/standard/3r3r/1pk3q1/p1p1b2p/4ppp1/N1Pb4/PQ3PP1/1P2B1P1/1K1R3R_w_-_-_4_23
+
