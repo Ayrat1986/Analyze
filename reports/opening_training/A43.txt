@@ -1,16 +1,16 @@
-# Домашняя работа: A43 (108 партий, Очки 49.1%)
+# Домашняя работа: A43 (109 партий, Очки 48.6%)
 # ACPL: деб 32 / мит 56 / энд 43
 # Линия-убийца: 1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 e5 5.Nf3 Nf6 6.Nc3 d6 7.Bg5 Be7 (12 зевков)
 
-# Позиция 1: Ход 36, потеря 1000 CP | Твой ход: Nc2 | Лучший: Ka1
+# Позиция 1: Ход 45, потеря 1000 CP | Твой ход: Bb5 | Лучший: fxe5
+Партия: https://www.chess.com/game/live/188769997084
+Разбор: https://lichess.org/analysis/standard/4r3/6kp/1p1P1qp1/p3n3/2B2P2/PP3Q1P/6P1/3R2K1_w_-_-_5_45
+
+# Позиция 2: Ход 36, потеря 1000 CP | Твой ход: Nc2 | Лучший: Ka1
 Партия: https://www.chess.com/game/live/188269812116
 Разбор: https://lichess.org/analysis/standard/1k6/1b3p1p/pp6/3qp3/3N1n2/PPB5/8/1KR5_w_-_-_0_36
 
-# Позиция 2: Ход 56, потеря 1000 CP | Твой ход: h5 | Лучший: Rc3+
+# Позиция 3: Ход 56, потеря 1000 CP | Твой ход: h5 | Лучший: Rc3+
 Партия: https://www.chess.com/game/live/187678207328
 Разбор: https://lichess.org/analysis/standard/3r4/5p1p/Kpk3p1/p7/P5PP/1P2RP2/8/8_w_-_-_1_56
-
-# Позиция 3: Ход 44, потеря 1000 CP | Твой ход: Kg1 | Лучший: Qxg3
-Партия: https://www.chess.com/game/live/186416310042
-Разбор: https://lichess.org/analysis/standard/8/5pk1/3P2p1/4p1q1/4P3/5Pn1/6BQ/3R3K_w_-_-_5_44
 
