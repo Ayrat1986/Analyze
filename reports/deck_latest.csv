@@ -1,7 +1,7 @@
 category,fen,move_num,loss_cp,played_uci,best_move_uci,pattern_tag,white,black,url,end_time
+fresh,3k4/p1bq4/5N2/2p3p1/3pQ3/P2P1Rp1/1P5r/6K1 b - - 7 47,47,1000,d7b5,h2h1,missed_own_mate,Justman354,Ayrat_1986,https://www.chess.com/game/live/188768434474,1796455924
 fresh,7k/1bp2p2/1p3p1p/8/2B1q1P1/2Q1P3/1P3PP1/R5K1 w - - 1 29,29,1000,f2f3,c3f6,missed_own_mate,Ayrat_1986,ElFlacolepe,https://www.chess.com/game/live/188473689624,1796148444
 fresh,1k6/1p2rpp1/4p1p1/PP1n2P1/8/5Q1P/2q2PB1/3R2K1 b - - 0 29,29,1000,d5c3,e7d7,allowed_opponent_mate,LionDinamic,Ayrat_1986,https://www.chess.com/game/live/188472613454,1796147629
-fresh,8/8/8/8/6pR/5rk1/4K2p/8 b - - 1 58,58,1000,g3g2,g3h4,missed_own_mate,bi12345678910,Ayrat_1986,https://www.chess.com/game/live/188462385364,1796139814
 fresh,8/pp2n2p/5k2/8/3b1K2/3b1P1P/1r4P1/2R5 w - - 0 31,31,1000,c1d1,c1e1,allowed_opponent_mate,Ayrat_1986,Thipsay,https://www.chess.com/game/live/188461989536,1796139509
 fresh,5rk1/pp6/2pq3Q/3Ppr1b/2P1R1p1/PP3nP1/1B4BP/5R1K w - - 0 28,28,1000,d5c6,h6d6,lost_queen,Ayrat_1986,TrickyTrapChess,https://www.chess.com/game/live/188206248476,1795861759
 fresh,3k4/8/1n1K1p1p/1B4p1/4P1P1/7P/8/8 w - - 0 60,60,1000,b5c4,d6e6,lost_piece,Ayrat_1986,Karateloru,https://www.chess.com/game/live/188205914250,1795861409
@@ -9,13 +9,13 @@ fresh,3Q4/pp2r1pp/1nk5/4b3/q1p1B3/8/1P3PPP/3R2K1 b - - 9 28,28,999,c6c5,c6b5,los
 fresh,7R/3k1p1p/p3p1p1/4b3/1P6/P7/2K2PPP/8 b - - 1 36,36,992,h7h5,e5h8,positional,protipWarhorses,Ayrat_1986,https://www.chess.com/game/live/188269684958,1795929758
 fresh,5k2/p4p2/6p1/4P2Q/8/8/P5PK/8 w - - 1 55,55,893,e5e6,h5h8,positional,Ayrat_1986,RavMasterChess,https://www.chess.com/game/live/188763759084,1796449589
 fresh,2r1r1k1/p2qb1pp/1pn2p2/PQ1p4/3Pp3/2P1P1B1/5PPP/1RR3K1 b - - 0 21,21,835,c6a5,e8d8,lost_queen,DragonBishop22,Ayrat_1986,https://www.chess.com/game/live/188423788702,1796099117
-random,5r1k/6pp/2P3r1/5n2/1P5P/2B2pP1/P3pK2/2R1R3 w - - 1 40,40,526,e1g1,c3e5,positional,Ayrat_1986,Jacek_Gesicki,https://www.chess.com/game/live/186863548664,1794248114
-random,5Qr1/p1R3pk/1q2p2p/3pBp2/1P6/P7/5PPP/6K1 b - - 0 26,26,565,b6c7,g8f8,lost_piece,binhminh2000,Ayrat_1986,https://www.chess.com/game/live/184969766880,1791397793
-random,r2qr1k1/pp4pp/2nb1n2/2p2b2/2P5/P2NpNP1/1P2P1BP/1RBQ1RK1 b - - 3 16,16,474,c6e5,f6g4,lost_piece,BraceTD,Ayrat_1986,https://www.chess.com/game/live/186551865800,1793828867
-random,8/6kp/2p1pp2/r1P1Bq1p/p4P2/P7/1P1Q2P1/6K1 b - - 1 40,40,314,a5b5,a5a7,positional,UsuarioBaneado,Ayrat_1986,https://www.chess.com/game/live/174189428834,1788892301
-random,8/8/p1k2p2/P1p1p1p1/r5P1/7K/8/8 b - - 0 46,46,1000,a4a5,a4a2,missed_own_mate,GreenLower3252,Ayrat_1986,https://www.chess.com/game/live/188344856004,1796013530
-random,8/5p2/1p2k2p/1P1p1p2/pR1K4/r1r1P3/5P1P/1R6 w - - 0 42,42,494,b4a4,b1d1,allowed_opponent_mate,Ayrat_1986,SlavaTormozi,https://www.chess.com/game/live/173232344810,1787164080
-random,8/pk1R3p/1p3b2/8/2P1p3/4P1BB/6KP/2r5 b - - 1 40,40,543,b7c6,b7a6,allowed_opponent_mate,ValkyrieRage,Ayrat_1986,https://www.chess.com/game/live/188764165732,1796450167
-random,8/p2R3p/2p2p1k/5Pp1/4P1P1/7K/3b4/6q1 b - - 11 49,49,1000,g1f1,g1h1,missed_own_mate,manusia_202,Ayrat_1986,https://www.chess.com/game/live/173695297390,1788003092
-random,2kr3r/p1p2p1p/pb3p2/2PPpq2/1B6/1Q3P1P/PP6/K2R3R b - - 2 28,28,325,f5f3,a6a5,lost_queen,Strigoi100,Ayrat_1986,https://www.chess.com/game/live/173233366492,1787165538
-random,r3r1k1/1p2qpp1/2p5/p5Np/P1Q2P1P/4nK2/1P1R1P2/7R w - - 0 21,21,1000,h1e1,c4d3,lost_queen,Ayrat_1986,Leonar2t,https://www.chess.com/game/live/174141767526,1788807313
+random,1k6/p1b5/n1N1Q3/6q1/1p6/2P3PK/PP3r2/R2R4 b - - 0 29,29,567,b8b7,b8a8,positional,Moises_Abraham,Ayrat_1986,https://www.chess.com/game/live/184738338262,1791005737
+random,2kr1b1r/ppp1pppp/2n2n2/q7/2BP2b1/2N2N1P/PPPB1PP1/R2QK2R b KQ - 0 8,8,341,g4h5,g4f3,positional,narek_107,Ayrat_1986,https://www.chess.com/game/live/186863768226,1794248315
+random,2k1r3/1ppn1ppp/2n5/p1bN4/2N5/P5B1/1P3PPP/2R3K1 b - - 3 19,19,566,d7e5,c6d4,lost_piece,Tonychess32,Ayrat_1986,https://www.chess.com/game/live/186055613562,1793128437
+random,5rk1/1p1q2bp/p2p2p1/3P4/P1P5/1PN2Nnb/1B4PK/1QR5 w - - 2 25,25,730,h2g3,b1d3,allowed_opponent_mate,Ayrat_1986,nguyenson10A1,https://www.chess.com/game/live/172992979560,1786729829
+random,8/1kp2p2/1p1p1nb1/1Nn1r2p/2P1p2P/r5N1/PR3PP1/3BR1K1 b - - 5 26,26,505,e4e3,a3g3,lost_piece,plnkbowz1,Ayrat_1986,https://www.chess.com/game/live/173684636344,1787982813
+random,r4b1r/pp1Q2p1/6kp/q3B3/5P2/2N5/PP4PP/2KR3R b - - 0 21,21,307,f8b4,g6h7,allowed_opponent_mate,CrazyMartian,Ayrat_1986,https://www.chess.com/game/live/184390490194,1790403474
+random,r5r1/pp3q1k/3R4/1Q4Rp/4Pp2/5p2/PP4PP/6K1 w - - 4 30,30,427,d6d7,g5h5,missed_own_mate,Ayrat_1986,TheWonderingPawn1,https://www.chess.com/game/live/185645493490,1792510944
+random,6rk/pp1bq1np/2p1p3/2PpPp2/5N2/1P2P1R1/PB4K1/2R4Q w - - 5 30,30,398,c1g1,f4g6,missed_own_mate,Ayrat_1986,starapisen,https://www.chess.com/game/live/173904807584,1788377441
+random,2k5/1pp4p/3q1bp1/1B2rp2/3p4/P4QP1/2P2P1P/1R4K1 b - - 0 26,26,822,d6a3,d6d5,lost_queen,adityajoshi1998,Ayrat_1986,https://www.chess.com/game/live/188036584250,1795668035
+random,5rk1/1r3p1p/b4p2/p1nPp3/P1q1P3/1pp1RNP1/2Q2P1P/1R3BK1 w - - 0 30,30,428,f1c4,c2c3,lost_queen,Ayrat_1986,Gor-Virabyan,https://www.chess.com/game/live/186413131562,1793641700

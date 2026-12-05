@@ -5,12 +5,12 @@
 ✅ OK  БД найдена: 18.3 МБ
 ✅ OK  PRAGMA integrity_check: ok (файл БД цел)
 ✅ OK  PRAGMA foreign_key_check: 0 нарушений (FK работают)
-✅ OK  FK целостность: 11361 зевков, 0 orphans
-✅ OK  Уникальность games: 2952 партий, 0 дубликатов
+✅ OK  FK целостность: 11408 зевков, 0 orphans
+✅ OK  Уникальность games: 2962 партий, 0 дубликатов
 ✅ OK  Дубликаты PGN: 0 (все партии уникальны)
-✅ OK  next_move_time: 10568/11361 (93.0%) заполнено
+✅ OK  next_move_time: 10610/11408 (93.0%) заполнено
 ⚠️  WARN ACPL sanity: min=4.8 (слишком мало); max=1461.0 (выброс >300 CP, старые партии с матами)
-✅ OK  opening_line: 2850/2850 (100.0%) заполнено
-✅ OK  stockfish_cache: 2953 партий (19.5 МБ)
+✅ OK  opening_line: 2860/2860 (100.0%) заполнено
+✅ OK  stockfish_cache: 2963 партий (19.5 МБ)
 
 Итог: passed=9, warnings=1, failed=0

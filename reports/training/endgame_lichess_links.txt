@@ -1,3 +1,4 @@
+https://lichess.org/analysis/standard/8/5k1p/1B2pp2/Pb1p2p1/1Q1Pn3/4PP1P/1P4PK/5q2_b_-_-_0_32
 https://lichess.org/analysis/standard/8/1p4pB/1n3PK1/4b1P1/2p5/6q1/4k3/8_b_-_-_0_48
 https://lichess.org/analysis/standard/7r/4pk2/4p3/4P1Rp/4PP1P/5K2/8/8_w_-_-_5_45
 https://lichess.org/analysis/standard/8/7p/4pk2/rpR2p2/8/b3PKP1/7P/8_w_-_-_0_33
@@ -17,4 +18,3 @@ https://lichess.org/analysis/standard/4k3/1p3r2/p3P3/2p1q1P1/8/PPKR2P1/8/3R4_w_-
 https://lichess.org/analysis/standard/3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1_w_-_-_0_33
 https://lichess.org/analysis/standard/Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5_w_-_-_2_37
 https://lichess.org/analysis/standard/8/6pk/2Q3p1/1p3p1P/1P6/6P1/5P2/6K1_b_-_-_0_47
-https://lichess.org/analysis/standard/8/5R2/1k3p2/3p4/P2b2P1/4p2P/5P2/6K1_b_-_-_1_44
