@@ -5,63 +5,63 @@
 Найдено позиций: 25
 Загрузи FEN в Lichess Analysis и найди лучший ход за свой цвет.
 
-#1. Ayrat_1986 vs Abhishek_Ganiger (ход 32, Белые, потеря 195 CP | blunder)
+#1. aryahulk123 vs Ayrat_1986 (ход 48, Чёрные, потеря 346 CP | lost_queen)
+    FEN: 8/1p4pB/1n3PK1/4b1P1/2p5/6q1/4k3/8 b - - 0 48
+
+#2. Ayrat_1986 vs OGMred (ход 45, Белые, потеря 198 CP | blunder)
+    FEN: 7r/4pk2/4p3/4P1Rp/4PP1P/5K2/8/8 w - - 5 45
+
+#3. Ayrat_1986 vs Je-suis-ton-maitre (ход 33, Белые, потеря 285 CP | blunder)
+    FEN: 8/7p/4pk2/rpR2p2/8/b3PKP1/7P/8 w - - 0 33
+
+#4. Ayrat_1986 vs Abhishek_Ganiger (ход 32, Белые, потеря 195 CP | blunder)
     FEN: 2rr2k1/5pb1/6p1/p2q4/P2p4/1P1R2BP/4Q1P1/5RK1 w - - 2 32
 
-#2. azizfarhan99 vs Ayrat_1986 (ход 34, Чёрные, потеря 583 CP | lost_piece)
+#5. azizfarhan99 vs Ayrat_1986 (ход 34, Чёрные, потеря 583 CP | lost_piece)
     FEN: Rr1b1k2/8/7p/n1pB2p1/b1Pp1pP1/P2P3P/1B1N1P2/2K5 b - - 2 34
 
-#3. Ayrat_1986 vs ChessAttacker_11 (ход 38, Белые, потеря 171 CP | missed_own_mate)
+#6. Ayrat_1986 vs ChessAttacker_11 (ход 38, Белые, потеря 171 CP | missed_own_mate)
     FEN: 1k6/p4R2/1p2p3/2p3p1/4B3/1P4P1/P1N3K1/8 w - - 0 38
 
-#4. Ayrat_1986 vs huskyys (ход 47, Белые, потеря 782 CP | lost_piece)
+#7. Ayrat_1986 vs huskyys (ход 47, Белые, потеря 782 CP | lost_piece)
     FEN: 8/8/1p6/1B3nRP/4k3/8/8/4K3 w - - 3 47
 
-#5. Ayrat_1986 vs ElFlacolepe (ход 49, Белые, потеря 1000 CP | missed_own_mate)
+#8. Ayrat_1986 vs ElFlacolepe (ход 49, Белые, потеря 1000 CP | missed_own_mate)
     FEN: 5Q2/7k/5Q2/8/6P1/4P3/6P1/6K1 w - - 7 49
 
-#6. Ayrat_1986 vs Thipsay (ход 33, Белые, потеря 1000 CP | allowed_opponent_mate)
+#9. Ayrat_1986 vs Thipsay (ход 33, Белые, потеря 1000 CP | allowed_opponent_mate)
     FEN: 8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4 w - - 4 33
 
-#7. Ayrat_1986 vs elmrkin (ход 53, Белые, потеря 554 CP | positional)
+#10. Ayrat_1986 vs elmrkin (ход 53, Белые, потеря 554 CP | positional)
     FEN: 8/8/pK6/P4P2/1k6/8/8/8 w - - 0 53
 
-#8. Ayrat_1986 vs seventoz (ход 54, Белые, потеря 1000 CP | allowed_opponent_mate)
+#11. Ayrat_1986 vs seventoz (ход 54, Белые, потеря 1000 CP | allowed_opponent_mate)
     FEN: 8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8 w - - 2 54
 
-#9. GreenLower3252 vs Ayrat_1986 (ход 48, Чёрные, потеря 1000 CP | missed_own_mate)
+#12. GreenLower3252 vs Ayrat_1986 (ход 48, Чёрные, потеря 1000 CP | missed_own_mate)
     FEN: 8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48
 
-#10. JessSaysYesToChess4 vs Ayrat_1986 (ход 35, Чёрные, потеря 1000 CP | missed_own_mate)
+#13. JessSaysYesToChess4 vs Ayrat_1986 (ход 35, Чёрные, потеря 1000 CP | missed_own_mate)
     FEN: 2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35
 
-#11. Ayrat_1986 vs Pruthvi_Kira (ход 38, Белые, потеря 1000 CP | positional)
+#14. Ayrat_1986 vs Pruthvi_Kira (ход 38, Белые, потеря 1000 CP | positional)
     FEN: 8/8/3k1pp1/p2P3p/P3K2P/5P2/5P2/8 w - - 1 38
 
-#12. Dr_Colossoe vs Ayrat_1986 (ход 34, Чёрные, потеря 553 CP | positional)
+#15. Dr_Colossoe vs Ayrat_1986 (ход 34, Чёрные, потеря 553 CP | positional)
     FEN: 2R4Q/4r2p/4ppk1/p2pq1p1/3N4/1P2P2P/P2n1PP1/6K1 b - - 5 34
 
-#13. Ayrat_1986 vs Pruthvi_Kira (ход 51, Белые, потеря 1000 CP | allowed_opponent_mate)
+#16. Ayrat_1986 vs Pruthvi_Kira (ход 51, Белые, потеря 1000 CP | allowed_opponent_mate)
     FEN: 4k3/1p3r2/p3P3/2p1q1P1/8/PPKR2P1/8/3R4 w - - 2 51
 
-#14. Ayrat_1986 vs jeffb847 (ход 33, Белые, потеря 1000 CP | allowed_opponent_mate)
+#17. Ayrat_1986 vs jeffb847 (ход 33, Белые, потеря 1000 CP | allowed_opponent_mate)
     FEN: 3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1 w - - 0 33
 
-#15. Ayrat_1986 vs HonzaRubes95 (ход 37, Белые, потеря 1000 CP | allowed_opponent_mate)
+#18. Ayrat_1986 vs HonzaRubes95 (ход 37, Белые, потеря 1000 CP | allowed_opponent_mate)
     FEN: Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5 w - - 2 37
 
-#16. unclerizzwan24 vs Ayrat_1986 (ход 47, Чёрные, потеря 1000 CP | allowed_opponent_mate)
+#19. unclerizzwan24 vs Ayrat_1986 (ход 47, Чёрные, потеря 1000 CP | allowed_opponent_mate)
     FEN: 8/6pk/2Q3p1/1p3p1P/1P6/6P1/5P2/6K1 b - - 0 47
 
-#17. KidColombia7 vs Ayrat_1986 (ход 44, Чёрные, потеря 1000 CP | positional)
+#20. KidColombia7 vs Ayrat_1986 (ход 44, Чёрные, потеря 1000 CP | positional)
     FEN: 8/5R2/1k3p2/3p4/P2b2P1/4p2P/5P2/6K1 b - - 1 44
-
-#18. Ayrat_1986 vs CallMeTony10 (ход 44, Белые, потеря 1000 CP | missed_own_mate)
-    FEN: 5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3 w - - 0 44
-
-#19. chepf vs Ayrat_1986 (ход 33, Чёрные, потеря 1000 CP | allowed_opponent_mate)
-    FEN: 6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3 b - - 3 33
-
-#20. MrIncognito_2010 vs Ayrat_1986 (ход 31, Чёрные, потеря 369 CP | positional)
-    FEN: 7k/p3N1b1/8/5ppp/4p3/P3BqP1/2Q2P1P/6K1 b - - 1 31
 
