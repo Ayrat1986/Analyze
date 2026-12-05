@@ -18,7 +18,7 @@
 📉 ЛИНИИ-УБИЙЦЫ (очки <= 40%, n >= 5):
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.b4 Qxb4 6.Rb1 Qd6 |  5п,   20%, ACPL 55/66, Perf 2271 (B01 Scandinavian Defense Modern)
   1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 Nf6 | 11п,   23%, ACPL 55/69, Perf 2390 (A43 Old Benoni Defense)
-  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 d6 |  9п,   33%, ACPL 46/46, Perf 2451 (A43 Old Benoni Defense)
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 d6 | 10п,   30%, ACPL 47/46, Perf 2419 (A43 Old Benoni Defense)
   1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.e3 cxd4 5.exd4 Nf6 6.Nf3 O-O | 10п,   35%, ACPL 52/51, Perf 2485 (A56 Benoni Defense...5.Nc3 Bg7 6)
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Bc4 Nf6 5.d3 Bg4 6.f3 Bh5 | 12п,   38%, ACPL 74/60, Perf 2445 (B01 Scandinavian Defense Mieses)
 
