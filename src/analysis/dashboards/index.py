@@ -1,7 +1,8 @@
 # ============================================================
-# analysis/dashboards/index.py — 00_INDEX.txt (v29.0)
-# Убран дубль таблицы сессии, сжата легенда до 3 строк,
-# разведены названия метрик ИндексОх. и Активн.%.
+# analysis/dashboards/index.py — 00_INDEX.txt (v30.0, ред. 2026-12-06)
+# Добавлен контроль лагов текущей сессии (< 30 мин),
+# средний лаг (в лагающих / на все игры), пиковый фриз на ход
+# и триггер СТОП-ИГРА.
 # ============================================================
 import os
 from datetime import datetime
@@ -21,15 +22,21 @@ from analysis.dashboard_helpers import (
     top3_weaknesses,
 )
 
+INDEX_VERSION = "v30.0"
+INDEX_UPDATED = "2026-12-06"
+
 
 def _fmt_signed(val: int) -> str:
     return f"{val:+d}" if val != 0 else "0"
 
 
 def build_index(w):
-    w.w("#" * 60)
-    w.w(f" 📊 DASHBOARD INDEX — {PLAYER} — {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-    w.w("#" * 60)
+    w.w("#" * 74)
+    w.w(
+        f" 📊 DASHBOARD INDEX ({INDEX_VERSION}, ред. {INDEX_UPDATED}) — "
+        f"{PLAYER} — {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    )
+    w.w("#" * 74)
     w.w()
 
     # 1. Ключевые цифры за 90 дней
@@ -105,27 +112,46 @@ def build_index(w):
         w.w("  💡 StdDev — цель < 15. ИндексОх. > 8.0 = Охотник, < 8.0 = Защитник.")
         w.w()
 
-    # 4. Контроль лагов и просрочек
-    lag_stats = lag_and_timeout_summary((1, 7, 90))
-    w.w("📡 КОНТРОЛЬ ЛАГОВ И ПРОСРОЧЕК (1д / 7д / 90д):")
+    # 4. Контроль лагов и просрочек (сессия < 30 мин + окна 1/7/90д)
+    lag_stats = lag_and_timeout_summary((1, 7, 90), include_session=True)
+    w.w("📡 КОНТРОЛЬ ЛАГОВ И ПРОСРОЧЕК (Сессия <30м / 1д / 7д / 90д):")
     w.w(
         f"  {'Окно':<10} {'Игр':<6} {'Лаги':<12} {'Win% без':<10} {'Win% лаг':<10} "
-        f"{'Потеря мин':<12} {'Потеря макс':<13} {'Флаг (при +3.0)'}"
+        f"{'Потеря мин':<11} {'Потеря ср. (все)':<18} {'Потеря макс':<12} {'Пик хода':<10} {'Флаг (при +3.0)'}"
     )
-    w.w("  " + "-" * 96)
+    w.w("  " + "-" * 124)
     for st in lag_stats:
         if st["total"] == 0:
-            w.w(f"  {st['window']:<10} {'0':<6} {'—':<12} {'—':<10} {'—':<10} {'—':<12} {'—':<13} {'—'}")
+            w.w(
+                f"  {st['window']:<10} {'0':<6} {'—':<12} {'—':<10} {'—':<10} "
+                f"{'—':<11} {'—':<18} {'—':<12} {'—':<10} {'—'}"
+            )
             continue
         lag_col = f"{st['lag_games']} ({st['lag_pct']:.1f}%)"
         min_col = f"{st['min_lost_sec']:.1f} с" if st["lag_games"] > 0 else "—"
+        avg_col = f"{st['avg_lost_sec']:.1f} с ({st['avg_lost_all_sec']:.1f})" if st["lag_games"] > 0 else "—"
         max_col = f"{st['max_lost_sec']:.1f} с" if st["lag_games"] > 0 else "—"
+        peak_col = f"{st['max_peak_sec']:.1f} с" if st["lag_games"] > 0 else "—"
         flag_col = f"{st['timeouts_total']} (из них +3.0: {st['timeouts_winning']})"
         w.w(
             f"  {st['window']:<10} {st['total']:<6} {lag_col:<12} {st['win_no_lag']:<10.1f} "
-            f"{st['win_with_lag']:<10.1f} {min_col:<12} {max_col:<13} {flag_col}"
+            f"{st['win_with_lag']:<10.1f} {min_col:<11} {avg_col:<18} {max_col:<12} {peak_col:<10} {flag_col}"
         )
-    w.w("  💡 Потеря мин / макс = суммарная задержка (t − медиана хода) на аномальных ходах за партию.")
+
+    sess_st = next((x for x in lag_stats if x.get("is_session") and x.get("total", 0) > 0), None)
+    if sess_st:
+        status_txt = "активна" if sess_st.get("is_active_session") else f"завершена {sess_st.get('idle_min', 0)} мин назад"
+        avg_s = sess_st.get("avg_lost_sec", 0.0)
+        peak_s = sess_st.get("max_peak_sec", 0.0)
+        last5 = sess_st.get("last5_lags", 0)
+        if avg_s > 7.5 or peak_s >= 6.0 or last5 >= 3:
+            verdict_lag = "🔴 СТОП-ИГРА: критический лаг (>7.5 с или фриз >=6 с) — закрой игру или смени сеть!"
+        elif avg_s >= 4.5 or last5 >= 2:
+            verdict_lag = "🟡 ОСТОРОЖНО: повышенный лаг — перейди на контроль с добавлением (10+1), без премувов."
+        else:
+            verdict_lag = "🟢 НОРМА: соединение стабильно."
+        w.w(f"  🚦 Статус сессии ({status_txt}): {verdict_lag}")
+    w.w("  💡 Потеря ср. (все) = средний лаг в лагающих играх (в скобках — в среднем на все игры); Пик хода = макс. фриз за 1 ход.")
     w.w()
 
     # 5. Тактическая активность по рейтингам
