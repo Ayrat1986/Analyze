@@ -1,8 +1,6 @@
 # ============================================================
-# analysis/dashboards/index.py — 00_INDEX.txt (v30.0, ред. 2026-12-06)
-# Добавлен контроль лагов текущей сессии (< 30 мин),
-# средний лаг (в лагающих / на все игры), пиковый фриз на ход
-# и триггер СТОП-ИГРА.
+# analysis/dashboards/index.py — 00_INDEX.txt (v30.1, ред. 2026-12-06)
+# Обновлён порог СТОП-ИГРА по лагам сессии (>=5.5 с / фриз >=4.5 с).
 # ============================================================
 import os
 from datetime import datetime
@@ -22,7 +20,7 @@ from analysis.dashboard_helpers import (
     top3_weaknesses,
 )
 
-INDEX_VERSION = "v30.0"
+INDEX_VERSION = "v30.1"
 INDEX_UPDATED = "2026-12-06"
 
 
@@ -141,15 +139,7 @@ def build_index(w):
     sess_st = next((x for x in lag_stats if x.get("is_session") and x.get("total", 0) > 0), None)
     if sess_st:
         status_txt = "активна" if sess_st.get("is_active_session") else f"завершена {sess_st.get('idle_min', 0)} мин назад"
-        avg_s = sess_st.get("avg_lost_sec", 0.0)
-        peak_s = sess_st.get("max_peak_sec", 0.0)
-        last5 = sess_st.get("last5_lags", 0)
-        if avg_s > 7.5 or peak_s >= 6.0 or last5 >= 3:
-            verdict_lag = "🔴 СТОП-ИГРА: критический лаг (>7.5 с или фриз >=6 с) — закрой игру или смени сеть!"
-        elif avg_s >= 4.5 or last5 >= 2:
-            verdict_lag = "🟡 ОСТОРОЖНО: повышенный лаг — перейди на контроль с добавлением (10+1), без премувов."
-        else:
-            verdict_lag = "🟢 НОРМА: соединение стабильно."
+        verdict_lag = sess_st.get("lag_verdict", "🟢 НОРМА: соединение стабильно.")
         w.w(f"  🚦 Статус сессии ({status_txt}): {verdict_lag}")
     w.w("  💡 Потеря ср. (все) = средний лаг в лагающих играх (в скобках — в среднем на все игры); Пик хода = макс. фриз за 1 ход.")
     w.w()
