@@ -1,10 +1,10 @@
 # ============================================================
-# analysis/dashboard_index_ext.py — v30.0
+# analysis/dashboard_index_ext.py — v30.1 (ред. 2026-12-06)
 # Расширенные сводки для 00_INDEX.txt:
 #   • session_trend_extended   — тренд сессии с AvgOpp и Perf
 #   • opening_moves_summary    — дебюты по цвету и первым 4 ходам (SAN)
 #   • lag_and_timeout_summary  — лаги (сессия <30м + окна 1/7/90д: мин/ср/макс, пик хода) и флаги при +3.0
-#   • dynamic_today_actions    — динамические рекомендации со стоп-триггером по лагам сессии
+#   • dynamic_today_actions    — динамические рекомендации со стоп-триггером (>=5.5с / фриз >=4.5с)
 # ============================================================
 import json
 import re
@@ -20,6 +20,12 @@ from core.метрики import game_rating, perf_rating
 
 _UCI_TOKEN_RE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbnQRBN]?$")
 SESSION_GAP_SEC = 1800  # 30 минут между партиями
+
+# Пороги светофора лагов для блица и пули без добавления
+LAG_RED_AVG_SEC = 5.5
+LAG_RED_PEAK_SEC = 4.5
+LAG_YELLOW_AVG_SEC = 3.5
+LAG_YELLOW_PEAK_SEC = 3.0
 
 
 def _format_plies_to_san(plies: list[str], max_full_moves: int = 4) -> str:
@@ -263,6 +269,8 @@ def _aggregate_lag_rows(label: str, rows: list[tuple], player_low: str, is_sessi
             "last5_lags": 0,
             "timeouts_total": 0,
             "timeouts_winning": 0,
+            "lag_severity": "green",
+            "lag_verdict": "🟢 НОРМА: нет данных.",
         }
 
     clean_games = 0
@@ -321,6 +329,24 @@ def _aggregate_lag_rows(label: str, rows: list[tuple], player_low: str, is_sessi
 
     avg_lost_lagged = round(sum(lost_per_game) / len(lost_per_game), 1) if lost_per_game else 0.0
     avg_lost_all = round(sum(lost_per_game) / total, 1) if lost_per_game else 0.0
+    max_peak = round(max(peak_per_game), 1) if peak_per_game else 0.0
+    last5_lags = sum(lag_flags_seq[-5:])
+
+    if avg_lost_lagged >= LAG_RED_AVG_SEC or max_peak >= LAG_RED_PEAK_SEC or last5_lags >= 3:
+        lag_severity = "red"
+        lag_verdict = (
+            f"🔴 СТОП-ИГРА: критический лаг (>={LAG_RED_AVG_SEC:.1f} с или фриз >={LAG_RED_PEAK_SEC:.1f} с) "
+            f"— закрой игру или смени сеть!"
+        )
+    elif avg_lost_lagged >= LAG_YELLOW_AVG_SEC or max_peak >= LAG_YELLOW_PEAK_SEC or last5_lags >= 2:
+        lag_severity = "yellow"
+        lag_verdict = (
+            f"🟡 ОСТОРОЖНО: повышенный лаг ({LAG_YELLOW_AVG_SEC:.1f}–{LAG_RED_AVG_SEC - 0.1:.1f} с) "
+            f"— перейди на контроль с добавлением (10+1), без премувов."
+        )
+    else:
+        lag_severity = "green"
+        lag_verdict = "🟢 НОРМА: соединение стабильно."
 
     return {
         "window": label,
@@ -336,10 +362,12 @@ def _aggregate_lag_rows(label: str, rows: list[tuple], player_low: str, is_sessi
         "avg_lost_sec": avg_lost_lagged,
         "avg_lost_all_sec": avg_lost_all,
         "max_lost_sec": round(max(lost_per_game), 1) if lost_per_game else 0.0,
-        "max_peak_sec": round(max(peak_per_game), 1) if peak_per_game else 0.0,
-        "last5_lags": sum(lag_flags_seq[-5:]),
+        "max_peak_sec": max_peak,
+        "last5_lags": last5_lags,
         "timeouts_total": timeouts_total,
         "timeouts_winning": timeouts_winning,
+        "lag_severity": lag_severity,
+        "lag_verdict": lag_verdict,
     }
 
 
@@ -419,18 +447,18 @@ def dynamic_today_actions(dynamics: list[dict], lag_stats: list[dict]) -> list[s
     if active_lag and active_lag.get("lag_games", 0) > 0:
         avg_l = active_lag.get("avg_lost_sec", 0.0)
         peak_l = active_lag.get("max_peak_sec", 0.0)
-        last5 = active_lag.get("last5_lags", 0)
-        if avg_l > 7.5 or peak_l >= 6.0 or last5 >= 3:
+        sev = active_lag.get("lag_severity", "green")
+        if sev == "red":
             actions.append(
-                f"🛑 СТОП-ИГРА: средний лаг в сессии {avg_l:.1f} с (пик хода {peak_l:.1f} с) — закрой игру или смени сеть! → 05_psych_state.txt"
+                f"🛑 СТОП-ИГРА: критический лаг в сессии {avg_l:.1f} с (пик хода {peak_l:.1f} с) — закрой игру или смени сеть! → 05_psych_state.txt"
             )
-        elif avg_l >= 4.5 or last5 >= 2:
+        elif sev == "yellow":
             actions.append(
                 f"⚠️ Повышенный лаг в сессии ({avg_l:.1f} с, пик {peak_l:.1f} с) — перейди на 10+1 и убери премувы → 05_psych_state.txt"
             )
         else:
             actions.append(
-                f"Зафиксированы лаги ({active_lag['lag_games']} игр, ср. {avg_l:.1f} с) — без премувов на чужой половине → 05_psych_state.txt"
+                f"Зафиксированы единичные лаги ({active_lag['lag_games']} игр, ср. {avg_l:.1f} с) — без премувов на чужой половине → 05_psych_state.txt"
             )
 
     short = day1 if (day1 and day1.get("games", 0) >= 3) else day2
