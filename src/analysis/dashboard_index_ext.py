@@ -1,14 +1,15 @@
 # ============================================================
-# analysis/dashboard_index_ext.py — v29.0
+# analysis/dashboard_index_ext.py — v30.0
 # Расширенные сводки для 00_INDEX.txt:
 #   • session_trend_extended   — тренд сессии с AvgOpp и Perf
 #   • opening_moves_summary    — дебюты по цвету и первым 4 ходам (SAN)
-#   • lag_and_timeout_summary  — лаги (мин/макс потерянных сек) и флаги при +3.0
-#   • dynamic_today_actions    — динамические рекомендации (синхронизировано с ВЕРДИКТ)
+#   • lag_and_timeout_summary  — лаги (сессия <30м + окна 1/7/90д: мин/ср/макс, пик хода) и флаги при +3.0
+#   • dynamic_today_actions    — динамические рекомендации со стоп-триггером по лагам сессии
 # ============================================================
 import json
 import re
 import statistics
+import time
 from collections import Counter, defaultdict
 
 from _chess_utils import parse_time_spent
@@ -18,6 +19,7 @@ from analysis.dashboard_dynamics import last_session_vs_windows
 from core.метрики import game_rating, perf_rating
 
 _UCI_TOKEN_RE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbnQRBN]?$")
+SESSION_GAP_SEC = 1800  # 30 минут между партиями
 
 
 def _format_plies_to_san(plies: list[str], max_full_moves: int = 4) -> str:
@@ -239,16 +241,147 @@ def opening_moves_summary(days: int = 365, limit: int = 15, min_games: int = 10)
         conn.close()
 
 
-def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90)) -> list[dict]:
+def _aggregate_lag_rows(label: str, rows: list[tuple], player_low: str, is_session: bool = False, idle_min: int = 0) -> dict:
+    """Подсчёт метрик лагов и просрочек для набора строк (ожидает rows в хронологическом порядке)."""
+    total = len(rows)
+    if total == 0:
+        return {
+            "window": label,
+            "is_session": is_session,
+            "is_active_session": False,
+            "idle_min": idle_min,
+            "total": 0,
+            "lag_games": 0,
+            "lag_pct": 0.0,
+            "win_no_lag": 0.0,
+            "win_with_lag": 0.0,
+            "min_lost_sec": 0.0,
+            "avg_lost_sec": 0.0,
+            "avg_lost_all_sec": 0.0,
+            "max_lost_sec": 0.0,
+            "max_peak_sec": 0.0,
+            "last5_lags": 0,
+            "timeouts_total": 0,
+            "timeouts_winning": 0,
+        }
+
+    clean_games = 0
+    clean_score = 0.0
+    lag_games = 0
+    lag_score = 0.0
+    lost_per_game = []
+    peak_per_game = []
+    lag_flags_seq = []
+    timeouts_total = 0
+    timeouts_winning = 0
+
+    for white, won, draw, is_lag, reason, max_adv, clocks_raw in rows:
+        is_white = (white or "").strip().lower() == player_low
+        score = 1.0 if won == 1 else (0.5 if draw == 1 else 0.0)
+
+        game_lost = 0.0
+        game_peak = 0.0
+        has_clock_anomaly = False
+        if clocks_raw:
+            try:
+                clocks = json.loads(clocks_raw)
+                times = parse_time_spent(clocks, is_white)
+                if len(times) >= 5:
+                    med_t = statistics.median(times)
+                    threshold = max(5.0, med_t * 3.0)
+                    anomalies = [t for t in times if t > threshold]
+                    if anomalies:
+                        has_clock_anomaly = True
+                        delays = [max(0.0, t - med_t) for t in anomalies]
+                        game_lost = sum(delays)
+                        game_peak = max(delays)
+            except Exception:
+                pass
+
+        flagged_lag = (is_lag == 1) or has_clock_anomaly
+        lag_flags_seq.append(1 if flagged_lag else 0)
+
+        if flagged_lag:
+            lag_games += 1
+            lag_score += score
+            if game_lost > 0:
+                lost_per_game.append(game_lost)
+            if game_peak > 0:
+                peak_per_game.append(game_peak)
+        else:
+            clean_games += 1
+            clean_score += score
+
+        r_low = (reason or "").lower()
+        is_timeout = (won == 0 and draw == 0) and ("просроч" in r_low or "timeout" in r_low)
+        if is_timeout:
+            timeouts_total += 1
+            if (max_adv or 0.0) >= 300:
+                timeouts_winning += 1
+
+    avg_lost_lagged = round(sum(lost_per_game) / len(lost_per_game), 1) if lost_per_game else 0.0
+    avg_lost_all = round(sum(lost_per_game) / total, 1) if lost_per_game else 0.0
+
+    return {
+        "window": label,
+        "is_session": is_session,
+        "is_active_session": is_session and (idle_min * 60 < SESSION_GAP_SEC),
+        "idle_min": idle_min,
+        "total": total,
+        "lag_games": lag_games,
+        "lag_pct": round(lag_games / total * 100, 1),
+        "win_no_lag": round(clean_score / clean_games * 100, 1) if clean_games else 0.0,
+        "win_with_lag": round(lag_score / lag_games * 100, 1) if lag_games else 0.0,
+        "min_lost_sec": round(min(lost_per_game), 1) if lost_per_game else 0.0,
+        "avg_lost_sec": avg_lost_lagged,
+        "avg_lost_all_sec": avg_lost_all,
+        "max_lost_sec": round(max(lost_per_game), 1) if lost_per_game else 0.0,
+        "max_peak_sec": round(max(peak_per_game), 1) if peak_per_game else 0.0,
+        "last5_lags": sum(lag_flags_seq[-5:]),
+        "timeouts_total": timeouts_total,
+        "timeouts_winning": timeouts_winning,
+    }
+
+
+def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90), include_session: bool = True) -> list[dict]:
     """
-    Сводка по лагам (кол-во игр, Win% без лагов/с лагами, мин/макс потерянных секунд)
-    и просрочкам (всего vs при перевесе +3.0 = 300 CP) для выбранных окон.
+    Сводка по лагам и просрочкам (при +3.0 = 300 CP):
+    первой строкой идёт непрерывная сессия (разрыв между партиями < 30 мин),
+    далее — выбранные временные окна.
     """
     player_low = (PLAYER or "").strip().lower()
     conn = _get_conn()
     try:
         cur = conn.cursor()
         out = []
+
+        if include_session:
+            cur.execute(
+                """
+                SELECT end_time, white, won, draw, is_lag, reason, max_eval_advantage, clocks
+                FROM games
+                WHERE is_cheater = 0 AND end_time > 0
+                ORDER BY end_time DESC
+                LIMIT 120
+                """
+            )
+            recent = cur.fetchall()
+            session_rows = []
+            prev_ts = None
+            latest_ts = recent[0][0] if recent else 0
+
+            for end_ts, white, won, draw, is_lag, reason, max_adv, clocks_raw in recent:
+                if prev_ts is not None and (prev_ts - end_ts) > SESSION_GAP_SEC:
+                    break
+                session_rows.append((white, won, draw, is_lag, reason, max_adv, clocks_raw))
+                prev_ts = end_ts
+
+            session_rows.reverse()  # в хронологическом порядке (от старых к свежим)
+            idle_min = max(0, int((time.time() - latest_ts) // 60)) if latest_ts else 0
+            is_active = (idle_min * 60 < SESSION_GAP_SEC) if latest_ts else False
+            sess_label = "🔥Сессия" if is_active else "⏸Сессия"
+            out.append(_aggregate_lag_rows(sess_label, session_rows, player_low, is_session=True, idle_min=idle_min))
+
         for days in windows:
             cutoff = window_cutoff_ts(days)
             cur.execute(
@@ -256,83 +389,13 @@ def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90)) -> list[dict]
                 SELECT white, won, draw, is_lag, reason, max_eval_advantage, clocks
                 FROM games
                 WHERE is_cheater = 0 AND end_time >= ?
+                ORDER BY end_time ASC
                 """,
                 (cutoff,),
             )
             rows = cur.fetchall()
-            total = len(rows)
-            if total == 0:
-                out.append({
-                    "window": window_label(days),
-                    "total": 0,
-                    "lag_games": 0,
-                    "lag_pct": 0.0,
-                    "win_no_lag": 0.0,
-                    "win_with_lag": 0.0,
-                    "min_lost_sec": 0.0,
-                    "max_lost_sec": 0.0,
-                    "timeouts_total": 0,
-                    "timeouts_winning": 0,
-                })
-                continue
+            out.append(_aggregate_lag_rows(window_label(days), rows, player_low, is_session=False))
 
-            clean_games = 0
-            clean_score = 0.0
-            lag_games = 0
-            lag_score = 0.0
-            lost_per_game = []
-            timeouts_total = 0
-            timeouts_winning = 0
-
-            for white, won, draw, is_lag, reason, max_adv, clocks_raw in rows:
-                is_white = (white or "").strip().lower() == player_low
-                score = 1.0 if won == 1 else (0.5 if draw == 1 else 0.0)
-
-                game_lost = 0.0
-                has_clock_anomaly = False
-                if clocks_raw:
-                    try:
-                        clocks = json.loads(clocks_raw)
-                        times = parse_time_spent(clocks, is_white)
-                        if len(times) >= 5:
-                            med_t = statistics.median(times)
-                            threshold = max(5.0, med_t * 3.0)
-                            anomalies = [t for t in times if t > threshold]
-                            if anomalies:
-                                has_clock_anomaly = True
-                                game_lost = sum(max(0.0, t - med_t) for t in anomalies)
-                    except Exception:
-                        pass
-
-                flagged_lag = (is_lag == 1) or has_clock_anomaly
-                if flagged_lag:
-                    lag_games += 1
-                    lag_score += score
-                    if game_lost > 0:
-                        lost_per_game.append(game_lost)
-                else:
-                    clean_games += 1
-                    clean_score += score
-
-                r_low = (reason or "").lower()
-                is_timeout = (won == 0 and draw == 0) and ("просроч" in r_low or "timeout" in r_low)
-                if is_timeout:
-                    timeouts_total += 1
-                    if (max_adv or 0.0) >= 300:
-                        timeouts_winning += 1
-
-            out.append({
-                "window": window_label(days),
-                "total": total,
-                "lag_games": lag_games,
-                "lag_pct": round(lag_games / total * 100, 1),
-                "win_no_lag": round(clean_score / clean_games * 100, 1) if clean_games else 0.0,
-                "win_with_lag": round(lag_score / lag_games * 100, 1) if lag_games else 0.0,
-                "min_lost_sec": round(min(lost_per_game), 1) if lost_per_game else 0.0,
-                "max_lost_sec": round(max(lost_per_game), 1) if lost_per_game else 0.0,
-                "timeouts_total": timeouts_total,
-                "timeouts_winning": timeouts_winning,
-            })
         return out
     finally:
         conn.close()
@@ -341,14 +404,35 @@ def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90)) -> list[dict]
 def dynamic_today_actions(dynamics: list[dict], lag_stats: list[dict]) -> list[str]:
     """
     Формирует актуальные действия на сегодня на базе свежих метрик
-    1д / 2д / 90д (без противоречий с блоком ВЕРДИКТ).
+    сессии / 1д / 2д / 90д (без противоречий с блоком ВЕРДИКТ).
     """
     day1 = next((d for d in dynamics if d.get("window") == "1 день"), None)
     day2 = next((d for d in dynamics if d.get("window") == "2 дня"), None)
     day90 = next((d for d in dynamics if d.get("window") == "90 дней"), None)
+    sess_lag = next((x for x in lag_stats if x.get("is_session")), None)
     lag1 = next((x for x in lag_stats if x.get("window") == "1 день"), None)
 
     actions = []
+
+    # 1. Приоритетный стоп-сигнал по лагам текущей/последней сессии
+    active_lag = sess_lag if (sess_lag and sess_lag.get("total", 0) > 0) else lag1
+    if active_lag and active_lag.get("lag_games", 0) > 0:
+        avg_l = active_lag.get("avg_lost_sec", 0.0)
+        peak_l = active_lag.get("max_peak_sec", 0.0)
+        last5 = active_lag.get("last5_lags", 0)
+        if avg_l > 7.5 or peak_l >= 6.0 or last5 >= 3:
+            actions.append(
+                f"🛑 СТОП-ИГРА: средний лаг в сессии {avg_l:.1f} с (пик хода {peak_l:.1f} с) — закрой игру или смени сеть! → 05_psych_state.txt"
+            )
+        elif avg_l >= 4.5 or last5 >= 2:
+            actions.append(
+                f"⚠️ Повышенный лаг в сессии ({avg_l:.1f} с, пик {peak_l:.1f} с) — перейди на 10+1 и убери премувы → 05_psych_state.txt"
+            )
+        else:
+            actions.append(
+                f"Зафиксированы лаги ({active_lag['lag_games']} игр, ср. {avg_l:.1f} с) — без премувов на чужой половине → 05_psych_state.txt"
+            )
+
     short = day1 if (day1 and day1.get("games", 0) >= 3) else day2
 
     if short and day90:
@@ -385,11 +469,6 @@ def dynamic_today_actions(dynamics: list[dict], lag_stats: list[dict]) -> list[s
             actions.append(
                 "Против 2600+ не сжимайся — навязывай темп и инициативу (режим Охотника > 8.0)    → 07_opponents.txt"
             )
-
-    if lag1 and lag1.get("lag_games", 0) > 0:
-        actions.append(
-            f"Зафиксированы лаги ({lag1['lag_games']} игр, до {lag1['max_lost_sec']:.1f} с) — без премувов на чужой половине → 05_psych_state.txt"
-        )
 
     actions.append(
         "Пауза 3 сек (выдох) после первого зевка — не отыгрывайся на эмоциях                   → 04_psych_focus.txt"
