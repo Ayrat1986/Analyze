@@ -1,4 +1,4 @@
-Сформирована: 2026-12-09 16:02
+Сформирована: 2026-12-10 08:29
 Причина включения указана у каждой позиции. Не более 1 позиции из одной партии, не более 2 на pattern_tag в блоке.
 Свежих (7 дней): 10 | Случайных из топа: 10
 
@@ -59,19 +59,19 @@
      Лучше:   Qh8+  (UCI h5h8)
      Тренируй: https://lichess.org/analysis/standard/5k2/p4p2/6p1/4P2Q/8/8/P5PK/8_w_-_-_1_55
 
-  8. Ayrat_1986 vs TimeBomb786 (08.12.26, ход 36, потеря 641 CP)
+  8. bekzod888 vs Ayrat_1986 (10.12.26, ход 21, потеря 799 CP)
+     Причина включения: свежая ошибка (≤7 дней)
+     FEN: 2kr3r/1pp2ppp/p2b1n2/4q3/1P6/P4N1P/2Q1BPP1/R4RK1 b - - 5 21
+     Сыграно: Qf5  (UCI e5f5)
+     Лучше:   Qe4  (UCI e5e4)
+     Тренируй: https://lichess.org/analysis/standard/2kr3r/1pp2ppp/p2b1n2/4q3/1P6/P4N1P/2Q1BPP1/R4RK1_b_-_-_5_21
+
+  9. Ayrat_1986 vs TimeBomb786 (08.12.26, ход 36, потеря 641 CP)
      Причина включения: свежая ошибка (≤7 дней)
      FEN: 2r3k1/5pp1/8/8/P2NpPbq/4P3/4K2P/R6Q w - - 6 36
      Сыграно: Kd2  (UCI e2d2)
      Лучше:   Kf1  (UCI e2f1)
      Тренируй: https://lichess.org/analysis/standard/2r3k1/5pp1/8/8/P2NpPbq/4P3/4K2P/R6Q_w_-_-_6_36
-
-  9. profidemaster12 vs Ayrat_1986 (05.12.26, ход 37, потеря 472 CP)
-     Причина включения: свежая ошибка (≤7 дней)
-     FEN: 2k4r/1pn5/p1p1b1q1/4pp2/2P5/1P2Q1N1/P1B2P2/3R2K1 b - - 1 37
-     Сыграно: f4  (UCI f5f4)
-     Лучше:   Qg7  (UCI g6g7)
-     Тренируй: https://lichess.org/analysis/standard/2k4r/1pn5/p1p1b1q1/4pp2/2P5/1P2Q1N1/P1B2P2/3R2K1_b_-_-_1_37
 
   10. Ayrat_1986 vs Pr3miiiu (04.12.26, ход 38, потеря 402 CP)
      Причина включения: свежая ошибка (≤7 дней)
@@ -81,75 +81,75 @@
      Тренируй: https://lichess.org/analysis/standard/r6k/2R5/b5R1/3rNp2/1p3P2/1P6/5PP1/6K1_w_-_-_3_38
 
  СЛУЧАЙНЫЕ ИЗ ТОПА:
-  1. advay2005 vs Ayrat_1986 (07.09.26, ход 25, потеря 325 CP)
-     Причина включения: повтор мотива «allowed_opponent_mate»
-     FEN: 2k4r/pb1R1R2/1pp1p3/8/4PB1p/8/PPP1B1r1/2K5 b - - 0 25
-     Сыграно: Rxe2  (UCI g2e2)
-     Лучше:   Rg1+  (UCI g2g1)
-     Тренируй: https://lichess.org/analysis/standard/2k4r/pb1R1R2/1pp1p3/8/4PB1p/8/PPP1B1r1/2K5_b_-_-_0_25
-
-  2. impremove vs Ayrat_1986 (12.11.26, ход 27, потеря 303 CP)
-     Причина включения: повтор мотива «lost_piece»
-     FEN: 3r1r2/1p4p1/p2kppp1/3n2Q1/q1N5/7P/2R2PP1/2R3K1 b - - 1 27
-     Сыграно: Ke7  (UCI d6e7)
-     Лучше:   Qxc4  (UCI a4c4)
-     Тренируй: https://lichess.org/analysis/standard/3r1r2/1p4p1/p2kppp1/3n2Q1/q1N5/7P/2R2PP1/2R3K1_b_-_-_1_27
-
-  3. Ayrat_1986 vs NonCounter (21.08.26, ход 5, потеря 518 CP)
+  1. Ayrat_1986 vs DanilovVladimir (28.10.26, ход 39, потеря 531 CP)
      Причина включения: повтор мотива «positional»
-     FEN: rnbqkb1r/ppp2ppp/8/3np3/8/2N2P2/PPPP2PP/R1BQKBNR w KQkq - 0 5
-     Сыграно: Bc4  (UCI f1c4)
-     Лучше:   d4  (UCI d2d4)
-     Тренируй: https://lichess.org/analysis/standard/rnbqkb1r/ppp2ppp/8/3np3/8/2N2P2/PPPP2PP/R1BQKBNR_w_KQkq_-_0_5
+     FEN: 8/5ppk/1p3q2/1B1P1P1b/P3R2p/6rP/5QP1/6K1 w - - 3 39
+     Сыграно: Bc6  (UCI b5c6)
+     Лучше:   Rd4  (UCI e4d4)
+     Тренируй: https://lichess.org/analysis/standard/8/5ppk/1p3q2/1B1P1P1b/P3R2p/6rP/5QP1/6K1_w_-_-_3_39
 
-  4. Ayrat_1986 vs ren_tur (21.08.26, ход 60, потеря 538 CP)
+  2. Ayrat_1986 vs mahmoud_187 (12.11.26, ход 23, потеря 301 CP)
      Причина включения: повтор мотива «positional»
-     FEN: 8/5p2/6k1/6p1/8/5RPK/7P/2r5 w - - 2 60
-     Сыграно: Kg4  (UCI h3g4)
-     Лучше:   Ra3  (UCI f3a3)
-     Тренируй: https://lichess.org/analysis/standard/8/5p2/6k1/6p1/8/5RPK/7P/2r5_w_-_-_2_60
+     FEN: r1r3k1/1q2ppbp/1B1pbnp1/Pp6/4P3/Q1N2P2/4B1PP/2RR2K1 w - - 0 23
+     Сыграно: Bxb5  (UCI e2b5)
+     Лучше:   Nxb5  (UCI c3b5)
+     Тренируй: https://lichess.org/analysis/standard/r1r3k1/1q2ppbp/1B1pbnp1/Pp6/4P3/Q1N2P2/4B1PP/2RR2K1_w_-_-_0_23
 
-  5. Ayrat_1986 vs Apo_Pal11 (01.10.26, ход 26, потеря 716 CP)
+  3. emiliochess vs Ayrat_1986 (12.10.26, ход 33, потеря 339 CP)
      Причина включения: повтор мотива «allowed_opponent_mate»
-     FEN: 5rk1/1p3pbp/p3p1p1/3P4/P2n1q2/8/P3BP1P/2RQ1RK1 w - - 0 26
-     Сыграно: dxe6  (UCI d5e6)
-     Лучше:   Kg2  (UCI g1g2)
-     Тренируй: https://lichess.org/analysis/standard/5rk1/1p3pbp/p3p1p1/3P4/P2n1q2/8/P3BP1P/2RQ1RK1_w_-_-_0_26
+     FEN: 4Rr1k/5ppp/p5b1/3N4/3r4/6NP/1P3PP1/4R1K1 b - - 1 33
+     Сыграно: Kg8  (UCI h8g8)
+     Лучше:   h6  (UCI h7h6)
+     Тренируй: https://lichess.org/analysis/standard/4Rr1k/5ppp/p5b1/3N4/3r4/6NP/1P3PP1/4R1K1_b_-_-_1_33
 
-  6. proxy_shenaniga vs Ayrat_1986 (28.09.26, ход 17, потеря 492 CP)
+  4. ShakkiMattiKarv vs Ayrat_1986 (02.09.26, ход 39, потеря 709 CP)
      Причина включения: повтор мотива «lost_piece»
-     FEN: 1rr3k1/np2qppp/3bbn2/pN1p4/3P4/P2BPN1P/1B2QPP1/R2R2K1 b - - 4 17
-     Сыграно: h6  (UCI h7h6)
-     Лучше:   Nxb5  (UCI a7b5)
-     Тренируй: https://lichess.org/analysis/standard/1rr3k1/np2qppp/3bbn2/pN1p4/3P4/P2BPN1P/1B2QPP1/R2R2K1_b_-_-_4_17
+     FEN: 3r4/4p3/4kp1R/3n4/2N5/3RN3/P1K5/6r1 b - - 4 39
+     Сыграно: Rc8  (UCI d8c8)
+     Лучше:   Nb4+  (UCI d5b4)
+     Тренируй: https://lichess.org/analysis/standard/3r4/4p3/4kp1R/3n4/2N5/3RN3/P1K5/6r1_b_-_-_4_39
 
-  7. Drlnfrxx vs Ayrat_1986 (15.09.26, ход 31, потеря 321 CP)
-     Причина включения: повтор мотива «missed_own_mate»
-     FEN: r7/ppk1p3/2p4R/2QpP1P1/5rP1/2K5/PP2q3/2R5 b - - 14 31
-     Сыграно: Rc4+  (UCI f4c4)
-     Лучше:   Rf3+  (UCI f4f3)
-     Тренируй: https://lichess.org/analysis/standard/r7/ppk1p3/2p4R/2QpP1P1/5rP1/2K5/PP2q3/2R5_b_-_-_14_31
-
-  8. Ayrat_1986 vs sagitario1995 (08.11.26, ход 49, потеря 343 CP)
+  5. Ayrat_1986 vs JKolly (07.09.26, ход 41, потеря 1000 CP)
      Причина включения: повтор мотива «lost_queen»
-     FEN: 8/5p1k/4q1pp/p2QP3/Pp1K1P2/1P6/8/8 w - - 6 49
-     Сыграно: Qxe6  (UCI d5e6)
-     Лучше:   Qxa5  (UCI d5a5)
-     Тренируй: https://lichess.org/analysis/standard/8/5p1k/4q1pp/p2QP3/Pp1K1P2/1P6/8/8_w_-_-_6_49
+     FEN: 8/pp1b1k2/3b2r1/3Pp3/1P2p2Q/P3Pp2/1BK5/8 w - - 11 41
+     Сыграно: Qh3  (UCI h4h3)
+     Лучше:   Qh7+  (UCI h4h7)
+     Тренируй: https://lichess.org/analysis/standard/8/pp1b1k2/3b2r1/3Pp3/1P2p2Q/P3Pp2/1BK5/8_w_-_-_11_41
 
-  9. Ayrat_1986 vs Phanindra-7 (01.10.26, ход 43, потеря 322 CP)
+  6. Ayrat_1986 vs SepehrSakhawaty (26.09.26, ход 33, потеря 482 CP)
+     Причина включения: повтор мотива «lost_piece»
+     FEN: 4rrk1/pb6/1p1p4/2p5/3bPnP1/4qPQ1/PP2B3/1R2RK2 w - - 4 33
+     Сыграно: Rbd1  (UCI b1d1)
+     Лучше:   Bc4+  (UCI e2c4)
+     Тренируй: https://lichess.org/analysis/standard/4rrk1/pb6/1p1p4/2p5/3bPnP1/4qPQ1/PP2B3/1R2RK2_w_-_-_4_33
+
+  7. Ayrat_1986 vs coachalexispt (26.09.26, ход 52, потеря 1000 CP)
      Причина включения: повтор мотива «missed_own_mate»
-     FEN: 3R4/1p2Qpkp/6p1/8/1Pq5/4p2P/6P1/5R1K w - - 1 43
-     Сыграно: Qf6+  (UCI e7f6)
-     Лучше:   Qf8#  (UCI e7f8)
-     Тренируй: https://lichess.org/analysis/standard/3R4/1p2Qpkp/6p1/8/1Pq5/4p2P/6P1/5R1K_w_-_-_1_43
+     FEN: 7r/p7/3p2R1/2p1rk2/2B2p2/1P2nK2/P7/6R1 w - - 5 52
+     Сыграно: Rg7  (UCI g6g7)
+     Лучше:   R1g5#  (UCI g1g5)
+     Тренируй: https://lichess.org/analysis/standard/7r/p7/3p2R1/2p1rk2/2B2p2/1P2nK2/P7/6R1_w_-_-_5_52
 
-  10. Ayrat_1986 vs mihaiandrei99 (04.11.26, ход 35, потеря 704 CP)
+  8. robypetrux vs Ayrat_1986 (02.09.26, ход 24, потеря 1000 CP)
+     Причина включения: повтор мотива «allowed_opponent_mate»
+     FEN: 4r1k1/R2q2pp/8/1p1PQp2/1Pr1pP2/2p4P/5PP1/4R1K1 b - - 0 24
+     Сыграно: Qd8  (UCI d7d8)
+     Лучше:   Rxe5  (UCI e8e5)
+     Тренируй: https://lichess.org/analysis/standard/4r1k1/R2q2pp/8/1p1PQp2/1Pr1pP2/2p4P/5PP1/4R1K1_b_-_-_0_24
+
+  9. Ayrat_1986 vs daurenmuldagali (05.11.26, ход 42, потеря 621 CP)
      Причина включения: повтор мотива «lost_queen»
-     FEN: 6k1/1p1q1pp1/p3n2p/4B3/4P3/PQ3P1P/6PK/8 w - - 2 35
-     Сыграно: Qa4  (UCI b3a4)
-     Лучше:   Qd5  (UCI b3d5)
-     Тренируй: https://lichess.org/analysis/standard/6k1/1p1q1pp1/p3n2p/4B3/4P3/PQ3P1P/6PK/8_w_-_-_2_35
+     FEN: 8/5ppk/3Q1n1p/p2PpP2/1p2P3/1P3B1P/Pq4PK/8 w - - 13 42
+     Сыграно: Qxe5  (UCI d6e5)
+     Лучше:   Qe7  (UCI d6e7)
+     Тренируй: https://lichess.org/analysis/standard/8/5ppk/3Q1n1p/p2PpP2/1p2P3/1P3B1P/Pq4PK/8_w_-_-_13_42
+
+  10. Ayrat_1986 vs Amerimaorjapan (14.11.26, ход 33, потеря 666 CP)
+     Причина включения: повтор мотива «missed_own_mate»
+     FEN: 3r4/p6Q/1p1P1kp1/5p2/q7/4P1P1/5P1P/3R2K1 w - - 0 33
+     Сыграно: Rd4  (UCI d1d4)
+     Лучше:   Qe7#  (UCI h7e7)
+     Тренируй: https://lichess.org/analysis/standard/3r4/p6Q/1p1P1kp1/5p2/q7/4P1P1/5P1P/3R2K1_w_-_-_0_33
 
  КАК ТРЕНИРОВАТЬ:
   1. Открой Lichess Analysis (ссылка у каждой позиции).
