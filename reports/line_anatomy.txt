@@ -11,7 +11,7 @@
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.b4 Qxb4 5.Rb1 Qd6 6.Nf3 c6 |  7п,   79%, ACPL 67/67, Perf 2742 (B01 Scandinavian Defense Mieses)
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.Bc4 Bg4 6.O-O Nc6 |  8п,   75%, ACPL 53/52, Perf 2725 (B01 Scandinavian Defense Mieses)
   1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 e5 6.Nc3 Bb4 |  7п,   71%, ACPL 48/44, Perf 2739 (A43 Old Benoni Defense)
-  1.d4 Nf6 2.c4 c5 3.Nc3 cxd4 4.Qxd4 Nc6 5.Qd3 g6 6.Nf3 Bg7 | 14п,   64%, ACPL 52/47, Perf 2635 (A56 Benoni Defense)
+  1.d4 Nf6 2.c4 c5 3.Nc3 cxd4 4.Qxd4 Nc6 5.Qd3 g6 6.Nf3 Bg7 | 15п,   67%, ACPL 51/47, Perf 2648 (A56 Benoni Defense)
   1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 g6 6.Nc3 Bg7 |  7п,   64%, ACPL 51/51, Perf 2703 (A43 Old Benoni Defense)
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Be2 Nc6 |  5п,   60%, ACPL 42/43, Perf 2607 (B01 Scandinavian Defense Mieses)
 

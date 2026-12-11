@@ -1,16 +1,16 @@
-# Домашняя работа: D10 (68 партий, Очки 34.6%)
-# ACPL: деб 22 / мит 60 / энд 76
+# Домашняя работа: D10 (69 партий, Очки 34.8%)
+# ACPL: деб 22 / мит 60 / энд 75
 # Линия-убийца: 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.Nf3 a6 5.e3 b5 6.b3 bxc4 7.bxc4 Bf5 (14 зевков)
 
-# Позиция 1: Ход 51, потеря 1000 CP | Твой ход: Rb1 | Лучший: Qxe4
+# Позиция 1: Ход 48, потеря 1000 CP | Твой ход: b1=Q | Лучший: Rc3
+Партия: https://www.chess.com/game/live/189294110056
+Разбор: https://lichess.org/analysis/standard/8/8/8/3kpb2/5n2/3r4/1p3K2/8_b_-_-_1_48
+
+# Позиция 2: Ход 51, потеря 1000 CP | Твой ход: Rb1 | Лучший: Qxe4
 Партия: https://www.chess.com/game/live/188344999926
 Разбор: https://lichess.org/analysis/standard/2b5/1p2r3/p1p3k1/2Pp1p2/3PqPp1/1R2P1B1/P1Q2KP1/8_w_-_-_6_51
 
-# Позиция 2: Ход 42, потеря 1000 CP | Твой ход: Qd7 | Лучший: Kg8
+# Позиция 3: Ход 42, потеря 1000 CP | Твой ход: Qd7 | Лучший: Kg8
 Партия: https://www.chess.com/game/live/188112211554
 Разбор: https://lichess.org/analysis/standard/8/p3qkp1/2p3p1/1p3p2/1P1Q3P/6P1/5P2/6K1_b_-_-_0_42
-
-# Позиция 3: Ход 32, потеря 1000 CP | Твой ход: Nd4 | Лучший: Rh8+
-Партия: https://www.chess.com/game/live/187674559942
-Разбор: https://lichess.org/analysis/standard/4r3/6k1/8/5R2/6N1/1P4B1/4nPPK/8_b_-_-_0_32
 
