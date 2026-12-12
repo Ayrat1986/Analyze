@@ -1,16 +1,16 @@
-# Домашняя работа: D94 (41 партий, Очки 43.9%)
-# ACPL: деб 17 / мит 58 / энд 37
+# Домашняя работа: D94 (42 партий, Очки 42.9%)
+# ACPL: деб 17 / мит 60 / энд 39
 # Линия-убийца: 1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.e3 Bg7 5.Nf3 O-O 6.Be2 Bg4 7.O-O Nbd7 (14 зевков)
 
-# Позиция 1: Ход 42, потеря 1000 CP | Твой ход: Kh2 | Лучший: Qxb1
+# Позиция 1: Ход 27, потеря 1000 CP | Твой ход: fxe3 | Лучший: Qc3
+Партия: https://www.chess.com/game/live/189398748852
+Разбор: https://lichess.org/analysis/standard/r4rk1/pp3p1p/2p3p1/5nq1/P1B1b3/4n1P1/1B3P1P/R1QR2K1_w_-_-_0_27
+
+# Позиция 2: Ход 42, потеря 1000 CP | Твой ход: Kh2 | Лучший: Qxb1
 Партия: https://www.chess.com/game/live/173990580674
 Разбор: https://lichess.org/analysis/standard/2r3k1/1Q3pb1/p5p1/7p/7P/4PNN1/5PP1/1q4K1_w_-_-_2_42
 
-# Позиция 2: Ход 48, потеря 964 CP | Твой ход: gxh5+ | Лучший: Rg7+
+# Позиция 3: Ход 48, потеря 964 CP | Твой ход: gxh5+ | Лучший: Rg7+
 Партия: https://www.chess.com/game/live/186303465980
 Разбор: https://lichess.org/analysis/standard/8/1R6/3bp1k1/7p/5PPP/6K1/rB6/8_w_-_-_0_48
-
-# Позиция 3: Ход 23, потеря 887 CP | Твой ход: Bf3 | Лучший: Bb2
-Партия: https://www.chess.com/game/live/174140534862
-Разбор: https://lichess.org/analysis/standard/3r2k1/pR3p2/2p3p1/2Pnr2p/6Bq/B3P2P/P4P2/3Q1RK1_w_-_-_0_23
 
