@@ -4,11 +4,11 @@
   "w1": 0.7,
   "w2": 0.3,
   "mae": 315.2,
-  "game_r_mae": 327.8,
-  "speed_r_mae": 349.2,
-  "n": 2169,
-  "n_train": 1518,
-  "n_test": 651,
-  "calibrated_at": "2026-12-12T17:48:46.955910+00:00",
+  "game_r_mae": 327.2,
+  "speed_r_mae": 350.4,
+  "n": 2181,
+  "n_train": 1526,
+  "n_test": 655,
+  "calibrated_at": "2026-12-12T19:16:37.297239+00:00",
   "is_default": false
 }
