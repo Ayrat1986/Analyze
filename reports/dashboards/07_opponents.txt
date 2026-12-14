@@ -11,20 +11,20 @@
  OPPONENT WEAKNESS
 ============================================================
 📊 ПО ACPL СОПЕРНИКА (чем выше ACPL соперника — тем он слабее):
-  ACPL < 60 (сильный)       1743п, 42.2%
-  ACPL 60-75 (средний)       533п, 60.8%
+  ACPL < 60 (сильный)       1753п, 42.2%
+  ACPL 60-75 (средний)       537п, 60.5%
   ACPL 75-90 (слабый)        314п, 56.4%
-  ACPL > 90 (очень слабый)   388п, 39.4%
+  ACPL > 90 (очень слабый)   393п, 40.2%
 
 📊 ПО СТИЛЮ (из opponent_style.csv):
-  universal       230п, 42.6%, ACPL 58
-  positional       91п, 64.8%, ACPL 53
-  aggressive       41п, 26.8%, ACPL 74
+  universal       239п, 43.1%, ACPL 59
+  positional       96п, 63.5%, ACPL 53
+  aggressive       46п, 28.3%, ACPL 76
   tactical         19п, 57.9%, ACPL 66
 
 🎯 ВЕРДИКТ:
-  Лучше всего: positional (65%)
-  Хуже всего: aggressive (27%)
+  Лучше всего: positional (64%)
+  Хуже всего: aggressive (28%)
 
 ============================================================
  🩸 ТЕ, КТО РАСКАЛЫВАЕТ (из crushed_by.txt)
@@ -39,6 +39,7 @@
   bopielmarionglero2     2572   14    3/0/11       21.4     90         72
   zumpili                2555   13    3/0/10       23.1     55         45
   canadiandragon         2578   9     1/1/7        16.7     54         46
+  chess3169              2560   8     2/0/6        25.0     68         72
   gidel33                2518   8     1/1/6        18.8     70         58
   blakmore               2478   7     2/0/5        28.6     74         64
   honzaslanec            2571   7     2/0/5        28.6     78         71
@@ -48,9 +49,9 @@
   igarami10              2587   6     1/0/5        16.7     58         70
   jonathanwesterberg     2764   6     1/0/5        16.7     55         54
   memoryreboot_0         2569   6     0/0/6        0.0      75         63
+  ravmasterchess         2537   6     0/0/6        0.0      96         67
   azzu2023               2508   5     1/0/4        20.0     61         43
   gbntomm                2572   5     1/0/4        20.0     51         43
-  ravmasterchess         2538   5     0/0/5        0.0      104        72
 
 💡 Как использовать:
   • Разбери 3-5 партий против каждого (08_psych_focus.py --review).
@@ -66,7 +67,7 @@
 Анализ только соперников из crushed_by.txt (score < 30%).
 Ищем паттерн: в каких дебютах они ломают твою игру?
 
-Найдено 'раскалывающих': 15
+Найдено 'раскалывающих': 16
 
 ♟️ bopielmarionglero2 (14 партий, Score 21%)
   Дебюты, где он тебя ломает:
@@ -86,6 +87,10 @@
   Дебюты, где он тебя ломает:
     A56 Benoni Defense                              2п, Score 0%
   📉 Средний финальный перевес: -3.6 (ты часто доминируешь в начале)
+
+♟️ chess3169 (8 партий, Score 25%)
+  Дебюты, где он тебя ломает:
+    E61 Kings Indian Defense Semi Classical Varia   2п, Score 0%
 
 ♟️ gidel33 (8 партий, Score 19%)
   Дебюты, где он тебя ломает:
@@ -128,6 +133,10 @@
     D00 Queens Pawn Opening Chigorin Variation 2.   3п, Score 0%
     A35 English Opening Symmetrical Two Knights V   3п, Score 0%
 
+♟️ ravmasterchess (6 партий, Score 0%)
+  Дебюты, где он тебя ломает:
+    B01 Scandinavian Defense Mieses Kotrc Main Li   2п, Score 0%
+
 ♟️ azzu2023 (5 партий, Score 20%)
   Дебюты, где он тебя ломает:
     A53 Old Indian Defense Czech Variation          2п, Score 0%
@@ -137,8 +146,4 @@
   Дебюты, где он тебя ломает:
     D31 Queens Gambit Declined Semi Slav Defense    2п, Score 0%
   📉 Средний финальный перевес: -19.4 (ты часто доминируешь в начале)
-
-♟️ ravmasterchess (5 партий, Score 0%)
-  Дебюты, где он тебя ломает:
-    B01 Scandinavian Defense Mieses Kotrc Main Li   2п, Score 0%
 
