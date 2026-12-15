@@ -1,0 +1,16 @@
+# Домашняя работа: D03 (10 партий, Очки 50.0%)
+# ACPL: деб 21 / мит 45 / энд 52
+# Линия-убийца: 1.Nf3 d5 2.d4 c6 3.Bg5 Nf6 4.Bxf6 gxf6 5.Nbd2 Bf5 6.e3 Nd7 7.Bd3 Bxd3 (6 зевков)
+
+# Позиция 1: Ход 42, потеря 1000 CP | Твой ход: Qd1 | Лучший: Nd4+
+Партия: https://www.chess.com/game/live/185708484606
+Разбор: https://lichess.org/analysis/standard/8/1p3p2/k4p2/1n6/8/1K2N2P/1PR2PP1/1q6_b_-_-_11_42
+
+# Позиция 2: Ход 25, потеря 660 CP | Твой ход: Rd8 | Лучший: Be4
+Партия: https://www.chess.com/game/live/173151965304
+Разбор: https://lichess.org/analysis/standard/5r1k/pp2R1b1/2b4p/q4pp1/2Q5/1BP2NP1/PP3PP1/6K1_b_-_-_3_25
+
+# Позиция 3: Ход 32, потеря 502 CP | Твой ход: Bf7 | Лучший: Be8
+Партия: https://www.chess.com/game/live/184618591330
+Разбор: https://lichess.org/analysis/standard/5qr1/1p4rk/2p3b1/p4pBp/P2P1R1Q/2P3P1/1P6/4R1K1_b_-_-_0_32
+

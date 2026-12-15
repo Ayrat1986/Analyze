@@ -1,0 +1,16 @@
+# Домашняя работа: A46 (10 партий, Очки 50.0%)
+# ACPL: деб 25 / мит 53 / энд 48
+# Линия-убийца: 1.d4 Nf6 2.c4 c5 3.e3 cxd4 4.exd4 b6 5.Nf3 Bb7 6.Nc3 e6 7.Be3 Be7 (8 зевков)
+
+# Позиция 1: Ход 32, потеря 878 CP | Твой ход: R7g6 | Лучший: Qxe6
+Партия: https://www.chess.com/game/live/186606070298
+Разбор: https://lichess.org/analysis/standard/3b1r1k/6R1/1p2n2p/p2Q1p1q/6R1/P4P1P/5PK1/8_w_-_-_1_32
+
+# Позиция 2: Ход 41, потеря 638 CP | Твой ход: Kh1 | Лучший: Kg1
+Партия: https://www.chess.com/game/live/173022651490
+Разбор: https://lichess.org/analysis/standard/2Q1Q3/5ppk/4p2p/B2pP3/4nP2/6qP/6PK/R7_w_-_-_1_41
+
+# Позиция 3: Ход 34, потеря 602 CP | Твой ход: Bxf4 | Лучший: Qxd3
+Партия: https://www.chess.com/game/live/174143133300
+Разбор: https://lichess.org/analysis/standard/8/1p3rk1/p3Q2b/1q1p1p1p/3P1RpP/2PN2P1/rP3KP1/1R6_b_-_-_0_34
+

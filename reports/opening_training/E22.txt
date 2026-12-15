@@ -1,0 +1,16 @@
+# Домашняя работа: E22 (10 партий, Очки 60.0%)
+# ACPL: деб 15 / мит 55 / энд 21
+# Линия-убийца: 1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.Qb3 Bxc3+ 5.Qxc3 O-O 6.e3 d5 7.Nf3 Re8 (5 зевков)
+
+# Позиция 1: Ход 26, потеря 588 CP | Твой ход: Qxd6 | Лучший: Rxd6
+Партия: https://www.chess.com/game/live/186420303512
+Разбор: https://lichess.org/analysis/standard/2r2r1k/p1q3pp/3bQ3/2pR4/8/PP2P1P1/5n1P/1RB1N1K1_w_-_-_2_26
+
+# Позиция 2: Ход 39, потеря 540 CP | Твой ход: Qxb7 | Лучший: Re1
+Партия: https://www.chess.com/game/live/184760723944
+Разбор: https://lichess.org/analysis/standard/5rk1/1p6/1Qp5/2Pp3p/2bP3P/P2q2p1/1P4P1/K6R_w_-_-_9_39
+
+# Позиция 3: Ход 42, потеря 519 CP | Твой ход: Bc5 | Лучший: Rb2
+Партия: https://www.chess.com/game/live/188848089916
+Разбор: https://lichess.org/analysis/standard/1r6/8/2k1p3/p2p4/2bPpP2/B1K3P1/2R3R1/7r_w_-_-_2_42
+

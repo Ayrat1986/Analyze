@@ -1,4 +1,18 @@
 url,move_num,color,fen,played,best,loss_cp,acpl_endgame
+https://www.chess.com/game/live/189651943112,35,Чёрные,4r3/1p2rpkp/4q1p1/p2nn3/P3B3/2P3N1/1PQ2RPP/5RK1 b - - 5 35,,,768,211.71428571428572
+https://www.chess.com/game/live/189651302300,51,Белые,8/8/p3k1p1/Pr6/3K2p1/8/8/8 w - - 0 51,,,269,26.714285714285715
+https://www.chess.com/game/live/189650880072,43,Белые,8/R7/1p4p1/1P1B2kp/4P3/7P/6PK/r7 w - - 3 43,,,225,27.285714285714285
+https://www.chess.com/game/live/189650306264,34,Чёрные,6Q1/p3q1p1/1p2pkr1/3b1p2/8/1P6/P1P2P2/1K5R b - - 5 34,,,363,37.0
+https://www.chess.com/game/live/189650135312,37,Белые,5r2/7k/1R3bpp/2Qb1p2/P7/3N2N1/q5PP/3R3K w - - 5 37,,,1000,278.0
+https://www.chess.com/game/live/189649202134,43,Белые,8/2q1k2p/Q2nppp1/8/4P3/1P3PK1/4B1PP/8 w - - 7 43,,,1000,85.66666666666667
+https://www.chess.com/game/live/189449352048,34,Белые,1r3rk1/4b1p1/4p3/3pPqp1/1P1P2Q1/7P/3B1PP1/1R3NK1 w - - 1 34,,,529,156.8125
+https://www.chess.com/game/live/189402126876,34,Чёрные,7r/p2Q2p1/1kp5/4P3/2KPq2p/P6P/1P6/8 b - - 0 34,,,433,95.7
+https://www.chess.com/game/live/189398969256,38,Белые,6k1/pp6/6q1/2bPBN2/1pP1P1pp/6P1/P2Q3P/7K w - - 0 38,,,696,102.6
+https://www.chess.com/game/live/189398399022,33,Белые,6k1/3q1p1p/4p1p1/R3P2n/3P2K1/5P2/1Pr5/5Q1R w - - 1 33,,,860,245.6
+https://www.chess.com/game/live/189294110056,48,Чёрные,8/8/8/3kpb2/5n2/3r4/1p3K2/8 b - - 1 48,,,1000,28.22222222222222
+https://www.chess.com/game/live/189199710066,37,Чёрные,6k1/5pp1/2p3p1/2B5/1P2QK2/5P1P/3r2P1/4q3 b - - 6 37,,,225,34.625
+https://www.chess.com/game/live/189077658236,32,Белые,4k3/2r2p1p/1prRp3/p1n1P2p/2P5/BP2K3/P4P1P/3R4 w - - 2 32,,,196,30.583333333333332
+https://www.chess.com/game/live/188846933016,61,Чёрные,8/8/1K6/p4k2/P7/1P6/8/7q b - - 1 61,,,465,17.6
 https://www.chess.com/game/live/188777802302,33,Белые,2r3r1/4k1p1/2q1ppQ1/p7/3P2N1/4P3/2B2PK1/2R5 w - - 8 33,,,425,46.1875
 https://www.chess.com/game/live/188777500004,53,Белые,8/1p3Q2/p6k/8/5p2/3P1P2/PPP1KP2/8 w - - 7 53,,,1000,5.416666666666667
 https://www.chess.com/game/live/188769116594,32,Чёрные,8/5k1p/1B2pp2/Pb1p2p1/1Q1Pn3/4PP1P/1P4PK/5q2 b - - 0 32,,,803,296.0
@@ -10,17 +24,3 @@ https://www.chess.com/game/live/188763571952,34,Чёрные,Rr1b1k2/8/7p/n1pB2p
 https://www.chess.com/game/live/188763354022,38,Белые,1k6/p4R2/1p2p3/2p3p1/4B3/1P4P1/P1N3K1/8 w - - 0 38,,,171,24.75
 https://www.chess.com/game/live/188506208520,47,Белые,8/8/1p6/1B3nRP/4k3/8/8/4K3 w - - 3 47,,,782,29.75
 https://www.chess.com/game/live/188473689624,49,Белые,5Q2/7k/5Q2/8/6P1/4P3/6P1/6K1 w - - 7 49,,,1000,0
-https://www.chess.com/game/live/188461989536,33,Белые,8/pp5p/5k2/3n4/8/3b1PKP/1r3bP1/3R4 w - - 4 33,,,1000,24.0
-https://www.chess.com/game/live/188424170228,53,Белые,8/8/pK6/P4P2/1k6/8/8/8 w - - 0 53,,,554,58.515151515151516
-https://www.chess.com/game/live/188423994648,54,Белые,8/p7/P1p2k2/3bnpp1/8/3BK3/2r5/8 w - - 2 54,,,1000,32.35
-https://www.chess.com/game/live/188344856004,48,Чёрные,8/8/p1k2p2/2p1p1p1/r5P1/5K2/8/8 b - - 3 48,,,1000,23.875
-https://www.chess.com/game/live/188269188490,35,Чёрные,2k5/pp5p/2p1b2q/8/2P5/6b1/PP4BN/4R2K b - - 1 35,,,1000,28.6
-https://www.chess.com/game/live/188194136740,38,Белые,8/8/3k1pp1/p2P3p/P3K2P/5P2/5P2/8 w - - 1 38,,,1000,125.125
-https://www.chess.com/game/live/188193919704,34,Чёрные,2R4Q/4r2p/4ppk1/p2pq1p1/3N4/1P2P2P/P2n1PP1/6K1 b - - 5 34,,,553,168.33333333333334
-https://www.chess.com/game/live/188193635916,51,Белые,4k3/1p3r2/p3P3/2p1q1P1/8/PPKR2P1/8/3R4 w - - 2 51,,,1000,156.54545454545453
-https://www.chess.com/game/live/188193344686,33,Белые,3rr1k1/5p1p/1R4p1/8/N2p4/1PQ1Pp1q/P2R4/6K1 w - - 0 33,,,1000,10.5
-https://www.chess.com/game/live/188112645232,37,Белые,Q7/P4pp1/3bp1k1/8/1p2P1K1/5Pp1/7q/R1R5 w - - 2 37,,,1000,204.66666666666666
-https://www.chess.com/game/live/188112211554,47,Чёрные,8/6pk/2Q3p1/1p3p1P/1P6/6P1/5P2/6K1 b - - 0 47,,,1000,83.8125
-https://www.chess.com/game/live/188084636822,44,Чёрные,8/5R2/1k3p2/3p4/P2b2P1/4p2P/5P2/6K1 b - - 1 44,,,1000,166.5
-https://www.chess.com/game/live/188083976244,44,Белые,5R2/8/4pp1p/3p2k1/3Bn1P1/4P3/6N1/4K3 w - - 0 44,,,1000,30.76923076923077
-https://www.chess.com/game/live/188036502574,33,Чёрные,6Q1/p1q5/1p4pk/2P1b1Np/1P5P/P5r1/4K2n/2B1R3 b - - 3 33,,,1000,29.0
