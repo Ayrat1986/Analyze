@@ -1,4 +1,9 @@
 url,move_num,color,fen,played,best,loss_cp,acpl_endgame
+https://www.chess.com/game/live/189858578996,34,Белые,5R2/7p/4Npqk/2Pp2p1/3P2P1/r3rP2/4Q1P1/4R1K1 w - - 1 34,,,220,24.444444444444443
+https://www.chess.com/game/live/189858134250,40,Чёрные,6r1/6r1/2p3k1/p3R2R/P1p5/6NP/2P2PP1/6K1 b - - 5 40,,,359,0
+https://www.chess.com/game/live/189856766364,31,Чёрные,2k5/7R/4p1r1/1PNp1p2/3P4/b3P2P/r4PP1/1R4K1 b - - 0 31,,,344,43.0
+https://www.chess.com/game/live/189855977972,48,Белые,8/8/7P/7k/R4p2/7P/P5PK/8 w - - 0 48,,,214,38.0
+https://www.chess.com/game/live/189854392970,53,Чёрные,8/p4ppk/1p6/7p/5P1q/4K3/8/8 b - - 1 53,,,319,14.0
 https://www.chess.com/game/live/189651943112,35,Чёрные,4r3/1p2rpkp/4q1p1/p2nn3/P3B3/2P3N1/1PQ2RPP/5RK1 b - - 5 35,,,768,211.71428571428572
 https://www.chess.com/game/live/189651302300,51,Белые,8/8/p3k1p1/Pr6/3K2p1/8/8/8 w - - 0 51,,,269,26.714285714285715
 https://www.chess.com/game/live/189650880072,43,Белые,8/R7/1p4p1/1P1B2kp/4P3/7P/6PK/r7 w - - 3 43,,,225,27.285714285714285
@@ -19,8 +24,3 @@ https://www.chess.com/game/live/188769116594,32,Чёрные,8/5k1p/1B2pp2/Pb1p2
 https://www.chess.com/game/live/188765924728,48,Чёрные,8/1p4pB/1n3PK1/4b1P1/2p5/6q1/4k3/8 b - - 0 48,,,346,39.0
 https://www.chess.com/game/live/188765810190,45,Белые,7r/4pk2/4p3/4P1Rp/4PP1P/5K2/8/8 w - - 5 45,,,198,29.52173913043478
 https://www.chess.com/game/live/188765627410,33,Белые,8/7p/4pk2/rpR2p2/8/b3PKP1/7P/8 w - - 0 33,,,285,35.5
-https://www.chess.com/game/live/188763649008,32,Белые,2rr2k1/5pb1/6p1/p2q4/P2p4/1P1R2BP/4Q1P1/5RK1 w - - 2 32,,,195,29.1
-https://www.chess.com/game/live/188763571952,34,Чёрные,Rr1b1k2/8/7p/n1pB2p1/b1Pp1pP1/P2P3P/1B1N1P2/2K5 b - - 2 34,,,583,218.75
-https://www.chess.com/game/live/188763354022,38,Белые,1k6/p4R2/1p2p3/2p3p1/4B3/1P4P1/P1N3K1/8 w - - 0 38,,,171,24.75
-https://www.chess.com/game/live/188506208520,47,Белые,8/8/1p6/1B3nRP/4k3/8/8/4K3 w - - 3 47,,,782,29.75
-https://www.chess.com/game/live/188473689624,49,Белые,5Q2/7k/5Q2/8/6P1/4P3/6P1/6K1 w - - 7 49,,,1000,0
