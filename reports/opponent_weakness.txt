@@ -2,17 +2,17 @@
  OPPONENT WEAKNESS
 ============================================================
 📊 ПО ACPL СОПЕРНИКА (чем выше ACPL соперника — тем он слабее):
-  ACPL < 60 (сильный)       1765п, 42.2%
-  ACPL 60-75 (средний)       541п, 60.4%
-  ACPL 75-90 (слабый)        314п, 56.4%
+  ACPL < 60 (сильный)       1768п, 42.1%
+  ACPL 60-75 (средний)       542п, 60.5%
+  ACPL 75-90 (слабый)        315п, 56.5%
   ACPL > 90 (очень слабый)   394п, 40.4%
 
 📊 ПО СТИЛЮ (из opponent_style.csv):
-  universal       219п, 43.8%, ACPL 59
-  positional       90п, 66.7%, ACPL 51
-  aggressive       44п, 25.0%, ACPL 79
-  tactical         16п, 56.2%, ACPL 52
+  universal       211п, 43.1%, ACPL 58
+  positional       89п, 67.4%, ACPL 51
+  aggressive       43п, 25.6%, ACPL 80
+  tactical         17п, 58.8%, ACPL 51
 
 🎯 ВЕРДИКТ:
   Лучше всего: positional (67%)
-  Хуже всего: aggressive (25%)
+  Хуже всего: aggressive (26%)
