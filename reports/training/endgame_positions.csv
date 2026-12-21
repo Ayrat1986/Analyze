@@ -1,4 +1,9 @@
 url,move_num,color,fen,played,best,loss_cp,acpl_endgame
+https://www.chess.com/game/live/190372596776,31,Белые,2r2bk1/1p1q1pp1/p3p2p/P3P2Q/3P1B1P/4PR2/6PK/8 w - - 2 31,,,281,48.666666666666664
+https://www.chess.com/game/live/190370286510,32,Чёрные,r3r1k1/4qp2/p1p4p/1p1nP3/2n2Pp1/P1N3P1/1P3N1P/2R1R1K1 b - - 0 32,,,180,97.66666666666667
+https://www.chess.com/game/live/190369461780,33,Чёрные,8/pp1k2p1/4p3/3pPnN1/2pP2Q1/2P2K2/PP5q/8 b - - 5 33,,,550,138.5
+https://www.chess.com/game/live/190368814634,33,Белые,r4r1k/pp4p1/5p2/5n1P/4q2P/3N4/PP2P2K/1Q1R4 w - - 0 33,,,283,101.4
+https://www.chess.com/game/live/190368242632,31,Белые,6k1/2p2pp1/1p1p3p/p2Pq2n/2PN1n2/7P/PB1Q1RPK/4r3 w - - 0 31,,,867,145.66666666666666
 https://www.chess.com/game/live/190128049358,39,Чёрные,3k4/1P4R1/p2K4/2p4p/1r6/8/8/8 b - - 1 39,,,523,80.75
 https://www.chess.com/game/live/190127821164,36,Чёрные,8/8/5k2/ppR5/4r1p1/2PK2P1/7P/8 b - - 1 36,,,527,114.54545454545455
 https://www.chess.com/game/live/190125750042,37,Белые,k7/1p4pp/p1q2Pb1/P7/8/2P1R1BP/1Q1r2P1/3r1BK1 w - - 1 37,,,742,109.57142857142857
@@ -19,8 +24,3 @@ https://www.chess.com/game/live/189856766364,31,Чёрные,2k5/7R/4p1r1/1PNp1p
 https://www.chess.com/game/live/189855977972,48,Белые,8/8/7P/7k/R4p2/7P/P5PK/8 w - - 0 48,,,214,38.0
 https://www.chess.com/game/live/189854392970,53,Чёрные,8/p4ppk/1p6/7p/5P1q/4K3/8/8 b - - 1 53,,,319,14.0
 https://www.chess.com/game/live/189651943112,35,Чёрные,4r3/1p2rpkp/4q1p1/p2nn3/P3B3/2P3N1/1PQ2RPP/5RK1 b - - 5 35,,,768,211.71428571428572
-https://www.chess.com/game/live/189651302300,51,Белые,8/8/p3k1p1/Pr6/3K2p1/8/8/8 w - - 0 51,,,269,26.714285714285715
-https://www.chess.com/game/live/189650880072,43,Белые,8/R7/1p4p1/1P1B2kp/4P3/7P/6PK/r7 w - - 3 43,,,225,27.285714285714285
-https://www.chess.com/game/live/189650306264,34,Чёрные,6Q1/p3q1p1/1p2pkr1/3b1p2/8/1P6/P1P2P2/1K5R b - - 5 34,,,363,37.0
-https://www.chess.com/game/live/189650135312,37,Белые,5r2/7k/1R3bpp/2Qb1p2/P7/3N2N1/q5PP/3R3K w - - 5 37,,,1000,278.0
-https://www.chess.com/game/live/189649202134,43,Белые,8/2q1k2p/Q2nppp1/8/4P3/1P3PK1/4B1PP/8 w - - 7 43,,,1000,85.66666666666667
