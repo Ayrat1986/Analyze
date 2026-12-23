@@ -1,16 +1,16 @@
-# Домашняя работа: E43 (13 партий, Очки 38.5%)
-# ACPL: деб 14 / мит 71 / энд 50
+# Домашняя работа: E43 (14 партий, Очки 42.9%)
+# ACPL: деб 14 / мит 71 / энд 57
 # Линия-убийца: 1.d4 Nf6 2.c4 e6 3.Nc3 b6 4.Nf3 Bb7 5.e3 Bb4 6.Be2 O-O 7.Bd2 Re8 (8 зевков)
 
 # Позиция 1: Ход 47, потеря 1000 CP | Твой ход: h3 | Лучший: Rxd3
 Партия: https://www.chess.com/game/live/184736960288
 Разбор: https://lichess.org/analysis/standard/8/6pk/5p1p/8/2p5/3q2R1/6PP/5Q1K_w_-_-_8_47
 
-# Позиция 2: Ход 20, потеря 834 CP | Твой ход: Qxf5 | Лучший: exd4
+# Позиция 2: Ход 31, потеря 867 CP | Твой ход: g3 | Лучший: Nf3
+Партия: https://www.chess.com/game/live/190368242632
+Разбор: https://lichess.org/analysis/standard/6k1/2p2pp1/1p1p3p/p2Pq2n/2PN1n2/7P/PB1Q1RPK/4r3_w_-_-_0_31
+
+# Позиция 3: Ход 20, потеря 834 CP | Твой ход: Qxf5 | Лучший: exd4
 Партия: https://www.chess.com/game/live/186054737042
 Разбор: https://lichess.org/analysis/standard/2rq1rk1/pb4pp/3n1n2/2p2p2/3p1N2/1P2PP2/PBQ1B1PP/3R1RK1_w_-_-_0_20
-
-# Позиция 3: Ход 19, потеря 726 CP | Твой ход: Rg3 | Лучший: Rxg7+
-Партия: https://www.chess.com/game/live/186613094796
-Разбор: https://lichess.org/analysis/standard/5rk1/pbpn1ppp/1p1pr3/7q/2P1P3/1P3P2/PBQ1BP1P/R5RK_w_-_-_5_19
 

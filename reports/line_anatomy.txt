@@ -1,9 +1,10 @@
 ============================================================
  АНАТОМИЯ ДЕБЮТОВ ПО ЛИНИЯМ (первые 6 ходов)
 ============================================================
-Всего веток (n >= 3): 108 | Показаны ветки с n >= 5
+Всего веток (n >= 3): 114 | Показаны ветки с n >= 5
 
 📈 ЛИНИИ-КОЗЫРИ (очки >= 60%, n >= 5):
+  1.d4 e5 2.c4 exd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 Bb4+ 6.Nc3 O-O |  5п,  100%, ACPL 49/49, Perf 2941 (A40 Englund Gambit)
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.d4 Bg4 6.Bc4 Nc6 | 11п,   82%, ACPL 54/34, Perf 2785 (B01 Scandinavian Defense Mieses)
   1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.Nf3 O-O 5.e3 d6 6.Be2 Nbd7 |  5п,   80%, ACPL 36/41, Perf 2823 (E61 Kings Indian Defense Semi Cl)
   1.e4 d5 2.Nc3 d4 3.Nce2 c5 4.d3 Nc6 5.f4 e5 6.Nf3 exf4 |  5п,   80%, ACPL 37/40, Perf 2778 (B01 Scandinavian Defense Closed)
@@ -12,13 +13,14 @@
   1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 e5 6.Nc3 Bb4 |  7п,   71%, ACPL 48/44, Perf 2739 (A43 Old Benoni Defense)
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.Bc4 Bg4 6.O-O Nc6 | 10п,   70%, ACPL 54/48, Perf 2670 (B01 Scandinavian Defense Mieses)
   1.d4 Nf6 2.c4 c5 3.Nc3 cxd4 4.Qxd4 Nc6 5.Qd3 g6 6.Nf3 Bg7 | 15п,   67%, ACPL 51/47, Perf 2648 (A56 Benoni Defense)
-  1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.Nf3 cxd4 5.Nxd4 Nc6 6.e3 Nf6 |  6п,   67%, ACPL 40/40, Perf 2652 (A34 English Opening Symmetrical)
   1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 g6 6.Nc3 Bg7 |  7п,   64%, ACPL 51/51, Perf 2703 (A43 Old Benoni Defense)
 
 📉 ЛИНИИ-УБИЙЦЫ (очки <= 40%, n >= 5):
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Nf3 Nf6 5.b4 Qxb4 6.Rb1 Qd6 |  5п,   20%, ACPL 55/66, Perf 2271 (B01 Scandinavian Defense Modern)
-  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 Nf6 | 11п,   23%, ACPL 55/69, Perf 2390 (A43 Old Benoni Defense)
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 Nf6 | 12п,   29%, ACPL 54/65, Perf 2430 (A43 Old Benoni Defense)
   1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 g6 5.Nf3 Bg7 6.Nc3 d6 | 10п,   30%, ACPL 47/46, Perf 2419 (A43 Old Benoni Defense)
   1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.e3 cxd4 5.exd4 Nf6 6.Nf3 O-O | 10п,   35%, ACPL 52/51, Perf 2485 (A56 Benoni Defense...5.Nc3 Bg7 6)
   1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.Bc4 Nf6 5.d3 Bg4 6.f3 Bh5 | 12п,   38%, ACPL 74/60, Perf 2445 (B01 Scandinavian Defense Mieses)
+  1.d4 c5 2.c4 cxd4 3.Qxd4 Nc6 4.Qd3 Nf6 5.Nf3 e6 6.Nc3 d5 |  5п,   40%, ACPL 61/60, Perf 2442 (A43 Old Benoni Defense)
+  1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Nxf6+ gxf6 6.Nf3 Bg4 |  5п,   40%, ACPL 50/70, Perf 2467 (B16 Caro Kann Defense Bronstein)
 
