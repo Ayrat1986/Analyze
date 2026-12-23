@@ -1,0 +1,39 @@
+# File: .github/dependabot.yml
+# Repo: Ayrat1986/Analyze
+# Version: v1.0
+# Date: 2026-12-21
+#
+# Автообновление Python-зависимостей и GitHub Actions.
+# Мажорные обновления ключевых пакетов не блокируются автоматически,
+# но PR от Dependabot проходят CodeQL и обычные проверки без доступа к секретам.
+
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:30"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"

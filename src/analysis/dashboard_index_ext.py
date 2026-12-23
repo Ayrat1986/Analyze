@@ -1,10 +1,12 @@
-# ============================================================
-# analysis/dashboard_index_ext.py — v30.1 (ред. 2026-12-06)
-# Расширенные сводки для 00_INDEX.txt:
-#   • session_trend_extended   — тренд сессии с AvgOpp и Perf
-#   • opening_moves_summary    — дебюты по цвету и первым 4 ходам (SAN)
-#   • lag_and_timeout_summary  — лаги (сессия <30м + окна 1/7/90д: мин/ср/макс, пик хода) и флаги при +3.0
-#   • dynamic_today_actions    — динамические рекомендации со стоп-триггером (>=5.5с / фриз >=4.5с)
+# File: src/analysis/dashboard_index_ext.py
+# Repo: Ayrat1986/Analyze
+# Version: v30.2
+# Date: 2026-12-23
+# Изменения v30.2:
+#  - Все SQL-запросы к games фильтруются через scope_where(user_id, time_class).
+#  - По умолчанию: user_id=1, time_class='bullet' (личный контур 1+0, §16).
+#  - session_trend_extended / opening_moves_summary / lag_and_timeout_summary
+#    принимают optional user_id/time_class, сохраняя совместимость вызовов.
 # ============================================================
 import json
 import re
@@ -17,6 +19,12 @@ from analysis.common import PLAYER, window_cutoff_ts, window_label
 from analysis.dashboard_db import get_conn as _get_conn
 from analysis.dashboard_dynamics import last_session_vs_windows
 from core.метрики import game_rating, perf_rating
+from core.user_scope import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    scope_where,
+    validate_time_class,
+)
 
 _UCI_TOKEN_RE = re.compile(r"^[a-h][1-8][a-h][1-8][qrbnQRBN]?$")
 SESSION_GAP_SEC = 1800  # 30 минут между партиями
@@ -92,12 +100,18 @@ def _extract_first_moves(opening_line: str, pgn: str, max_full_moves: int = 4) -
     return _format_plies_to_san(plies, max_full_moves=max_full_moves)
 
 
-def session_trend_extended() -> list[dict]:
+def session_trend_extended(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list[dict]:
     """
     Возвращает тренд последней сессии и окон (2/7/30/90/365)
     с добавлением AvgOpp и Perf.
     """
-    base_rows = last_session_vs_windows()
+    tc = validate_time_class(time_class)
+    clause, scope_params = scope_where(user_id, tc)
+
+    base_rows = last_session_vs_windows(user_id=user_id, time_class=tc)
     conn = _get_conn()
     try:
         cur = conn.cursor()
@@ -119,37 +133,37 @@ def session_trend_extended() -> list[dict]:
 
             if label == "Последняя сессия":
                 cur.execute(
-                    """
+                    f"""
                     SELECT opp_rating, won, draw
                     FROM games
-                    WHERE is_lag = 0 AND is_cheater = 0
+                    WHERE is_lag = 0 AND is_cheater = 0 AND {clause}
                     ORDER BY end_time DESC
                     LIMIT ?
                     """,
-                    (n_games,),
+                    (*scope_params, n_games),
                 )
             else:
                 days = days_map.get(label)
                 if days is not None:
                     cutoff = window_cutoff_ts(days)
                     cur.execute(
-                        """
+                        f"""
                         SELECT opp_rating, won, draw
                         FROM games
-                        WHERE is_lag = 0 AND is_cheater = 0 AND end_time >= ?
+                        WHERE is_lag = 0 AND is_cheater = 0 AND end_time >= ? AND {clause}
                         """,
-                        (cutoff,),
+                        (cutoff, *scope_params),
                     )
                 else:
                     cur.execute(
-                        """
+                        f"""
                         SELECT opp_rating, won, draw
                         FROM games
-                        WHERE is_lag = 0 AND is_cheater = 0
+                        WHERE is_lag = 0 AND is_cheater = 0 AND {clause}
                         ORDER BY end_time DESC
                         LIMIT ?
                         """,
-                        (n_games,),
+                        (*scope_params, n_games),
                     )
 
             recs = cur.fetchall()
@@ -169,24 +183,33 @@ def session_trend_extended() -> list[dict]:
         conn.close()
 
 
-def opening_moves_summary(days: int = 365, limit: int = 15, min_games: int = 10) -> list[dict]:
+def opening_moves_summary(
+    days: int = 365,
+    limit: int = 15,
+    min_games: int = 10,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list[dict]:
     """
     Топ дебютов с разбивкой по цвету ([Б]/[Ч]) и отображением
     первых 4 полных ходов в SAN.
     """
+    tc = validate_time_class(time_class)
+    clause, scope_params = scope_where(user_id, tc)
+
     cutoff = window_cutoff_ts(days)
     player_low = (PLAYER or "").strip().lower()
     conn = _get_conn()
     try:
         cur = conn.cursor()
         cur.execute(
-            """
+            f"""
             SELECT eco, white, opening_line, pgn, won, draw, acpl, clocks
             FROM games
             WHERE is_lag = 0 AND is_cheater = 0 AND end_time >= ?
-              AND eco IS NOT NULL AND eco != ''
+              AND eco IS NOT NULL AND eco != '' AND {clause}
             """,
-            (cutoff,),
+            (cutoff, *scope_params),
         )
         groups = defaultdict(lambda: {
             "games": 0,
@@ -371,12 +394,20 @@ def _aggregate_lag_rows(label: str, rows: list[tuple], player_low: str, is_sessi
     }
 
 
-def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90), include_session: bool = True) -> list[dict]:
+def lag_and_timeout_summary(
+    windows: tuple[int, ...] = (1, 7, 90),
+    include_session: bool = True,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list[dict]:
     """
     Сводка по лагам и просрочкам (при +3.0 = 300 CP):
     первой строкой идёт непрерывная сессия (разрыв между партиями < 30 мин),
     далее — выбранные временные окна.
     """
+    tc = validate_time_class(time_class)
+    clause, scope_params = scope_where(user_id, tc)
+
     player_low = (PLAYER or "").strip().lower()
     conn = _get_conn()
     try:
@@ -385,13 +416,14 @@ def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90), include_sessi
 
         if include_session:
             cur.execute(
-                """
+                f"""
                 SELECT end_time, white, won, draw, is_lag, reason, max_eval_advantage, clocks
                 FROM games
-                WHERE is_cheater = 0 AND end_time > 0
+                WHERE is_cheater = 0 AND end_time > 0 AND {clause}
                 ORDER BY end_time DESC
                 LIMIT 120
-                """
+                """,
+                tuple(scope_params),
             )
             recent = cur.fetchall()
             session_rows = []
@@ -413,13 +445,13 @@ def lag_and_timeout_summary(windows: tuple[int, ...] = (1, 7, 90), include_sessi
         for days in windows:
             cutoff = window_cutoff_ts(days)
             cur.execute(
-                """
+                f"""
                 SELECT white, won, draw, is_lag, reason, max_eval_advantage, clocks
                 FROM games
-                WHERE is_cheater = 0 AND end_time >= ?
+                WHERE is_cheater = 0 AND end_time >= ? AND {clause}
                 ORDER BY end_time ASC
                 """,
-                (cutoff,),
+                (cutoff, *scope_params),
             )
             rows = cur.fetchall()
             out.append(_aggregate_lag_rows(window_label(days), rows, player_low, is_session=False))

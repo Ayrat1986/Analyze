@@ -1,8 +1,12 @@
-# ============================================================
-# 03_migrate_sqlite.py — v25.2
-# P2: INSERT OR REPLACE → ON CONFLICT(url) DO UPDATE SET.
-# FIX: Исправлено количество плейсхолдеров (53 колонки).
-# FIX v25.2: Динамическая синхронизация is_cheater по data/cheaters.txt.
+# File: src/03_migrate_sqlite.py
+# Repo: Ayrat1986/Analyze
+# Version: v25.3
+# Date: 2026-12-23
+# Изменения v25.3:
+#  - В games/blunders добавлены user_id и time_class (DEFAULT 1 / 'bullet').
+#  - UPSERT_GAMES (ON CONFLICT, §20) пишет user_id и time_class.
+#  - time_class вычисляется из time_control через core/user_scope.normalize_time_class.
+#  - SCHEMA_VERSION = 23.
 # ============================================================
 import json
 import os
@@ -14,6 +18,7 @@ from datetime import datetime
 import _common
 from _chess_utils import load_known_cheaters
 from core.метрики import game_rating
+from core.user_scope import OWNER_USER_ID, normalize_time_class
 
 from analysis.constants import (
     DEPTH, BLUNDER_THRESHOLD,
@@ -25,7 +30,7 @@ CACHE_FILE = str(_common.BASE_DIR / "data" / "stockfish_cache.json")
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 BACKUP_DIR = str(_common.BASE_DIR / "data" / "backup")
 
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS games (
@@ -39,7 +44,8 @@ CREATE TABLE IF NOT EXISTS games (
     is_true_berserk INTEGER, timeout_at_move INTEGER, timeout_with_clock REAL, eval_after_opening REAL,
     momentum_after_blunder REAL, moves_in_winning_position INTEGER, opening_line TEXT, pgn TEXT,
     clocks TEXT, eval_history TEXT, critical_moments INTEGER, time_control TEXT, game_rating REAL,
-    flag_result TEXT, my_clock_at_timeout REAL, opp_clock_at_timeout REAL, opp_style TEXT
+    flag_result TEXT, my_clock_at_timeout REAL, opp_clock_at_timeout REAL, opp_style TEXT,
+    user_id INTEGER NOT NULL DEFAULT 1, time_class TEXT NOT NULL DEFAULT 'bullet'
 );
 
 CREATE TABLE IF NOT EXISTS blunders (
@@ -48,7 +54,7 @@ CREATE TABLE IF NOT EXISTS blunders (
     eval_swing REAL, what TEXT, pattern_tag TEXT, is_berserk INTEGER, is_instant INTEGER, is_normal INTEGER,
     is_my_blunder INTEGER DEFAULT 0, time_spent REAL, player_is_white INTEGER, next_move_time REAL,
     is_next_move_blunder INTEGER DEFAULT 0, ply INTEGER, fen_before TEXT, best_move_uci TEXT,
-    missed_threat INTEGER DEFAULT 0
+    missed_threat INTEGER DEFAULT 0, user_id INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS checkins (
@@ -110,7 +116,9 @@ def migrate_schema(conn):
         "pgn": "TEXT", "clocks": "TEXT", "eval_history": "TEXT",
         "critical_moments": "INTEGER", "time_control": "TEXT", "game_rating": "REAL",
         "flag_result": "TEXT", "my_clock_at_timeout": "REAL", "opp_clock_at_timeout": "REAL",
-        "opp_style": "TEXT"
+        "opp_style": "TEXT",
+        "user_id": "INTEGER NOT NULL DEFAULT 1",
+        "time_class": "TEXT NOT NULL DEFAULT 'bullet'",
     }
     for name, typ in new_games_cols.items():
         if name not in cols:
@@ -124,6 +132,7 @@ def migrate_schema(conn):
         "is_my_blunder": "INTEGER DEFAULT 0", "pattern_tag": "TEXT", "eval_swing": "REAL",
         "next_move_time": "REAL", "is_next_move_blunder": "INTEGER DEFAULT 0",
         "ply": "INTEGER", "fen_before": "TEXT", "best_move_uci": "TEXT", "missed_threat": "INTEGER DEFAULT 0",
+        "user_id": "INTEGER NOT NULL DEFAULT 1",
     }
     for name, typ in new_blunders_cols.items():
         if name not in bcols:
@@ -182,7 +191,7 @@ def check_fk(conn):
 
 def main():
     print("=" * 60)
-    print(" 03_migrate_sqlite.py — v25.2 (ON CONFLICT, sync cheaters)")
+    print(" 03_migrate_sqlite.py — v25.3 (ON CONFLICT, multiuser/time_class)")
     print("=" * 60)
 
     if not os.path.exists(CACHE_FILE):
@@ -214,8 +223,9 @@ def main():
     blunders_inserted = 0
     blunders_with_fen = 0
 
-    # 53 колонки = 53 знака вопроса
-    UPSERT_GAMES = """
+    # 55 колонок = 55 плейсхолдеров
+    game_placeholders = ", ".join(["?"] * 55)
+    UPSERT_GAMES = f"""
         INSERT INTO games
         (url, end_time, white, black, opening, eco, my_rating, opp_rating, opp_username,
          won, draw, reason, is_cheater, is_lag, end_berserk, game_length,
@@ -227,8 +237,9 @@ def main():
          timeout_at_move, timeout_with_clock, eval_after_opening,
          momentum_after_blunder, moves_in_winning_position, opening_line,
          pgn, clocks, eval_history, critical_moments, time_control, game_rating,
-         flag_result, my_clock_at_timeout, opp_clock_at_timeout, opp_style)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         flag_result, my_clock_at_timeout, opp_clock_at_timeout, opp_style,
+         user_id, time_class)
+        VALUES ({game_placeholders})
         ON CONFLICT(url) DO UPDATE SET
             end_time = excluded.end_time,
             white = excluded.white,
@@ -281,7 +292,19 @@ def main():
             flag_result = excluded.flag_result,
             my_clock_at_timeout = excluded.my_clock_at_timeout,
             opp_clock_at_timeout = excluded.opp_clock_at_timeout,
-            opp_style = excluded.opp_style
+            opp_style = excluded.opp_style,
+            user_id = excluded.user_id,
+            time_class = excluded.time_class
+    """
+
+    blunder_placeholders = ", ".join(["?"] * 22)
+    INSERT_BLUNDER = f"""
+        INSERT INTO blunders
+        (game_url, user_id, move_num, move_uci, loss_cp, eval_before, eval_after,
+         eval_swing, what, pattern_tag, is_berserk, is_instant, is_normal,
+         is_my_blunder, time_spent, player_is_white,
+         next_move_time, is_next_move_blunder, ply, fen_before, best_move_uci, missed_threat)
+        VALUES ({blunder_placeholders})
     """
 
     for url, r in cache.items():
@@ -294,6 +317,10 @@ def main():
         gr = game_rating(r.get("acpl", 0))
         opp_user_lower = (r.get("opponent_username") or "").lower()
         is_cheater_flag = int(bool(r.get("is_cheater")) or (opp_user_lower in known_cheaters))
+
+        tc_raw = r.get("time_control", "unknown")
+        tc_class = normalize_time_class(tc_raw)
+        user_id = int(r.get("user_id") or OWNER_USER_ID)
 
         conn.execute(UPSERT_GAMES, (
             url, r.get("end_time", 0), r.get("white"), r.get("black"),
@@ -315,9 +342,10 @@ def main():
             r.get("eval_after_opening", 0), r.get("momentum_after_blunder", 0),
             r.get("moves_in_winning_position", 0), r.get("opening_line", ""),
             r.get("pgn", ""), clocks_json, eval_history_json,
-            r.get("critical_moments", 0), r.get("time_control", "unknown"), gr,
+            r.get("critical_moments", 0), tc_raw, gr,
             r.get("flag_result"), r.get("my_clock_at_timeout"), r.get("opp_clock_at_timeout"),
-            r.get("opp_style", "unknown")
+            r.get("opp_style", "unknown"),
+            user_id, tc_class
         ))
         games_inserted += 1
 
@@ -325,15 +353,8 @@ def main():
             fen_before = b.get("fen_before")
             if fen_before:
                 blunders_with_fen += 1
-            conn.execute("""
-                INSERT INTO blunders
-                (game_url, move_num, move_uci, loss_cp, eval_before, eval_after,
-                 eval_swing, what, pattern_tag, is_berserk, is_instant, is_normal,
-                 is_my_blunder, time_spent, player_is_white,
-                 next_move_time, is_next_move_blunder, ply, fen_before, best_move_uci, missed_threat)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-            """, (
-                url, b.get("move_num"), b.get("move"), b.get("loss"),
+            conn.execute(INSERT_BLUNDER, (
+                url, user_id, b.get("move_num"), b.get("move"), b.get("loss"),
                 b.get("eval_before"), b.get("eval_after"), b.get("eval_swing", 0),
                 b.get("what"), b.get("pattern_tag", "blunder"),
                 int(bool(b.get("is_berserk"))), int(bool(b.get("is_instant"))), int(bool(b.get("is_normal"))),

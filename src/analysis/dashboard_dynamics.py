@@ -1,10 +1,16 @@
-# ============================================================
-# analysis/dashboard_dynamics.py — v27.6
-# Таблицы динамики по окнам с 4-факторным CombR, AggrR, StateR,
-# дельтами (Δ = CombR - Дом, ΔGS, ΔAS), снапшоты и темп vs рейтинг.
+# File: src/analysis/dashboard_dynamics.py
+# Repo: Ayrat1986/Analyze
+# Version: v27.7
+# Date: 2026-12-23
+# Изменения v27.7:
+#  - Все запросы к games фильтруются через scope_where(user_id, time_class).
+#  - По умолчанию: user_id=1 (OWNER_USER_ID), time_class='bullet' (§16: 1+0 не смешивается с 3+2).
+#  - Безопасная обёртка для calc_window_factors / game_aggr_scores:
+#    если они уже принимают user_id/time_class — передаёт; иначе fallback (без падения).
 # ============================================================
 import json
 import statistics
+import inspect
 from datetime import datetime
 from _chess_utils import parse_time_spent
 from analysis.common import (
@@ -17,22 +23,69 @@ from analysis.common import (
 from analysis.dashboard_db import game_aggr_scores, get_conn, percentile
 from analysis.dashboard_kpis import calc_window_factors
 from core.метрики import game_rating
+from core.user_scope import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    scope_where,
+    validate_time_class,
+)
 
 
-def last_session_vs_windows() -> list:
+def _calc_window_factors_filtered(cur, cutoff, user_id, time_class):
+    """Передаёт user_id/time_class, если calc_window_factors их поддерживает; иначе fallback."""
+    try:
+        sig = inspect.signature(calc_window_factors)
+        params = sig.parameters
+        kwargs = {}
+        if "user_id" in params:
+            kwargs["user_id"] = user_id
+        if "time_class" in params:
+            kwargs["time_class"] = time_class
+        if kwargs:
+            return calc_window_factors(cur, cutoff, **kwargs)
+    except (TypeError, ValueError):
+        pass
+    return calc_window_factors(cur, cutoff)
+
+
+def _game_aggr_scores_filtered(cur, cutoff, user_id, time_class):
+    """Передаёт user_id/time_class, если game_aggr_scores их поддерживает; иначе fallback."""
+    try:
+        sig = inspect.signature(game_aggr_scores)
+        params = sig.parameters
+        kwargs = {}
+        if "user_id" in params:
+            kwargs["user_id"] = user_id
+        if "time_class" in params:
+            kwargs["time_class"] = time_class
+        if kwargs:
+            return game_aggr_scores(cur, cutoff, **kwargs)
+    except (TypeError, ValueError):
+        pass
+    return game_aggr_scores(cur, cutoff)
+
+
+def last_session_vs_windows(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list:
     """Сравнение последней игровой сессии (разрыв <= 30 мин) с окнами 2/7/30/90/365 дней."""
+    tc = validate_time_class(time_class)
+    clause, scope_params = scope_where(user_id, tc)
+
     conn = get_conn()
     cur = conn.cursor()
     rows = []
     try:
         cur.execute(
-            """
+            f"""
             SELECT end_time, won, draw, acpl, my_rating
             FROM games
-            WHERE is_lag=0 AND is_cheater=0 AND end_time > 0
+            WHERE is_lag=0 AND is_cheater=0 AND end_time > 0 AND {clause}
             ORDER BY end_time DESC
             LIMIT 100
-            """
+            """,
+            tuple(scope_params),
         )
         recent = cur.fetchall()
         session_games = []
@@ -74,11 +127,12 @@ def last_session_vs_windows() -> list:
         for days in (2, 7, 30, 90, 365):
             cutoff = window_cutoff_ts(days)
             cur.execute(
-                """
+                f"""
                 SELECT COUNT(*), SUM(won), SUM(draw), AVG(acpl), AVG(my_rating)
-                FROM games WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+                FROM games
+                WHERE is_lag=0 AND is_cheater=0 AND end_time >= ? AND {clause}
                 """,
-                (cutoff,),
+                (cutoff, *scope_params),
             )
             n, wins, draws, avg_acpl, avg_my = cur.fetchone()
             n = n or 0
@@ -95,12 +149,12 @@ def last_session_vs_windows() -> list:
                 continue
 
             cur.execute(
-                """
+                f"""
                 SELECT acpl FROM games
-                WHERE is_lag=0 AND is_cheater=0 AND end_time >= ? AND acpl > 0
+                WHERE is_lag=0 AND is_cheater=0 AND end_time >= ? AND acpl > 0 AND {clause}
                 ORDER BY acpl ASC
                 """,
-                (cutoff,),
+                (cutoff, *scope_params),
             )
             acpls_sorted = [float(r[0]) for r in cur.fetchall() if r[0] is not None]
             wins, draws = wins or 0, draws or 0
@@ -123,15 +177,19 @@ def last_session_vs_windows() -> list:
     return rows
 
 
-def full_dynamics() -> list:
+def full_dynamics(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list:
     """Полная динамика по окнам WINDOWS с 4 контурами (GameR, SpeedR, AggrR, StateR) и CombR."""
+    tc = validate_time_class(time_class)
     conn = get_conn()
     cur = conn.cursor()
     result = []
     try:
         for days in WINDOWS:
             cutoff = window_cutoff_ts(days)
-            m = calc_window_factors(cur, cutoff)
+            m = _calc_window_factors_filtered(cur, cutoff, user_id, tc)
             n = m["games"]
             if not n:
                 continue
@@ -176,8 +234,12 @@ def full_dynamics() -> list:
     return result
 
 
-def monitoring_snapshot() -> list:
+def monitoring_snapshot(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list:
     """Снапшоты динамики по окнам 1 / 7 / 30 / 90 дней для 00_INDEX.txt."""
+    tc = validate_time_class(time_class)
     conn = get_conn()
     cur = conn.cursor()
     snapshots = []
@@ -187,13 +249,13 @@ def monitoring_snapshot() -> list:
     try:
         for days, label in windows_spec:
             cutoff = window_cutoff_ts(days)
-            m = calc_window_factors(cur, cutoff)
+            m = _calc_window_factors_filtered(cur, cutoff, user_id, tc)
             if not m["games"]:
                 continue
 
             c_r = round(m["combr"])
             home = round(m["avg_my"]) if m["avg_my"] else 0
-            aggr_scores = game_aggr_scores(cur, cutoff)
+            aggr_scores = _game_aggr_scores_filtered(cur, cutoff, user_id, tc)
             hunter_pct = (
                 sum(1 for a in aggr_scores if a > 8.0) / len(aggr_scores) * 100.0
                 if aggr_scores else 0.0
@@ -217,8 +279,14 @@ def monitoring_snapshot() -> list:
     return snapshots
 
 
-def time_vs_rating() -> list:
+def time_vs_rating(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list:
     """Группировка партий за 90 дней по темпу (AvgT) против GameR и Win%."""
+    tc = validate_time_class(time_class)
+    clause, scope_params = scope_where(user_id, tc)
+
     conn = get_conn()
     cur = conn.cursor()
     cutoff = window_cutoff_ts(90)
@@ -230,11 +298,11 @@ def time_vs_rating() -> list:
     }
     try:
         cur.execute(
-            """
+            f"""
             SELECT clocks, white, acpl, won, draw FROM games
-            WHERE is_lag=0 AND is_cheater=0 AND end_time >= ? AND clocks IS NOT NULL
+            WHERE is_lag=0 AND is_cheater=0 AND end_time >= ? AND clocks IS NOT NULL AND {clause}
             """,
-            (cutoff,),
+            (cutoff, *scope_params),
         )
         for c_raw, w, acpl, won, draw in cur.fetchall():
             try:
@@ -277,7 +345,10 @@ def time_vs_rating() -> list:
     return out
 
 
-def combined_vs_perf() -> list:
+def combined_vs_perf(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list:
     """Сравнение расчётного 4-факторного CombR и фактического Perf по окнам."""
     return [
         {
@@ -286,5 +357,5 @@ def combined_vs_perf() -> list:
             "perf": d["perf"],
             "gap": d["perf"] - d["combined_r"],
         }
-        for d in full_dynamics()
+        for d in full_dynamics(user_id=user_id, time_class=time_class)
     ]

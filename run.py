@@ -1,6 +1,11 @@
-# ============================================================
-# src/run.py — Оркестратор конвейера (v26.4)
-# FIX: Надежный импорт sync_to_turso (проверка sys.path).
+# File: src/run.py
+# Repo: Ayrat1986/Analyze
+# Version: v26.5
+# Date: 2026-12-23
+# Изменения v26.5:
+#  - Автоматический запуск 03a_migrate_multiuser.py (идемпотентно) после шага 3
+#    и перед шагами 4+, если шаг 3 не входит в --steps.
+#  - В GitHub Actions миграция идёт с --no-backup (история есть в git).
 # ============================================================
 import os
 import sys
@@ -27,6 +32,7 @@ API_CACHE = str(_common.BASE_DIR / "data" / "chess_api_cache.json")
 RULES_FILE = str(_common.BASE_DIR / "data" / "codex_rules.json")
 CONFIG_FILE = str(_common.BASE_DIR / "data" / "config.json")
 LOCK_FILE = os.path.join(BASE_DIR, "run.py.lock")
+MULTIUSER_SCRIPT = os.path.join(SRC_DIR, "03a_migrate_multiuser.py")
 
 STEPS = {
     0:  ("Data quality",   "00_data_quality.py",       False, [DB_FILE, CONFIG_FILE], False),
@@ -58,6 +64,30 @@ def release_lock():
     if os.path.exists(LOCK_FILE):
         os.remove(LOCK_FILE)
 
+def _ensure_multiuser_migration(no_backup: bool = False) -> bool:
+    """Идемпотентно применяет 03a_migrate_multiuser.py к текущей chess.db."""
+    if not os.path.exists(MULTIUSER_SCRIPT):
+        print("  ⚠️ 03a_migrate_multiuser.py не найден — пропуск мультиюзер-миграции")
+        return True
+    if not os.path.exists(DB_FILE):
+        print("  ⚠️ chess.db не найден — мультиюзер-миграция не требуется")
+        return True
+
+    cmd = [sys.executable, MULTIUSER_SCRIPT, "--db", DB_FILE]
+    if no_backup:
+        cmd.append("--no-backup")
+
+    print(f"\n  🧬 Мультиюзер-миграция: {' '.join(cmd)}")
+    try:
+        subprocess.run(cmd, check=True, capture_output=False, text=True)
+        return True
+    except subprocess.CalledProcessError as e:
+        print(f"  ❌ Ошибка мультиюзер-миграции: код {e.returncode}")
+        return False
+    except Exception as e:
+        print(f"  ❌ Ошибка мультиюзер-миграции: {e}")
+        return False
+
 def run_smoke_test():
     dash_dir = os.path.join(str(_common.REPORTS_DIR), "dashboards")
     expected_files = [f for f in os.listdir(dash_dir) if f.endswith(".txt")] if os.path.exists(dash_dir) else []
@@ -74,7 +104,6 @@ def run_smoke_test():
 def _auto_sync_turso():
     """Автоматически выгружает обновлённую chess.db в Turso."""
     try:
-        # Защита для GitHub Actions: гарантируем, что корень проекта в sys.path
         if BASE_DIR not in sys.path:
             sys.path.insert(0, BASE_DIR)
         from web_dashboard.utils.sync_to_turso import sync_if_needed
@@ -165,20 +194,31 @@ def main():
             skip_fast = " (--fast)" if args.fast and is_heavy else ""
             skip_cache = " (нет изменений)" if not args.force and not always_run and is_up_to_date(name, deps) else ""
             print(f"  {s:>2}. {name:<25} {filename}{skip_fast}{skip_cache}")
+            if s == 3:
+                print("      🧬 После шага 3: 03a_migrate_multiuser.py (user_id + time_class)")
         return
 
     if not check_lock():
         return
 
+    no_backup = bool(os.environ.get("GITHUB_ACTIONS")) or bool(args.fast)
+
     try:
         print("=" * 60)
-        print(" ЗАПУСК КОНВЕЙЕРА (v26.4)")
+        print(" ЗАПУСК КОНВЕЙЕРА (v26.5)")
         print("=" * 60)
         print(f"Игрок: {_common.CONFIG.get('player', '?')}")
         print(f"Время: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"Режим: {'--fast' if args.fast else 'полный'}")
         print(f"Флаг --force: {'ВКЛ' if args.force else 'ВЫКЛ'}")
         print(f"Шагов: {len(steps_to_run)}")
+
+        # Если шаг 3 не входит в выбранные, но база уже есть — применим миграцию заранее,
+        # чтобы шаги 4+ видели колонки user_id/time_class.
+        if os.path.exists(DB_FILE) and 3 not in steps_to_run:
+            if not _ensure_multiuser_migration(no_backup=no_backup):
+                print("🛑 СТОП: не удалось выполнить мультиюзер-миграцию")
+                return
 
         total_time = 0.0
         success_count = 0
@@ -187,6 +227,12 @@ def main():
         for s in steps_to_run:
             name, filename, _, _, _ = STEPS[s]
             ok, elapsed = _run_step(s, name, filename, args.fast, force=args.force)
+
+            if ok and s == 3:
+                if not _ensure_multiuser_migration(no_backup=no_backup):
+                    ok = False
+                    print("❌ ОШИБКА: мультиюзер-миграция после шага 3 не выполнена")
+
             total_time += elapsed
             if ok:
                 success_count += 1
