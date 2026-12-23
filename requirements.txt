@@ -3,6 +3,6 @@ pandas>=2.0
 plotly>=5.20
 python-chess>=1.999
 requests>=2.31
-curl_cffi>=0.5
+curl_cffi>=0.17.1
 matplotlib>=3.8
 libsql-client>=0.3.0
