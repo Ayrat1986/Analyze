@@ -1,14 +1,20 @@
+# File: src/00_data_quality.py
+# Repo: Ayrat1986/Analyze
+# Version: v25.2
+# Date: 2026-12-24
+# Изменения v25.2:
+#  - Добавлены мультипользовательские проверки:
+#      check_multiuser_schema (users, owner id=1, schema_migrations,
+#        games.user_id/time_class, monitoring_log PK=(user_id,date))
+#      check_scope_breakdown (распределение партий по user_id/time_class).
+#  - CLI: --user-id (0=все), --time-class (all=все). Структурные проверки всегда.
+#  - Остальные проверки сохранены без изменения логики (по всей БД).
 # ============================================================
-# 00_data_quality.py — Кросс-проверки целостности (v25.1)
-# FIX: check_acpl_sanity исключает короткие партии (<20 полуходов)
-#      с автоопределением колонки длины партии.
-# Удалены: check_aggregation_consistency, check_metrics_json,
-#          check_trainer_progress (см. PROJECT_RULES §28).
-# ============================================================
-import sqlite3
-import os
-import sys
+import argparse
 import json
+import os
+import sqlite3
+import sys
 from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +62,10 @@ class Checker:
         self.messages.append(f"{RED}❌ FAIL{RESET} {msg}")
         print(f"{RED}❌ FAIL{RESET} {msg}")
 
+    def info(self, msg: str):
+        self.messages.append(f"{CYAN}ℹ️  INFO{RESET} {msg}")
+        print(f"{CYAN}ℹ️  INFO{RESET} {msg}")
+
     def summary(self) -> bool:
         print()
         print("=" * 60)
@@ -66,6 +76,18 @@ class Checker:
         print(f"  {RED}Ошибок:{RESET}       {self.failed}")
         print()
         return self.failed == 0
+
+
+def _table_exists(conn: sqlite3.Connection, name: str) -> bool:
+    return bool(conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+    ).fetchone())
+
+
+def _table_cols(conn: sqlite3.Connection, table: str) -> set[str]:
+    if not _table_exists(conn, table):
+        return set()
+    return {str(r[1]) for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
 
 
 def check_db_exists(chk: Checker) -> bool:
@@ -97,6 +119,10 @@ def check_integrity(chk: Checker, conn: sqlite3.Connection):
 
 
 def check_fk_integrity(chk: Checker, conn: sqlite3.Connection):
+    if not _table_exists(conn, "blunders") or not _table_exists(conn, "games"):
+        chk.warn("FK целостность: таблицы games/blunders отсутствуют")
+        return
+
     cur = conn.cursor()
     cur.execute("SELECT COUNT(*) FROM blunders")
     total_blunders = cur.fetchone()[0]
@@ -150,6 +176,8 @@ def check_duplicate_pgn(chk: Checker, conn: sqlite3.Connection):
 
 
 def check_next_move_time(chk: Checker, conn: sqlite3.Connection):
+    if not _table_exists(conn, "blunders"):
+        return
     cur = conn.cursor()
     cur.execute("SELECT COUNT(*) FROM blunders WHERE is_my_blunder = 1")
     total = cur.fetchone()[0]
@@ -175,7 +203,6 @@ def check_next_move_time(chk: Checker, conn: sqlite3.Connection):
 
 def check_acpl_sanity(chk: Checker, conn: sqlite3.Connection):
     cur = conn.cursor()
-
     cur.execute("PRAGMA table_info(games)")
     game_cols = {row[1] for row in cur.fetchall()}
     len_filter = ""
@@ -251,8 +278,11 @@ def check_stockfish_cache(chk: Checker):
         if not isinstance(cache, dict):
             chk.fail("stockfish_cache: не dict")
             return
-        n = len(cache)
-        sample_key = next(iter(cache))
+        n = len([k for k in cache if not str(k).startswith("_")])
+        sample_key = next((k for k in cache if not str(k).startswith("_")), None)
+        if sample_key is None:
+            chk.warn(f"stockfish_cache: {n} партий, но нет ни одной записи (только _meta)")
+            return
         sample = cache[sample_key]
         required = ("acpl", "blunders", "pgn")
         missing = [r for r in required if r not in sample]
@@ -264,9 +294,108 @@ def check_stockfish_cache(chk: Checker):
         chk.fail(f"stockfish_cache: битый JSON — {e}")
 
 
+def check_multiuser_schema(chk: Checker, conn: sqlite3.Connection):
+    """Проверки мультипользовательской схемы (users, user_id, time_class, monitoring PK)."""
+    if not _table_exists(conn, "users"):
+        chk.warn("multiuser: таблица users отсутствует (запусти 03a_migrate_multiuser.py)")
+        return
+
+    cur = conn.cursor()
+    cur.execute("SELECT id, provider, username FROM users WHERE provider='local' AND id=1")
+    owner = cur.fetchone()
+    if owner:
+        chk.ok(f"multiuser: users есть, владелец id=1 (provider=local, username={owner[2]!r})")
+    else:
+        chk.fail("multiuser: users есть, но нет владельца id=1 provider='local'")
+
+    if _table_exists(conn, "schema_migrations"):
+        row = conn.execute(
+            "SELECT 1 FROM schema_migrations WHERE id='001_multiuser_time_class'"
+        ).fetchone()
+        if row:
+            chk.ok("multiuser: миграция 001_multiuser_time_class применена")
+        else:
+            chk.warn("multiuser: миграция 001_multiuser_time_class не отмечена в schema_migrations")
+    else:
+        chk.warn("multiuser: таблица schema_migrations отсутствует")
+
+    g_cols = _table_cols(conn, "games")
+    has_uid = "user_id" in g_cols
+    has_tc = "time_class" in g_cols
+    if has_uid and has_tc:
+        chk.ok("multiuser: games.user_id и games.time_class присутствуют")
+    else:
+        missing = [c for c in ("user_id", "time_class") if c not in g_cols]
+        chk.fail(f"multiuser: в games отсутствуют колонки {missing}")
+
+    if has_uid:
+        bad_uid = conn.execute(
+            "SELECT COUNT(*) FROM games WHERE user_id IS NULL OR user_id <= 0"
+        ).fetchone()[0] or 0
+        if bad_uid == 0:
+            chk.ok("multiuser: games.user_id заполнен у всех партий")
+        else:
+            chk.warn(f"multiuser: games с пустым/некорректным user_id: {bad_uid}")
+
+    if has_tc:
+        bad_tc = conn.execute(
+            "SELECT COUNT(*) FROM games WHERE time_class IS NULL OR time_class = ''"
+        ).fetchone()[0] or 0
+        if bad_tc == 0:
+            chk.ok("multiuser: games.time_class заполнен у всех партий")
+        else:
+            chk.warn(f"multiuser: games с пустым time_class: {bad_tc}")
+
+    if _table_exists(conn, "monitoring_log"):
+        info = conn.execute("PRAGMA table_info(monitoring_log)").fetchall()
+        pk_cols = [str(r[1]) for r in sorted(info, key=lambda x: x[5]) if int(r[5]) > 0]
+        if pk_cols == ["user_id", "date"]:
+            chk.ok("multiuser: monitoring_log PK = (user_id, date)")
+        else:
+            chk.warn(f"multiuser: monitoring_log PK = {pk_cols} (ожидается (user_id, date))")
+
+
+def check_scope_breakdown(chk: Checker, conn: sqlite3.Connection, user_id: int = 0, time_class: str = "all"):
+    """Информационное распределение партий по user_id / time_class."""
+    if not _table_exists(conn, "games"):
+        return
+    g_cols = _table_cols(conn, "games")
+    if "user_id" not in g_cols or "time_class" not in g_cols:
+        return
+
+    where = []
+    params: list = []
+    if int(user_id) > 0:
+        where.append("user_id = ?")
+        params.append(int(user_id))
+    tc = str(time_class or "all").strip().lower()
+    if tc and tc != "all":
+        where.append("time_class = ?")
+        params.append(tc)
+    where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+
+    rows = conn.execute(
+        f"SELECT user_id, time_class, COUNT(*) FROM games{where_sql} "
+        f"GROUP BY user_id, time_class ORDER BY user_id, time_class",
+        params,
+    ).fetchall()
+    if not rows:
+        chk.info("scope: нет партий для breakdown")
+        return
+
+    total = sum(r[2] for r in rows)
+    parts = [f"u{r[0]}/{r[1]}={r[2]}" for r in rows]
+    chk.info(f"scope: всего {total} партий (" + ", ".join(parts) + ")")
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--user-id", type=int, default=0, help="0 = все пользователи (только для info/breakdown)")
+    parser.add_argument("--time-class", type=str, default="all", help="bullet/blitz/rapid/all")
+    args = parser.parse_args()
+
     print("=" * 60)
-    print(" 00_data_quality.py — Кросс-проверки целостности (v25.1)")
+    print(" 00_data_quality.py — Кросс-проверки целостности (v25.2)")
     print("=" * 60)
     print()
 
@@ -285,6 +414,8 @@ def main():
         check_next_move_time(chk, conn)
         check_acpl_sanity(chk, conn)
         check_opening_line(chk, conn)
+        check_multiuser_schema(chk, conn)
+        check_scope_breakdown(chk, conn, user_id=args.user_id, time_class=args.time_class)
     finally:
         conn.close()
 
@@ -296,7 +427,7 @@ def main():
     os.makedirs(REPORTS_DIR, exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as f:
         f.write("=" * 60 + "\n")
-        f.write(" DATA QUALITY REPORT (v25.1)\n")
+        f.write(" DATA QUALITY REPORT (v25.2)\n")
         f.write("=" * 60 + "\n\n")
         for m in chk.messages:
             clean = m

@@ -1,12 +1,23 @@
-# ============================================================
-# analysis/middlegame/advantage_speed.py (v28.2)
-# FIX: Корректный расчёт времени на ply == 1 (base_sec - clocks[1]),
-#      учёт inc_sec, снято искусственное обрезание LIMIT 500 для 30/90д.
+# File: src/analysis/middlegame/advantage_speed.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_advantage_speed(user_id, time_class).
+#  - Player берётся через get_player_for_user(user_id).
+#  - SQL фильтруется через get_scope(user_id, time_class).
 # ============================================================
 from datetime import datetime, timezone
 from analysis.common import report_context
 from core.time_control import parse_time_control
-from .common import _conn, get_base_filter, safe_json_load, PLAYER
+from .common import (
+    _conn,
+    get_scope,
+    get_player_for_user,
+    safe_json_load,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+)
 
 WINDOWS = [1, 2, 7, 30, 90]
 
@@ -19,14 +30,20 @@ def _window_label(days):
     return f"{days} ДНЕЙ"
 
 
-def report_advantage_speed():
+def report_advantage_speed(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    player = get_player_for_user(user_id)
+    scope_clause, scope_params = get_scope(user_id, time_class)
+
     conn = _conn()
     cur = conn.cursor()
-    base = get_base_filter()
     now_ts = int(datetime.now(timezone.utc).timestamp())
 
     with report_context("advantage_speed") as w:
         w.w_separator(title="ADVANTAGE SPEED (Пульс перевеса)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={time_class}")
         w.w("Сравнивает скорость хода при перевесе (+3.0), при равной (0.0), после падения.")
         w.w("⚠️ База времени из time_control (1+0 → 60 сек, 3+2 → 180+2 сек).")
         w.w("Окна: 1 / 2 / 7 / 30 / 90 дней.")
@@ -34,16 +51,19 @@ def report_advantage_speed():
 
         for days in WINDOWS:
             cutoff = now_ts - days * 86400
-            cur.execute(f"""
+            cur.execute(
+                f"""
                 SELECT url, eval_history, clocks, white, max_eval_advantage, won, draw, time_control
                 FROM games
-                WHERE {base}
+                WHERE {scope_clause}
                   AND end_time >= ?
                   AND eval_history IS NOT NULL AND eval_history != '[]'
                   AND clocks IS NOT NULL AND clocks != '[]'
                 ORDER BY end_time DESC
                 LIMIT 5000
-            """, (cutoff,))
+                """,
+                (*scope_params, cutoff),
+            )
             rows = cur.fetchall()
 
             w.w_separator(title=f"ОКНО: {_window_label(days)}")
@@ -60,7 +80,7 @@ def report_advantage_speed():
                 clocks = safe_json_load(clocks_raw)
                 if not evals or not clocks:
                     continue
-                player_is_white = (white or "").lower() == PLAYER.lower()
+                player_is_white = (white or "").lower() == player.lower()
                 base_sec, inc_sec = parse_time_control(tc)
 
                 game_times = []

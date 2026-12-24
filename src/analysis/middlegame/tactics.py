@@ -1,15 +1,24 @@
-# ============================================================
-# analysis/middlegame/tactics.py (v28.2)
-# FIX: Исправлена логика вилок (требуется >= 2 атакуемых фигур,
-#      а не 1) и разделены зевнутые угрозы соперника (ответный ход)
-#      и упущенные собственные тактические удары (best_move_uci).
+# File: src/analysis/middlegame/tactics.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_tactical_motifs(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import io
 from collections import defaultdict, Counter
 import chess
 import chess.pgn
 from analysis.common import report_context
-from .common import _conn, get_base_filter, PLAYER
+from .common import (
+    _conn,
+    get_scope,
+    get_player_for_user,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+)
 
 
 def _open_game(pgn):
@@ -44,33 +53,49 @@ def _classify_fork(board_after: chess.Board, to_sq: chess.Square):
     return "fork_minor"
 
 
-def report_tactical_motifs():
+def report_tactical_motifs(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    player = get_player_for_user(user_id)
+    scope, scope_params = get_scope(user_id, time_class)
+    scope_g, scope_params_g = get_scope(user_id, time_class, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
-    base = get_base_filter()
 
     cur.execute("PRAGMA table_info(blunders)")
     cols = {row[1] for row in cur.fetchall()}
     best_col = "b.best_move_uci" if "best_move_uci" in cols else "NULL"
 
-    cur.execute(f"""
+    cur.execute(
+        f"""
         SELECT b.game_url, b.move_num, {best_col}
-        FROM blunders b JOIN games g ON g.url=b.game_url
-        WHERE {base} AND b.is_berserk=0 AND b.is_instant=0
+        FROM blunders b JOIN games g ON g.url=b.game_url AND g.user_id=b.user_id
+        WHERE {scope_g} AND b.is_berserk=0 AND b.is_instant=0
           AND b.is_my_blunder=1 AND b.loss_cp > 200
           AND b.move_num BETWEEN 11 AND 30
-    """)
+        """,
+        scope_params_g,
+    )
     blunders = cur.fetchall()
     by_url = defaultdict(dict)
     for url, mn, best_uci in blunders:
         by_url[url][mn] = best_uci
 
-    cur.execute(f"SELECT url, pgn, white FROM games WHERE {base} AND pgn IS NOT NULL AND pgn != ''")
+    cur.execute(
+        f"""
+        SELECT url, pgn, white FROM games
+        WHERE {scope} AND pgn IS NOT NULL AND pgn != ''
+        """,
+        scope_params,
+    )
     games = cur.fetchall()
 
     motifs = Counter()
     analyzed = 0
     failed = 0
+    player_low = (player or "").lower()
 
     for url, pgn, white in games:
         if url not in by_url:
@@ -79,7 +104,7 @@ def report_tactical_motifs():
         if not game:
             failed += 1
             continue
-        player_is_white = ((white or "").lower() == PLAYER.lower())
+        player_is_white = ((white or "").lower() == player_low)
         board = game.board()
         target_moves = by_url[url]
         nodes = list(game.mainline())
@@ -151,6 +176,7 @@ def report_tactical_motifs():
 
     with report_context("tactical_motifs") as w:
         w.w_separator(title="TACTICAL MOTIFS (миттельшпиль, 11–30 ход)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={time_class}")
         w.w(f"Партий: {analyzed}, битых PGN: {failed}")
         w.w()
 

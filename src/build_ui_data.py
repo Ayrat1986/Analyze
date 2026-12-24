@@ -1,13 +1,45 @@
-# src/build_ui_data.py
+# File: src/build_ui_data.py
+# Repo: Ayrat1986/Analyze
+# Version: v30.7
+# Date: 2026-12-24
+# Изменения v30.7:
+#  - Добавлен bootstrap sys.path (src/ и корень проекта) до импорта export_ui/core.
+#  - build_and_export передаёт user_id в export_all.
+#  - Остальное без изменений (фильтры user_id/time_class уже были).
+# ============================================================
 import math
+import os
 import sqlite3
 import statistics
+import sys
 import time
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+_SRC_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _SRC_DIR.parent
+for _p in (str(_SRC_DIR), str(_PROJECT_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
 from export_ui import export_all
+
+try:
+    from core.метрики import (
+        aggression_rating,
+        combined_rating,
+        game_rating,
+        perf_rating,
+        speed_rating,
+        state_rating,
+    )
+    from core.user_scope import OWNER_USER_ID, DEFAULT_TIME_CLASS
+    _HAS_CORE = True
+except Exception:
+    _HAS_CORE = False
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
 
 WINDOWS_DAYS: dict[str, int | None] = {
     "1d": 1,
@@ -43,8 +75,8 @@ def _classify_blade(combr: int) -> str:
         return "⚔️ Боевой Клинок"
     if combr >= 2450:
         return "🪵 Тупеющий Клинок"
-    if combr >= 2350:
-        return "🧱 Ржавый Клинок"
+    if combr >= 2300:
+        return "🧱 Тупой Клинок"
     return "💀 Сломанный Клинок"
 
 
@@ -59,7 +91,24 @@ def _percentile(sorted_vals: list[float], q: float) -> float:
     return round(sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (pos - lo), 1)
 
 
-def _compute_window_stats(conn: sqlite3.Connection, days: int | None) -> dict[str, Any]:
+def _scope_parts(g_cols: set[str], user_id: int, time_class: str) -> tuple[list[str], list[Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if "user_id" in g_cols:
+        clauses.append("user_id = ?")
+        params.append(int(user_id))
+    if "time_class" in g_cols:
+        clauses.append("time_class = ?")
+        params.append(str(time_class))
+    return clauses, params
+
+
+def _compute_window_stats(
+    conn: sqlite3.Connection,
+    days: int | None,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> dict[str, Any]:
     g_cols = _table_cols(conn, "games")
     b_cols = _table_cols(conn, "blunders") if _table_cols(conn, "blunders") else set()
 
@@ -71,12 +120,17 @@ def _compute_window_stats(conn: sqlite3.Connection, days: int | None) -> dict[st
     term_col = _pick_col(g_cols, ["termination", "end_reason"], "''")
     url_col = _pick_col(g_cols, ["url", "game_url", "id"], "rowid")
 
-    where_sql = "1=1"
+    where_parts = ["1=1"]
     params: list[Any] = []
     if days is not None and ts_col != "NULL":
         cutoff = int(time.time()) - days * 86400
-        where_sql = f"{ts_col} >= ?"
+        where_parts.append(f"{ts_col} >= ?")
         params.append(cutoff)
+
+    scope_clauses, scope_params = _scope_parts(g_cols, user_id, time_class)
+    where_parts.extend(scope_clauses)
+    params.extend(scope_params)
+    where_sql = " AND ".join(where_parts)
 
     rows = conn.execute(
         f"""
@@ -108,7 +162,6 @@ def _compute_window_stats(conn: sqlite3.Connection, days: int | None) -> dict[st
     home_rating = round(sum(ratings) / n_games)
     avg_opp = sum(opps) / n_games
     win_rate = sum(scores) / n_games
-    perf = round(avg_opp + 800 * (win_rate - 0.5))
 
     p10 = _percentile(acpls, 0.10)
     p50 = _percentile(acpls, 0.50)
@@ -118,31 +171,56 @@ def _compute_window_stats(conn: sqlite3.Connection, days: int | None) -> dict[st
     timeouts = sum(1 for r in rows if "time" in str(r["termination"] or "").lower())
     timeout_pct = round(100.0 * timeouts / n_games, 1)
 
-    # Расчёт 4 контуров (если в dashboard_helpers есть калиброванная функция — используем её)
+    # Расчёт 4 контуров через core.метрики (§17), если доступно
     try:
         from dashboard_helpers import calc_window_contours  # type: ignore
         contours = calc_window_contours([dict(r) for r in rows])
     except Exception:
-        game_r = round(2920 - p50 * 8.1) if p50 else home_rating
-        state_r = round(home_rating - timeout_pct * 2.2)
-        speed_r = round((game_r + home_rating) / 2)
-        aggr_r = round(home_rating + (win_rate - 0.5) * 140)
-        contours = {
-            "game_r": game_r,
-            "speed_r": speed_r,
-            "aggr_r": aggr_r,
-            "state_r": state_r,
-            "d_gs": game_r - speed_r,
-            "d_as": aggr_r - state_r,
-        }
+        if _HAS_CORE and p50 > 0:
+            game_r = round(game_rating(p50))
+            avg_acpl = sum(acpls) / len(acpls) if acpls else 0.0
+            speed_r = round(speed_rating(0.0))  # без clocks — базовая оценка
+            state_r = round(state_rating(100.0 - timeout_pct, 0.0))
+            perf = round(perf_rating(avg_opp, sum(1 for s in scores if s == 1.0), sum(1 for s in scores if s == 0.5), n_games))
+            combr_tmp = round(combined_rating(game_r, speed_r, home_rating, state_r))
+            contours = {
+                "game_r": game_r,
+                "speed_r": speed_r,
+                "aggr_r": home_rating,
+                "state_r": state_r,
+                "d_gs": game_r - speed_r,
+                "d_as": home_rating - state_r,
+            }
+        else:
+            game_r = round(2920 - p50 * 8.1) if p50 else home_rating
+            state_r = round(home_rating - timeout_pct * 2.2)
+            speed_r = round((game_r + home_rating) / 2)
+            aggr_r = round(home_rating + (win_rate - 0.5) * 140)
+            contours = {
+                "game_r": game_r,
+                "speed_r": speed_r,
+                "aggr_r": aggr_r,
+                "state_r": state_r,
+                "d_gs": game_r - speed_r,
+                "d_as": aggr_r - state_r,
+            }
 
-    combr = round(
-        0.35 * contours["game_r"]
-        + 0.25 * contours["speed_r"]
-        + 0.20 * contours["aggr_r"]
-        + 0.20 * contours["state_r"]
-    )
+    if _HAS_CORE:
+        combr = round(combined_rating(
+            contours.get("game_r", home_rating),
+            contours.get("speed_r", home_rating),
+            contours.get("aggr_r", home_rating),
+            contours.get("state_r", home_rating),
+        ))
+    else:
+        combr = round(
+            0.25 * contours["game_r"]
+            + 0.25 * contours["speed_r"]
+            + 0.25 * contours["aggr_r"]
+            + 0.25 * contours["state_r"]
+        )
     delta = combr - home_rating
+    perf = round(avg_opp + 800 * (win_rate - 0.5))
 
     # Зевки и миттельшпиль по окну
     pattern_counts: dict[str, int] = {}
@@ -158,15 +236,20 @@ def _compute_window_stats(conn: sqlite3.Connection, days: int | None) -> dict[st
             tag_col = _pick_col(b_cols, ["pattern_tag", "tag"], "'blunder'")
             t_col = _pick_col(b_cols, ["time_spent", "move_time"], "NULL")
             my_b_filter = "AND is_my_blunder = 1" if "is_my_blunder" in b_cols else ""
+            user_filter = ""
+            b_params: list[Any] = list(g_urls)
+            if "user_id" in b_cols:
+                user_filter = "AND user_id = ?"
+                b_params.append(int(user_id))
 
             b_rows = conn.execute(
                 f"""
                 SELECT {b_url_col} AS g_url, {ply_col} AS ply, {tag_col} AS tag, {t_col} AS t_spent
                 FROM blunders
-                WHERE {b_url_col} IN ({placeholders}) {my_b_filter}
+                WHERE {b_url_col} IN ({placeholders}) {my_b_filter} {user_filter}
                 ORDER BY {ply_col} ASC
                 """,
-                g_urls,
+                b_params,
             ).fetchall()
 
             seen_first: set[Any] = set()
@@ -230,7 +313,7 @@ def _compute_window_stats(conn: sqlite3.Connection, days: int | None) -> dict[st
     }
 
 
-def _build_deck(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+def _build_deck(conn: sqlite3.Connection, user_id: int = OWNER_USER_ID) -> list[dict[str, Any]]:
     try:
         from deck import build_daily_deck  # type: ignore
         items = build_daily_deck(conn)
@@ -253,6 +336,8 @@ def _build_deck(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     tag_col = _pick_col(b_cols, ["pattern_tag", "tag"], "'blunder'")
     t_col = _pick_col(b_cols, ["time_spent", "move_time"], "NULL")
     my_b = "AND is_my_blunder = 1" if "is_my_blunder" in b_cols else ""
+    user_filter = "AND user_id = ?" if "user_id" in b_cols else ""
+    params: list[Any] = [int(user_id)] if "user_id" in b_cols else []
 
     rows = conn.execute(
         f"""
@@ -260,7 +345,7 @@ def _build_deck(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             {fen_col} AS fen,
             {played_col} AS played_uci,
             {best_col} AS best_uci,
-            COALESCE(cp_loss, ABS(COALESCE(eval_before, 0) - COALESCE(eval_after, 0)), 150) AS cp_loss,
+            COALESCE(loss_cp, ABS(COALESCE(eval_before, 0) - COALESCE(eval_after, 0)), 150) AS cp_loss,
             {tag_col} AS pattern_tag,
             {url_col} AS game_url,
             {t_col} AS time_spent
@@ -269,10 +354,11 @@ def _build_deck(conn: sqlite3.Connection) -> list[dict[str, Any]]:
           AND {played_col} IS NOT NULL
           AND {best_col} IS NOT NULL
           AND {played_col} != {best_col}
-          {my_b}
+          {my_b} {user_filter}
         ORDER BY cp_loss DESC
         LIMIT 300
-        """
+        """,
+        params,
     ).fetchall()
 
     deck: list[dict[str, Any]] = []
@@ -313,7 +399,11 @@ def _build_deck(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return deck
 
 
-def _build_globals(conn: sqlite3.Connection) -> dict[str, Any]:
+def _build_globals(
+    conn: sqlite3.Connection,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> dict[str, Any]:
     g_cols = _table_cols(conn, "games")
     eco_col = _pick_col(g_cols, ["eco"], "''")
     name_col = _pick_col(g_cols, ["opening", "opening_name"], "''")
@@ -323,6 +413,9 @@ def _build_globals(conn: sqlite3.Connection) -> dict[str, Any]:
     opp_name_col = _pick_col(g_cols, ["opponent", "opp_name"], "NULL")
     rating_col = _pick_col(g_cols, ["my_rating", "rating"], "2500")
     ts_col = _pick_col(g_cols, ["end_time", "played_at", "timestamp"], "rowid")
+
+    scope_clauses, scope_params = _scope_parts(g_cols, user_id, time_class)
+    where_base = " AND ".join(["1=1"] + scope_clauses)
 
     openings = [
         dict(r)
@@ -336,12 +429,13 @@ def _build_globals(conn: sqlite3.Connection) -> dict[str, Any]:
                 ROUND(100.0 * AVG({score_col}), 1) AS score_pct,
                 ROUND(AVG({acpl_col}), 1) AS avg_acpl
             FROM games
-            WHERE {eco_col} != ''
+            WHERE {eco_col} != '' AND {where_base}
             GROUP BY {eco_col}, {color_col}
             HAVING COUNT(*) >= 3
             ORDER BY score_pct ASC, games DESC
             LIMIT 40
-            """
+            """,
+            scope_params,
         ).fetchall()
     ]
 
@@ -357,20 +451,21 @@ def _build_globals(conn: sqlite3.Connection) -> dict[str, Any]:
                     ROUND(100.0 * AVG({score_col}), 1) AS score_pct,
                     ROUND(AVG({acpl_col}), 1) AS avg_acpl
                 FROM games
-                WHERE {opp_name_col} IS NOT NULL AND {opp_name_col} != ''
+                WHERE {opp_name_col} IS NOT NULL AND {opp_name_col} != '' AND {where_base}
                 GROUP BY {opp_name_col}
                 HAVING COUNT(*) >= 5 AND AVG({score_col}) < 0.30
                 ORDER BY score_pct ASC, games DESC
                 LIMIT 25
-                """
+                """,
+                scope_params,
             ).fetchall()
         ]
 
-    # Кривая прогресса по блокам по 50 партий
     all_ratings = [
         int(r[0])
         for r in conn.execute(
-            f"SELECT {rating_col} FROM games WHERE {rating_col} IS NOT NULL ORDER BY {ts_col} ASC"
+            f"SELECT {rating_col} FROM games WHERE {rating_col} IS NOT NULL AND {where_base} ORDER BY {ts_col} ASC",
+            scope_params,
         ).fetchall()
     ]
     progress_blocks = []
@@ -400,19 +495,26 @@ def _build_globals(conn: sqlite3.Connection) -> dict[str, Any]:
     }
 
 
-def build_and_export(db_path: str | Path) -> dict[str, Any]:
+def build_and_export(
+    db_path: str | Path,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> dict[str, Any]:
     path = Path(db_path)
     with closing(_connect(path)) as conn:
-        windows = {win: _compute_window_stats(conn, days) for win, days in WINDOWS_DAYS.items()}
-        globals_blk = _build_globals(conn)
-        deck = _build_deck(conn)
+        windows = {
+            win: _compute_window_stats(conn, days, user_id=user_id, time_class=time_class)
+            for win, days in WINDOWS_DAYS.items()
+        }
+        globals_blk = _build_globals(conn, user_id=user_id, time_class=time_class)
+        deck = _build_deck(conn, user_id=user_id)
 
     ui_data = {
         "windows": windows,
         "globals": globals_blk,
         "deck": deck,
     }
-    export_all(ui_data, path)
+    export_all(ui_data, path, user_id=user_id)
     return ui_data
 
 

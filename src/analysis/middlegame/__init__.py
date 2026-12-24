@@ -1,7 +1,10 @@
-# ============================================================
-# analysis/middlegame/__init__.py (v25.0)
-# §28: удалены phase_deep, plan_retention, piece_activity,
-#      long_vs_short, positional_weaknesses.
+# File: src/analysis/middlegame/__init__.py
+# Repo: Ayrat1986/Analyze
+# Version: v25.1
+# Date: 2026-12-24
+# Изменения v25.1:
+#  - Пакет экспортирует функции с дефолтными user_id/time_class.
+#  - §28: удалённые ранее отчёты не возвращаются.
 # ============================================================
 from .advantage_speed import report_advantage_speed
 from .transition import report_transition_errors

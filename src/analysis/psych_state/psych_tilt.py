@@ -1,13 +1,25 @@
-# ============================================================
-# analysis/psych_state/psych_tilt.py (v28.2)
-# Фикс §30: каскадный тильт — % партий, не % зевков.
-# FIX v28.2: Кэппинг MIN(loss_cp, 1000) в report_panic_curve,
-#            исключение move_uci == best_move_uci.
+# File: src/analysis/psych_state/psych_tilt.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_* и run_psych_tilt(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - player берётся через get_player_for_user(user_id).
+#  - §30: каскад — % партий (не зевков), сохранено.
 # ============================================================
 import json
 from collections import defaultdict
 from analysis.common import report_context
-from .common import _conn, _is_player_white
+from .common import (
+    _conn,
+    _is_player_white,
+    get_player_for_user,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
 def _phase_of_move(move_num):
@@ -18,26 +30,36 @@ def _phase_of_move(move_num):
     return "endgame"
 
 
-def report_panic_curve():
+def report_panic_curve(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
 
     time_labels = [" > 10 сек", "5-10 сек", "3-5 сек", "2-3 сек", "1-2 сек", "< 1 сек"]
     local_buckets = {k: {"n": 0, "loss_sum": 0} for k in time_labels}
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT b.move_num, MIN(b.loss_cp, 1000), g.white, g.clocks
-        FROM blunders b JOIN games g ON g.url = b.game_url
-        WHERE g.is_cheater=0 AND g.is_lag=0
+        FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+        WHERE {clause_g}
           AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
-    """)
+        """,
+        scope_params_g,
+    )
     for move_num, loss_cp, white, clocks_raw in cur.fetchall():
         try:
             clocks = json.loads(clocks_raw) if clocks_raw else []
             if not clocks:
                 continue
-            player_is_white = _is_player_white(white)
+            player_is_white = _is_player_white(white, player)
             idx = (move_num - 1) * 2 + (0 if player_is_white else 1)
             if idx < len(clocks):
                 t = clocks[idx]
@@ -60,6 +82,7 @@ def report_panic_curve():
 
     with report_context("panic_curve") as w:
         w.w_separator(title="КРИВАЯ ПАНИКИ (потеря vs остаток времени)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
         w.w("📊 ЛОКАЛЬНАЯ ЦЕНА ОШИБКИ:")
         w.w(f"  {'Остаток времени':<18} {'Ходов-зевков':<14} {'Ср. потеря (CP)'}")
         w.w("  " + "-" * 52)
@@ -83,23 +106,33 @@ def report_panic_curve():
     conn.close()
 
 
-def report_cascade_tilt():
+def report_cascade_tilt(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """
     v25.0+: считаем % ПАРТИЙ с каскадом, а не % зевков.
     Определение каскада: ≥2 моих зевка (без берсерка) с разницей ≤5 ходов.
     """
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT b.game_url, b.move_num
-        FROM blunders b JOIN games g ON g.url = b.game_url
-        WHERE g.is_lag=0 AND g.is_cheater=0
+        FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+        WHERE {clause_g}
           AND b.is_my_blunder=1
           AND b.is_berserk=0 AND b.is_instant=0
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
         ORDER BY b.game_url, b.move_num
-    """)
+        """,
+        scope_params_g,
+    )
     rows = cur.fetchall()
 
     by_game = defaultdict(list)
@@ -138,6 +171,7 @@ def report_cascade_tilt():
 
     with report_context("cascade_tilt") as w:
         w.w_separator(title="КАСКАДНЫЙ ТИЛЬТ (зевок после зевка)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
         w.w(f"📊 Всего партий с зевками (без берсерка): {total_games}")
         if total_games > 0:
             pct_all = cascade_games / total_games * 100
@@ -164,16 +198,26 @@ def report_cascade_tilt():
     conn.close()
 
 
-def report_aggression_profile():
+def report_aggression_profile(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT url, white, won, my_rating, eval_history, opp_rating
         FROM games
-        WHERE is_lag=0 AND is_cheater=0
+        WHERE {clause}
           AND eval_history IS NOT NULL AND eval_history != '[]'
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     rating_stats = {
@@ -212,6 +256,7 @@ def report_aggression_profile():
 
     with report_context("aggression_profile") as w:
         w.w_separator(title="AGGRESSION PROFILE (агрессия и инверсия)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
         w.w("📊 АГРЕССИЯ ПО РЕЙТИНГУ СОПЕРНИКА")
         w.w(f"  {'Рейтинг':<15} {'Партий':<8} {'Агрессия':<12} {'Винрейт'}")
         w.w("  " + "-" * 45)
@@ -238,10 +283,13 @@ def report_aggression_profile():
     conn.close()
 
 
-def run_psych_tilt():
+def run_psych_tilt(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     print("  1/3. Panic Curve")
-    report_panic_curve()
+    report_panic_curve(user_id=user_id, time_class=time_class)
     print("  2/3. Cascade Tilt (v25.0: % партий)")
-    report_cascade_tilt()
+    report_cascade_tilt(user_id=user_id, time_class=time_class)
     print("  3/3. Aggression Profile")
-    report_aggression_profile()
+    report_aggression_profile(user_id=user_id, time_class=time_class)

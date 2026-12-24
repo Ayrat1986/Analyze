@@ -1,6 +1,11 @@
-# ============================================================
-# analysis/openings/planner_output.py — Компактный вывод (v29.2)
-# Сводная таблица + карточки без обрыва ходов и шумовых паттернов
+# File: src/analysis/openings/planner_output.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.3
+# Date: 2026-12-24
+# Изменения v29.3:
+#  - run_opening_planner(user_id, time_class) — фильтр по пользователю и контролю.
+#  - analyze_opening вызывается с user_id/time_class.
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import os
 import sqlite3
@@ -8,7 +13,14 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from analysis.common import report_context
-from .common import REPORTS_DIR, PLAYER, _uci_to_san
+from .common import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    active_scope,
+    get_player_for_user,
+    REPORTS_DIR,
+    _uci_to_san,
+)
 from .planner import (
     FenCache, EnginePool, analyze_opening, load_codex_rules,
     STOCKFISH_PATH, STOCKFISH_CACHE, DB_FILE, NUM_ENGINES, NUM_WORKERS,
@@ -56,9 +68,13 @@ def _dominant_color_label(r):
     return f"{top[0]} ({top[1]})"
 
 
-def run_opening_planner():
-    if not PLAYER:
-        print("⚠️ В config.json не указан 'player' — planner пропущен.")
+def run_opening_planner(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    player = get_player_for_user(user_id)
+    if not player:
+        print(f"⚠️ Для user_id={user_id} не найден username — planner пропущен.")
         return
 
     from . import planner as P
@@ -71,27 +87,33 @@ def run_opening_planner():
         P.ENGINE_POOL = None
         print("⚠️ Stockfish отключён")
 
+    clause, scope_params = active_scope(user_id, time_class)
     conn = sqlite3.connect(DB_FILE)
     codex_rules = load_codex_rules()
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT substr(eco, 1, 3) as eco3, COUNT(*) as cnt
-        FROM games WHERE is_lag=0 AND is_cheater=0 AND eco IS NOT NULL
+        FROM games WHERE is_lag=0 AND is_cheater=0 AND eco IS NOT NULL AND {clause}
         GROUP BY eco3 HAVING cnt >= 10 ORDER BY cnt DESC
-    """)
+        """,
+        scope_params,
+    )
     ecos = [r[0] for r in cur.fetchall()]
     conn.close()
 
     if not ecos:
-        print("❌ Нет дебютов с >= 10 партиями.")
+        print(f"❌ Нет дебютов с >= 10 партиями (user_id={user_id}, tc={time_class}).")
         return
 
     results = []
-    print(f"🚀 Параллельный анализ ({NUM_WORKERS} потоков)...")
+    print(f"🚀 Параллельный анализ ({NUM_WORKERS} потоков, user_id={user_id}, tc={time_class})...")
     try:
         with ThreadPoolExecutor(max_workers=NUM_WORKERS) as executor:
             futures = {
-                executor.submit(analyze_opening, eco, codex_rules, None): eco
+                executor.submit(
+                    analyze_opening, eco, codex_rules, None, user_id, time_class
+                ): eco
                 for eco in ecos
             }
             iterator = as_completed(futures)
@@ -121,12 +143,12 @@ def run_opening_planner():
     minor_results = [r for r in results if r["total"] < MAJOR_MIN_GAMES]
 
     with report_context("opening_planner") as w:
-        w.w_separator(title="🎯 OPENING PLANNER v5.1 — СВОДНЫЙ ОТЧЁТ")
-        w.w(f"Дата: {datetime.now().strftime('%Y-%m-%d %H:%M')} | Игрок: {PLAYER} | "
-            f"Дебютов (N≥10): {len(results)} | FEN-кэш: {len(P.FEN_CACHE.data) if P.FEN_CACHE else 0}")
+        w.w_separator(title="🎯 OPENING PLANNER v5.2 — СВОДНЫЙ ОТЧЁТ")
+        w.w(f"Дата: {datetime.now().strftime('%Y-%m-%d %H:%M')} | Игрок: {player} | "
+            f"user_id={user_id} | tc={time_class}")
+        w.w(f"Дебютов (N≥10): {len(results)} | FEN-кэш: {len(P.FEN_CACHE.data) if P.FEN_CACHE else 0}")
         w.w("")
 
-        # ── 1. СВОДНАЯ ТАБЛИЦА НА ПЕРВОМ ЭКРАНЕ ──
         w.w("📊 СВОДНАЯ ТАБЛИЦА ДЕБЮТОВ (отсортировано по объёму партий):")
         header = (
             f"{'ECO':<5} | {'Цвет (осн.)':<13} | {'Партий':>6} | {'Очки%':>6} | "
@@ -145,7 +167,6 @@ def run_opening_planner():
             )
         w.w("")
 
-        # ── 2. КОМПАКТНЫЕ КАРТОЧКИ ДЛЯ МАССОВЫХ ДЕБЮТОВ (N >= 25) ──
         w.w(f"🔍 РАЗБОР МАССОВЫХ ДЕБЮТОВ (N ≥ {MAJOR_MIN_GAMES}):")
         w.w("")
 
@@ -167,7 +188,6 @@ def run_opening_planner():
                 f"Цейтнот: {r['timeout_pct']:.0f}% ==="
             )
 
-            # Ветки по цветам (со склеенными транспозициями)
             for c_name, c_cnt, _, _ in (r.get("by_color") or []):
                 if c_cnt < 10:
                     continue
@@ -181,7 +201,6 @@ def run_opening_planner():
                     )
                     w.w(f"• Ветки ({short_c}): {b_fmt}")
 
-            # Линия-убийца (ровно 6 полных ходов = 12 полуходов, без обрыва текста)
             if r.get("killer_line"):
                 k_line, k_cnt = r["killer_line"]
                 if k_cnt >= 3:
@@ -194,7 +213,6 @@ def run_opening_planner():
                     san_s = _uci_to_san(s_line, max_moves=12, numbered=True)
                     w.w(f"• Слив +3.0: {san_s} ({s_lost}/{s_tot}, {s_lost/s_tot*100:.0f}%)")
 
-            # Где сыпется: окно уязвимости + слабый рейтинг
             leak_parts = []
             if r.get("vulnerability_window"):
                 total_bl = sum(x[1] for x in r["vulnerability_window"])
@@ -208,7 +226,6 @@ def run_opening_planner():
             if leak_parts:
                 w.w(f"• Где сыпется: {' | '.join(leak_parts)}")
 
-            # Критичные паттерны (только те, где реально теряются очки: Очки% < 70%)
             if r.get("patterns"):
                 specific = [
                     p for p in r["patterns"]
@@ -220,7 +237,6 @@ def run_opening_planner():
                     )
                     w.w(f"• Критичные ошибки: {p_str}")
 
-            # Топ-3 позиции (строго по 1 на партию)
             if r.get("bad_positions"):
                 w.w("• Топ-3 позиции (по 1 на партию):")
                 for i, pos in enumerate(r["bad_positions"][:3], 1):
@@ -233,7 +249,6 @@ def run_opening_planner():
                     )
             w.w("")
 
-        # ── 3. ДЕБЮТЫ С МАЛОЙ ВЫБОРКОЙ (10–24 ПАРТИИ) В ОДНУ СТРОКУ ──
         if minor_results:
             w.w(f"📎 МАЛАЯ ВЫБОРКА (10–{MAJOR_MIN_GAMES - 1} партий — справочно):")
             for r in minor_results:
@@ -245,12 +260,12 @@ def run_opening_planner():
                     f"Слив {sliv_pct} | Цейтнот {r['timeout_pct']:.0f}%"
                 )
 
-        # ── 4. ДОМАШНЯЯ РАБОТА ──
         for r in results:
             if r.get("bad_positions"):
                 hw_file = os.path.join(TRAINING_DIR, f"{r['eco']}.txt")
                 with open(hw_file, "w", encoding="utf-8") as hw:
                     hw.write(f"# Домашняя работа: {r['eco']} ({r['total']} партий, Очки {r['winrate']:.1f}%)\n")
+                    hw.write(f"# Игрок: {player} | user_id={user_id} | tc={time_class}\n")
                     hw.write(f"# ACPL: деб {r['acpl_op']:.0f} / мит {r['acpl_mid']:.0f} / энд {r['acpl_end']:.0f}\n")
                     if r.get("killer_line"):
                         line, cnt = r["killer_line"]

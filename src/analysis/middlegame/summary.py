@@ -1,26 +1,44 @@
-# ============================================================
-# analysis/middlegame/summary.py (v28.2)
-# FIX: Кэппинг AVG(MIN(b.loss_cp, 1000)) для средней потери.
+# File: src/analysis/middlegame/summary.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_summary(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
 # ============================================================
 from analysis.common import report_context
-from .common import _conn, get_base_filter, get_threshold
+from .common import (
+    _conn,
+    get_scope,
+    get_threshold,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+)
 
 
-def report_summary():
+def report_summary(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     conn = _conn()
     cur = conn.cursor()
-    base = get_base_filter()
+    scope_clause, scope_params = get_scope(user_id, time_class)
+    scope_clause_g, scope_params_g = get_scope(user_id, time_class, alias="g")
 
     with report_context("middlegame_summary") as w:
         w.w_separator(title="СВОДКА ПО МИТТЕЛЬШПИЛЮ")
+        w.w(f"user_id={user_id} | time_class={time_class}")
         w.w()
 
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT COUNT(*), ROUND(AVG(acpl_middlegame), 1),
                    ROUND(AVG(CASE WHEN won=1 THEN acpl_middlegame END), 1),
                    ROUND(AVG(CASE WHEN won=0 THEN acpl_middlegame END), 1)
-            FROM games WHERE {base} AND acpl_middlegame > 0
-        """)
+            FROM games WHERE {scope_clause} AND acpl_middlegame > 0
+            """,
+            scope_params,
+        )
         n, acpl_mid, acpl_win, acpl_loss = cur.fetchone()
         n = n or 0
         acpl_mid = acpl_mid or 0
@@ -36,12 +54,15 @@ def report_summary():
         w.w(f"  Разница:      {acpl_loss - acpl_win:+.0f} CP")
         w.w()
 
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT COUNT(*), ROUND(AVG(MIN(b.loss_cp, 1000)))
-            FROM blunders b JOIN games g ON g.url=b.game_url
-            WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
+            FROM blunders b JOIN games g ON g.url=b.game_url AND g.user_id=b.user_id
+            WHERE {scope_clause_g} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
               AND b.move_num BETWEEN 11 AND 30
-        """)
+            """,
+            scope_params_g,
+        )
         total_blunders, avg_loss = cur.fetchone()
         total_blunders = total_blunders or 0
         avg_loss = avg_loss or 0
@@ -53,13 +74,16 @@ def report_summary():
         w.w(f"  Средняя потеря: {avg_loss:.0f} CP")
         w.w()
 
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT b.pattern_tag, COUNT(*)
-            FROM blunders b JOIN games g ON g.url=b.game_url
-            WHERE {base} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
+            FROM blunders b JOIN games g ON g.url=b.game_url AND g.user_id=b.user_id
+            WHERE {scope_clause_g} AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
               AND b.move_num BETWEEN 11 AND 30
             GROUP BY b.pattern_tag ORDER BY COUNT(*) DESC LIMIT 3
-        """)
+            """,
+            scope_params_g,
+        )
         pats = cur.fetchall()
         if pats:
             w.w("📊 ТОП-3 ПАТТЕРНА ЗЕВКОВ:")
@@ -67,10 +91,13 @@ def report_summary():
                 w.w(f"  {tag:<25} {cnt:>4} ({cnt/total_blunders*100 if total_blunders else 0:.1f}%)")
             w.w()
 
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT COUNT(*), SUM(CASE WHEN won=0 AND draw=0 THEN 1 ELSE 0 END)
-            FROM games WHERE {base} AND max_eval_advantage >= 300
-        """)
+            FROM games WHERE {scope_clause} AND max_eval_advantage >= 300
+            """,
+            scope_params,
+        )
         total_adv, lost_adv = cur.fetchone()
         total_adv = total_adv or 0
         lost_adv = lost_adv or 0

@@ -1,7 +1,10 @@
-# ============================================================
-# analysis/dashboard_db.py — v28.1
-# Подключение к БД (SQLite / Turso), перцентили, клинок и агрессия PGN.
-# FIX: Изоляция локального sqlite3.Connection от кэша web_dashboard.utils.db
+# File: src/analysis/dashboard_db.py
+# Repo: Ayrat1986/Analyze
+# Version: v28.2
+# Date: 2026-12-23
+# Изменения v28.2:
+#  - game_aggr_scores / calc_aggr_score_from_pgn фильтруют по user_id и time_class.
+#  - По умолчанию: OWNER_USER_ID=1, time_class='bullet' (§16).
 # ============================================================
 import os
 import re
@@ -9,6 +12,12 @@ import sqlite3
 import statistics
 import _common
 from analysis.common import PLAYER
+from core.user_scope import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    scope_where,
+    validate_time_class,
+)
 
 HAS_TURSO = False
 if os.environ.get("GITHUB_ACTIONS") != "true":
@@ -77,18 +86,26 @@ def percentile(sorted_vals: list, q: float) -> float:
     return float(sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac)
 
 
-def game_aggr_scores(cur, cutoff_ts: int) -> list:
+def game_aggr_scores(
+    cur,
+    cutoff_ts: int,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> list:
     """Индексы агрессии (шкала ~0..10, база 7.8) по каждой партии за окно."""
+    tc = validate_time_class(time_class)
+    clause, scope_params = scope_where(user_id, tc)
+
     scores = []
     player_low = (PLAYER or "").strip().lower()
     try:
         cur.execute(
-            """
+            f"""
             SELECT pgn, white FROM games
             WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
-              AND pgn IS NOT NULL AND pgn != ''
+              AND pgn IS NOT NULL AND pgn != '' AND {clause}
             """,
-            (cutoff_ts,),
+            (cutoff_ts, *scope_params),
         )
         for pgn, white in cur.fetchall():
             is_white = (white or "").strip().lower() == player_low
@@ -107,8 +124,13 @@ def game_aggr_scores(cur, cutoff_ts: int) -> list:
     return scores
 
 
-def calc_aggr_score_from_pgn(cur, cutoff_ts: int) -> float:
-    scores = game_aggr_scores(cur, cutoff_ts)
+def calc_aggr_score_from_pgn(
+    cur,
+    cutoff_ts: int,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> float:
+    scores = game_aggr_scores(cur, cutoff_ts, user_id=user_id, time_class=time_class)
     if scores:
         return round(statistics.mean(scores), 2)
     return 7.8

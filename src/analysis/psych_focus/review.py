@@ -1,11 +1,24 @@
-# ============================================================
-# analysis/psych_focus/review.py (v28.2)
-# FIX: Кэппинг MIN(loss_cp, 1000), фильтр move_uci != best_move_uci,
-#      безопасная обработка None для time_spent и pattern_tag.
+# File: src/analysis/psych_focus/review.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_game_review / run_game_review(user_id, time_class).
+#  - Выборка 3 партий (§D2) фильтруется через get_scope + composite join для blunders.
+#  - _review_by_url(url, user_id): учитывает user_id при чтении games и blunders.
+#  - Имена файлов остаются по slug white/black, чтобы не ломать существующие reviews.
 # ============================================================
 import os
 import json
-from .common import _conn, REPORTS_DIR, PLAYER
+from .common import (
+    _conn,
+    REPORTS_DIR,
+    PLAYER,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 REVIEWS_DIR = os.path.join(REPORTS_DIR, "reviews")
 os.makedirs(REVIEWS_DIR, exist_ok=True)
@@ -26,36 +39,42 @@ def _format_eval(ev):
     return f"{ev/100:+.1f}"
 
 
-def _review_by_url(url):
+def _review_by_url(url, user_id: int = OWNER_USER_ID):
     conn = _conn()
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        """
         SELECT white, black, won, draw, reason, eco, opening, my_rating, opp_rating,
                acpl, acpl_opening, acpl_middlegame, acpl_endgame, accuracy, accuracy_opponent,
                game_length, max_eval_advantage, eval_history, end_time
-        FROM games WHERE url = ?
-    """, (url,))
+        FROM games WHERE url = ? AND user_id = ?
+        """,
+        (url, int(user_id)),
+    )
     row = cur.fetchone()
     if not row:
         conn.close()
         return None
 
     (white, black, won, draw, reason, eco, opening, my_rating, opp_rating,
-     acpl, acpl_op, acpl_mid, acpl_end, accuracy, accuracy_opp, game_len,
-     max_eval_adv, raw_hist, end_time) = row
+     acpl, acpl_op, acpl_mid, acpl_end, accuracy, accuracy_opp,
+     game_len, max_eval_adv, raw_hist, end_time) = row
     try:
         hist = json.loads(raw_hist) if raw_hist else []
         hist = [(int(a), float(b)) for a, b in hist if a is not None and b is not None]
     except Exception:
         hist = []
 
-    cur.execute("""
+    cur.execute(
+        """
         SELECT move_num, move_uci, MIN(loss_cp, 1000), eval_before, eval_after, what,
                pattern_tag, time_spent, is_my_blunder
         FROM blunders
-        WHERE game_url = ?
+        WHERE game_url = ? AND user_id = ?
           AND (move_uci IS NULL OR best_move_uci IS NULL OR move_uci != best_move_uci)
-    """, (url,))
+        """,
+        (url, int(user_id)),
+    )
     blunders = []
     for b in cur.fetchall():
         blunders.append({
@@ -154,15 +173,19 @@ def _review_to_text(g):
     return "\n".join(lines)
 
 
-def report_game_review(url=None, last=3):
+def report_game_review(
+    url=None,
+    last=3,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """
-    Разбор партий.
-    §D2: если url не задан — берём детерминированно:
-      - партия с максимальным сливом перевеса
-      - партия с максимальным ACPL миттельшпиля
-      - партия с максимальным ACPL общим
-    Порядок: sorted(set) — не list(set).
+    Разбор партий (§D2: если url не задан — детерминированно
+    3 партии: макс. слив +3.0, макс. ACPL миттельшпиля, макс. ACPL общий).
     """
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
 
@@ -171,45 +194,50 @@ def report_game_review(url=None, last=3):
     else:
         selected = set()
 
-        # 1. Максимальный слив перевеса
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT url FROM games
-            WHERE is_lag = 0 AND is_cheater = 0
+            WHERE {clause}
               AND max_eval_advantage >= 300 AND won = 0 AND draw = 0
             ORDER BY max_eval_advantage DESC LIMIT 1
-        """)
+            """,
+            scope_params,
+        )
         for r in cur.fetchall():
             selected.add(r[0])
 
-        # 2. Максимальный ACPL в миттельшпиле
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT url FROM games
-            WHERE is_lag = 0 AND is_cheater = 0 AND acpl_middlegame > 0
+            WHERE {clause} AND acpl_middlegame > 0
             ORDER BY acpl_middlegame DESC LIMIT 1
-        """)
+            """,
+            scope_params,
+        )
         for r in cur.fetchall():
             selected.add(r[0])
 
-        # 3. Максимальный ACPL общий
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT url FROM games
-            WHERE is_lag = 0 AND is_cheater = 0 AND acpl > 0
+            WHERE {clause} AND acpl > 0
             ORDER BY acpl DESC LIMIT 1
-        """)
+            """,
+            scope_params,
+        )
         for r in cur.fetchall():
             selected.add(r[0])
 
-        # §D2: детерминированный порядок
         urls = sorted(selected)[:last]
 
     conn.close()
 
     if not urls:
-        print("⚠️ Нет партий для разбора.")
+        print(f"⚠️ Нет партий для разбора (user_id={user_id}, tc={tc}).")
         return
 
     for u in urls:
-        g = _review_by_url(u)
+        g = _review_by_url(u, user_id=user_id)
         if not g:
             continue
         text = _review_to_text(g)
@@ -220,5 +248,8 @@ def report_game_review(url=None, last=3):
         print(f"✅ {path}")
 
 
-def run_game_review():
-    report_game_review(last=3)
+def run_game_review(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    report_game_review(last=3, user_id=user_id, time_class=time_class)

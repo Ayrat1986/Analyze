@@ -1,33 +1,55 @@
-# ============================================================
-# analysis/psych_focus/first_blunder.py (v28.2)
-# FIX: Единый порог blunder_threshold_cp в обоих запросах,
-#      кэппинг MIN(loss_cp, 1000), фильтр move_uci != best_move_uci,
-#      динамический медианный ход в вердикте.
+# File: src/analysis/psych_focus/first_blunder.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_first_blunder / run_first_blunder(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - Второй запрос (games_without) через NOT EXISTS с составным ключом.
 # ============================================================
 from collections import Counter
 from core.пороги import get as get_threshold
 from analysis.common import report_context
-from .common import _conn
+from .common import (
+    _conn,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
-def report_first_blunder():
+def report_first_blunder(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
     thresh = get_threshold("blunder_threshold_cp", 150)
 
-    cur.execute("SELECT COUNT(*) FROM games WHERE is_lag = 0 AND is_cheater = 0")
+    cur.execute(
+        f"SELECT COUNT(*) FROM games WHERE {clause}",
+        scope_params,
+    )
     total_games = cur.fetchone()[0] or 0
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT g.url, g.won, g.draw, g.reason, b.move_num,
                MIN(b.loss_cp, 1000) AS loss_capped, b.pattern_tag
-        FROM games g JOIN blunders b ON b.game_url = g.url
-        WHERE g.is_lag = 0 AND g.is_cheater = 0
+        FROM games g JOIN blunders b ON b.game_url = g.url AND b.user_id = g.user_id
+        WHERE {clause_g}
           AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
           AND b.loss_cp > ?
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
         ORDER BY g.url, b.move_num ASC, b.id ASC
-    """, (thresh,))
+        """,
+        (*scope_params_g, thresh),
+    )
 
     first_by_url = {}
     for url, won, draw, reason, mn, loss, pat in cur.fetchall():
@@ -43,6 +65,7 @@ def report_first_blunder():
 
     with report_context("first_blunder_report") as w:
         w.w_separator(title="ПЕРВЫЙ ЗЕВОК В ПАРТИИ (водораздел)")
+        w.w(f"user_id={user_id} | time_class={tc}")
 
         if not first_by_url:
             w.w(f"⚠️ Нет партий с зевками >{thresh} CP.")
@@ -89,15 +112,20 @@ def report_first_blunder():
 
         score_without = 0
         if games_without > 0:
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT SUM(won), SUM(draw) FROM games g
-                WHERE g.is_lag = 0 AND g.is_cheater = 0 AND g.url NOT IN (
-                    SELECT DISTINCT b.game_url FROM blunders b
-                    WHERE b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
+                WHERE {clause_g}
+                  AND NOT EXISTS (
+                    SELECT 1 FROM blunders b
+                    WHERE b.user_id = g.user_id AND b.game_url = g.url
+                      AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
                       AND b.loss_cp > ?
                       AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
-                )
-            """, (thresh,))
+                  )
+                """,
+                (*scope_params_g, thresh),
+            )
             w_out, d_out = cur.fetchone()
             w_out = w_out or 0
             d_out = d_out or 0
@@ -147,5 +175,8 @@ def report_first_blunder():
     conn.close()
 
 
-def run_first_blunder():
-    report_first_blunder()
+def run_first_blunder(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    report_first_blunder(user_id=user_id, time_class=time_class)

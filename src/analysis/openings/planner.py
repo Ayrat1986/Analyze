@@ -1,7 +1,12 @@
-# ============================================================
-# analysis/openings/planner.py — Opening Planner (v29.2)
-# Единый расчёт Очки% (won + 0.5*draw), склейка транспозиций
-# через board.epd(), по 1 худшему зевку на партию (топ-3).
+# File: src/analysis/openings/planner.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.3
+# Date: 2026-12-24
+# Изменения v29.3:
+#  - Мультипользовательский фильтр: analyze_opening(eco3, codex_rules, style_map, user_id, time_class).
+#  - get_bad_positions(conn, eco3, user_id, time_class, limit=3): join g.url=b.game_url AND g.user_id=b.user_id.
+#  - build_opening_tree(conn, eco3, player, user_id, time_class, max_moves=10).
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import os
 import sys
@@ -21,7 +26,13 @@ import chess.engine
 import _common
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import PLAYER
+from common import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    active_scope,
+    get_player_for_user,
+    PLAYER,
+)
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 STOCKFISH_PATH = _common.CONFIG.get("stockfish_path", "")
@@ -170,26 +181,39 @@ def load_codex_rules():
 # ============================================================
 # BAD POSITIONS (по 1 худшему зевку на партию, топ-3)
 # ============================================================
-def get_bad_positions(conn, eco3, limit=3):
+def get_bad_positions(
+    conn,
+    eco3,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+    limit=3,
+):
     positions = []
     seen_urls = set()
     cur = conn.cursor()
-    cur.execute("""
+    player = get_player_for_user(user_id)
+    clause_g, scope_params_g = active_scope(user_id, time_class, alias="g")
+
+    cur.execute(
+        f"""
         SELECT b.move_num, b.move_uci, b.loss_cp,
                b.fen_before, b.best_move_uci,
                g.white, g.black, g.pgn,
                datetime(g.end_time, 'unixepoch', '+3 hours') as dt,
                g.url
         FROM blunders b
-        JOIN games g ON g.url = b.game_url
+        JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
         WHERE substr(g.eco, 1, 3) = ?
           AND b.is_my_blunder = 1
           AND b.is_berserk = 0 AND b.is_instant = 0
           AND g.is_lag=0 AND g.is_cheater=0
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
+          AND {clause_g}
         ORDER BY MIN(b.loss_cp, 1000) DESC, g.end_time DESC
         LIMIT ?
-    """, (eco3, limit * 8))
+        """,
+        (eco3, *scope_params_g, limit * 8),
+    )
 
     for move_num, move_uci, loss_cp, fen_db, best_uci_db, white, black, pgn, dt, url in cur.fetchall():
         if len(positions) >= limit:
@@ -204,7 +228,7 @@ def get_bad_positions(conn, eco3, limit=3):
                 game = chess.pgn.read_game(io.StringIO(pgn))
                 if not game:
                     continue
-                player_is_white = (white or "").lower() == PLAYER.lower()
+                player_is_white = (white or "").lower() == player.lower()
                 target_ply = (move_num - 1) * 2 + (0 if player_is_white else 1)
                 board = game.board()
                 for ply_idx, node in enumerate(game.mainline()):
@@ -256,24 +280,36 @@ def get_bad_positions(conn, eco3, limit=3):
 # ============================================================
 # OPENING TREE (со склейкой транспозиций через board.epd())
 # ============================================================
-def build_opening_tree(conn, eco3, player, max_moves=10):
+def build_opening_tree(
+    conn,
+    eco3,
+    player,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+    max_moves=10,
+):
     pos_trees = {
         "white": defaultdict(lambda: {"n": 0, "w": 0.0, "fen": "", "lines": Counter()}),
         "black": defaultdict(lambda: {"n": 0, "w": 0.0, "fen": "", "lines": Counter()}),
     }
     cur = conn.cursor()
-    cur.execute("""
+    clause, scope_params = active_scope(user_id, time_class)
+    cur.execute(
+        f"""
         SELECT pgn, won, draw, white FROM games
         WHERE substr(eco, 1, 3) = ? AND pgn IS NOT NULL AND pgn != ''
-          AND is_lag=0 AND is_cheater=0
-    """, (eco3,))
+          AND is_lag=0 AND is_cheater=0 AND {clause}
+        """,
+        (eco3, *scope_params),
+    )
 
+    player_low = (player or "").lower()
     for pgn, won, draw, white in cur.fetchall():
         try:
             game = chess.pgn.read_game(io.StringIO(pgn))
             if not game:
                 continue
-            is_white = (white or "").lower() == player.lower()
+            is_white = (white or "").lower() == player_low
             c_key = "white" if is_white else "black"
             pts = 1.0 if won else (0.5 if draw else 0.0)
 
@@ -315,22 +351,35 @@ def build_opening_tree(conn, eco3, player, max_moves=10):
 # ============================================================
 # ANALYZE ONE OPENING
 # ============================================================
-def analyze_opening(eco3, codex_rules=None, style_map=None):
+def analyze_opening(
+    eco3,
+    codex_rules=None,
+    style_map=None,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     conn = sqlite3.connect(DB_FILE)
     cur = conn.cursor()
     r = {"eco": eco3}
 
+    player = get_player_for_user(user_id)
+    clause, scope_params = active_scope(user_id, time_class)
+    clause_g, scope_params_g = active_scope(user_id, time_class, alias="g")
+
     try:
-        # 1. Базовая статистика (единый расчёт Очки% с учётом ничьих 0.5)
-        cur.execute("""
+        # 1. Базовая статистика
+        cur.execute(
+            f"""
             SELECT COUNT(*), SUM(won), SUM(draw),
                 AVG(acpl_opening), AVG(acpl_middlegame), AVG(acpl_endgame), AVG(game_length),
                 SUM(CASE WHEN reason='просрочка' THEN 1 ELSE 0 END),
                 SUM(CASE WHEN max_eval_advantage >= 300 THEN 1 ELSE 0 END),
                 SUM(CASE WHEN max_eval_advantage >= 300 AND won=0 AND draw=0 THEN 1 ELSE 0 END)
             FROM games
-            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0
-        """, (eco3,))
+            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0 AND {clause}
+            """,
+            (eco3, *scope_params),
+        )
         row = cur.fetchone()
         if not row or not row[0] or row[0] < 5:
             return None
@@ -354,29 +403,36 @@ def analyze_opening(eco3, codex_rules=None, style_map=None):
         })
 
         # 2. Eval после дебюта
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT ROUND(AVG(
                 CASE WHEN white = ? THEN eval_after_opening ELSE -eval_after_opening END
             ), 1)
             FROM games
-            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0
-        """, (PLAYER, eco3))
+            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0 AND {clause}
+            """,
+            (player, eco3, *scope_params),
+        )
         r["eval_after_opening"] = cur.fetchone()[0] or 0
 
-        # 3. Паттерны ошибок (с учётом ничьих в Очки%)
-        cur.execute("""
+        # 3. Паттерны ошибок
+        cur.execute(
+            f"""
             SELECT b.pattern_tag, COUNT(*),
                    ROUND(100.0 * SUM(CASE WHEN g.won=1 THEN 1.0 WHEN g.draw=1 THEN 0.5 ELSE 0.0 END) / COUNT(*), 1)
             FROM blunders b
-            JOIN games g ON g.url = b.game_url
+            JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
             WHERE substr(g.eco, 1, 3) = ? AND b.is_my_blunder = 1
-              AND g.is_lag=0 AND g.is_cheater=0
+              AND g.is_lag=0 AND g.is_cheater=0 AND {clause_g}
             GROUP BY b.pattern_tag ORDER BY COUNT(*) DESC
-        """, (eco3,))
+            """,
+            (eco3, *scope_params_g),
+        )
         r["patterns"] = cur.fetchall()
 
         # 4. Окно уязвимости
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT
                 CASE
                     WHEN b.move_num <= 10 THEN '1-10'
@@ -387,53 +443,65 @@ def analyze_opening(eco3, codex_rules=None, style_map=None):
                 END as window,
                 COUNT(*)
             FROM blunders b
-            JOIN games g ON g.url = b.game_url
+            JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
             WHERE substr(g.eco, 1, 3) = ? AND b.is_my_blunder = 1
               AND b.is_berserk = 0 AND b.is_instant = 0
-              AND g.is_lag=0 AND g.is_cheater=0
+              AND g.is_lag=0 AND g.is_cheater=0 AND {clause_g}
             GROUP BY window
-        """, (eco3,))
+            """,
+            (eco3, *scope_params_g),
+        )
         r["vulnerability_window"] = cur.fetchall()
 
         # 5. Линия-убийца
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT g.opening_line, COUNT(*)
             FROM blunders b
-            JOIN games g ON g.url = b.game_url
+            JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
             WHERE substr(g.eco, 1, 3) = ? AND b.is_my_blunder = 1
-              AND g.is_lag=0 AND g.is_cheater=0 AND g.opening_line != ''
+              AND g.is_lag=0 AND g.is_cheater=0 AND g.opening_line != '' AND {clause_g}
             GROUP BY g.opening_line ORDER BY COUNT(*) DESC LIMIT 1
-        """, (eco3,))
+            """,
+            (eco3, *scope_params_g),
+        )
         r["killer_line"] = cur.fetchone()
 
         # 6. Линия по сливу +3.0
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT opening_line, COUNT(*),
                    SUM(CASE WHEN won=0 AND draw=0 THEN 1 ELSE 0 END)
             FROM games
             WHERE substr(eco, 1, 3) = ? AND max_eval_advantage >= 300
-                AND is_lag=0 AND is_cheater=0 AND opening_line != ''
+                AND is_lag=0 AND is_cheater=0 AND opening_line != '' AND {clause}
             GROUP BY opening_line HAVING COUNT(*) >= 2
             ORDER BY (CAST(SUM(CASE WHEN won=0 AND draw=0 THEN 1 ELSE 0 END) AS REAL) / COUNT(*)) DESC
             LIMIT 1
-        """, (eco3,))
+            """,
+            (eco3, *scope_params),
+        )
         r["sliv_lines"] = cur.fetchall()
 
-        # 7. По цвету (Очки% с учётом ничьих)
-        cur.execute("""
+        # 7. По цвету
+        cur.execute(
+            f"""
             SELECT
                 CASE WHEN white = ? THEN 'Белые' ELSE 'Чёрные' END,
                 COUNT(*),
                 SUM(CASE WHEN won=1 THEN 1.0 WHEN draw=1 THEN 0.5 ELSE 0.0 END),
                 ROUND(AVG(acpl_middlegame))
             FROM games
-            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0
+            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0 AND {clause}
             GROUP BY 1
-        """, (PLAYER, eco3))
+            """,
+            (player, eco3, *scope_params),
+        )
         r["by_color"] = cur.fetchall()
 
-        # 8. По рейтингу соперников (Очки% с учётом ничьих)
-        cur.execute("""
+        # 8. По рейтингу соперников
+        cur.execute(
+            f"""
             SELECT
                 CASE
                     WHEN opp_rating < 2400 THEN '<2400'
@@ -446,18 +514,24 @@ def analyze_opening(eco3, codex_rules=None, style_map=None):
                 SUM(CASE WHEN won=1 THEN 1.0 WHEN draw=1 THEN 0.5 ELSE 0.0 END),
                 ROUND(AVG(acpl_middlegame))
             FROM games
-            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0
+            WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0 AND {clause}
             GROUP BY rng
             ORDER BY CASE rng WHEN '<2400' THEN 1 WHEN '2400-2500' THEN 2
                               WHEN '2500-2600' THEN 3 WHEN '2600-2700' THEN 4 ELSE 5 END
-        """, (eco3,))
+            """,
+            (eco3, *scope_params),
+        )
         r["by_rating"] = cur.fetchall()
 
-        # 9. Деревья вариантов (со склейкой транспозиций)
-        r["tree_white"], r["tree_black"] = build_opening_tree(conn, eco3, PLAYER)
+        # 9. Деревья вариантов
+        r["tree_white"], r["tree_black"] = build_opening_tree(
+            conn, eco3, player, user_id=user_id, time_class=time_class
+        )
 
-        # 10. Топ-3 проблемные позиции (по 1 на партию)
-        r["bad_positions"] = get_bad_positions(conn, eco3, limit=3)
+        # 10. Топ-3 проблемные позиции
+        r["bad_positions"] = get_bad_positions(
+            conn, eco3, user_id=user_id, time_class=time_class, limit=3
+        )
 
         return r
     except Exception as e:

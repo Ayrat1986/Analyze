@@ -1,6 +1,14 @@
+# File: src/02_analyze_stockfish.py
+# Repo: Ayrat1986/Analyze
+# Version: v25.6
+# Date: 2026-12-24
+# Изменения v25.6:
+#  - Мультипользовательский анализ: --user-id (0=все активные), --time-class.
+#  - Кэш Stockfish: для user_id=1 ключ = url (совместимость), для остальных "u<id>::<url>".
+#  - В результат analyze_game добавляются user_id, time_class, player
+#    (их подхватывает 03_migrate_sqlite.py).
 # ============================================================
-# 02_analyze_stockfish.py — v25.5 (Clean: No hacks, no autosync)
-# ============================================================
+import argparse
 import os
 import sys
 import time
@@ -31,80 +39,142 @@ HASH_MB = 32
 SAVE_EVERY = 5
 
 
-def _analyze_one(pool: EnginePool, game_data: dict, player: str):
+def _cache_key(user_id: int, url: str) -> str:
+    uid = int(user_id)
+    return url if uid == _common.OWNER_USER_ID else f"u{uid}::{url}"
+
+
+def _cache_entry_ok(entry, user_id: int) -> bool:
+    if not isinstance(entry, dict) or not game_cache_ok(entry):
+        return False
+    if int(user_id) != _common.OWNER_USER_ID:
+        try:
+            if int(entry.get("user_id") or 0) != int(user_id):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
+def _analyze_one(pool: EnginePool, game_data: dict, player: str, user_id: int, time_class: str, key: str):
     url = game_data.get("url", "")
     engine = pool.get(timeout=30.0)
     if engine is None:
-        return (url, None, "Не удалось взять движок из пула (таймаут)")
-    
+        return (key, None, "Не удалось взять движок из пула (таймаут)", url, user_id, time_class)
+
     try:
         result = analyze_game(game_data, engine, player)
+        if isinstance(result, dict):
+            result["user_id"] = int(user_id)
+            result["player"] = player
+            tc_raw = game_data.get("time_control") or ""
+            result["time_class"] = _common.normalize_time_class(tc_raw, fallback=time_class)
         pool.mark_processed()
-        return (url, result, None)
+        return (key, result, None, url, user_id, time_class)
     except Exception as e:
-        return (url, None, str(e))
+        return (key, None, str(e), url, user_id, time_class)
     finally:
         pool.put(engine)
 
 
+def _select_users(user_id_arg: int) -> list[dict]:
+    if int(user_id_arg) > 0:
+        u = _common.get_user_by_id(int(user_id_arg))
+        return [u] if u else []
+    return _common.get_active_users()
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--user-id", type=int, default=int(os.environ.get("ANALYZE_USER_ID", "0") or 0))
+    parser.add_argument("--time-class", type=str, default=os.environ.get("ANALYZE_TIME_CLASS", "bullet"))
+    parser.add_argument("--days", type=int, default=fetch_api.DAYS_TO_FETCH)
+    parser.add_argument("--max-base", type=int, default=None)
+    args = parser.parse_args()
+
     print("=" * 60)
-    print(" 02_analyze_stockfish.py — Stockfish-анализ (v25.5)")
+    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v25.6, tc={args.time_class})")
     print("=" * 60)
 
     if not os.path.exists(STOCKFISH_PATH):
         print(f"❌ Stockfish не найден: {STOCKFISH_PATH}")
         return
 
-    if not fetch_api.PLAYER:
-        print("❌ В config.json не указан 'player'.")
-        return
+    tc_wanted = str(args.time_class or "bullet").strip().lower()
+    if tc_wanted not in _common.VALID_TIME_CLASSES:
+        tc_wanted = "bullet"
+    max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
     cache = load_cache(STOCKFISH_CACHE_FILE)
-    print(f"📂 В кэше Stockfish уже: {len(cache)} партий")
+    print(f"📂 В кэше Stockfish уже: {len([k for k in cache if not str(k).startswith('_')])} записей")
 
     force_recalc = cache_needs_recalc(cache)
     if cache.get("_schema_version") != CACHE_SCHEMA_VERSION:
         force_recalc = True
         print(f"🔄 Версия схемы кэша изменилась ({cache.get('_schema_version')} -> {CACHE_SCHEMA_VERSION}).")
-        
     if force_recalc:
-        print("🔄 Кэш требует пересчёта — будут пересчитаны ВСЕ партии.")
+        print("🔄 Кэш требует пересчёта — будут пересчитаны ВСЕ партии выбранных пользователей.")
 
-    # Получаем ВСЕ партии (с PGN и без), чтобы честно посчитать отсев
-    games_all = fetch_api.get_games_from_cache(
-        player=fetch_api.PLAYER,
-        days=fetch_api.DAYS_TO_FETCH,
-        time_class=fetch_api.TIME_CLASS,
-        max_base=fetch_api.MAX_BULLET_BASE_TIME,
-        require_pgn=False,
-    )
-    
-    games_no_pgn = [g for g in games_all if not g.get("pgn")]
-    games_with_pgn = [g for g in games_all if g.get("pgn")]
+    users = _select_users(args.user_id)
+    if not users:
+        print("❌ Нет пользователей для анализа.")
+        return
 
-    print(f"📥 Загружено из API-кэша: {len(games_all)} партий")
-    if games_no_pgn:
-        print(f"⚠️  Из них БЕЗ PGN: {len(games_no_pgn)} партий (они не будут проанализированы).")
-        print(f"   Пример URL без PGN: {games_no_pgn[0].get('url')}")
-    print(f"✅ С PGN: {len(games_with_pgn)} партий")
+    tasks = []
+    per_user_stats = []
+    skipped_total = 0
+    no_pgn_total = 0
 
-    to_analyze = []
-    skipped_ok = 0
-    
-    for g in games_with_pgn:
-        url = g.get("url", "")
-        if not url:
+    for user in users:
+        uid = int(user["id"])
+        provider = str(user.get("provider", "")).lower()
+        username = str(user.get("username") or "").strip()
+        if provider == "lichess":
+            print(f"⏭️ user_id={uid}: lichess — Stockfish-анализ через Chess.com cache пропущен.")
             continue
-        if not force_recalc and url in cache and game_cache_ok(cache[url]):
-            skipped_ok += 1
+        if provider not in ("local", "chesscom") or not username:
+            print(f"⏭️ user_id={uid}: нет username/поддерживаемого провайдера — пропуск.")
             continue
-        to_analyze.append(g)
 
-    print(f"🎯 К анализу: {len(to_analyze)} партий")
-    print(f"⏩ Уже в кэше (пропущено): {skipped_ok} партий")
+        games_all = fetch_api.get_games_from_cache(
+            player=username,
+            days=args.days,
+            time_class=tc_wanted,
+            max_base=max_base,
+            require_pgn=False,
+            user_id=uid,
+        )
+        games_no_pgn = [g for g in games_all if not g.get("pgn")]
+        games_with_pgn = [g for g in games_all if g.get("pgn")]
+        no_pgn_total += len(games_no_pgn)
 
-    if not to_analyze:
+        print(
+            f"👤 user_id={uid} ({username}): загружено {len(games_all)}, "
+            f"с PGN {len(games_with_pgn)}, без PGN {len(games_no_pgn)}"
+        )
+
+        to_analyze = []
+        skipped_ok = 0
+        for g in games_with_pgn:
+            url = g.get("url", "")
+            if not url:
+                continue
+            key = _cache_key(uid, url)
+            if not force_recalc and key in cache and _cache_entry_ok(cache[key], uid):
+                skipped_ok += 1
+                continue
+            to_analyze.append((uid, username, tc_wanted, g, key))
+
+        skipped_total += skipped_ok
+        print(
+            f"   🎯 к анализу: {len(to_analyze)} | ⏩ в кэше: {skipped_ok}"
+        )
+        tasks.extend(to_analyze)
+        per_user_stats.append((uid, username, len(games_all), len(to_analyze), skipped_ok))
+
+    print(f"\n🎯 Итого к анализу: {len(tasks)} | пропущено (в кэше): {skipped_total} | без PGN: {no_pgn_total}")
+
+    if not tasks:
         print("✅ Все партии с PGN уже в кэше Stockfish. Нечего делать.")
         return
 
@@ -122,34 +192,36 @@ def main():
 
     new_count = 0
     errors = 0
-    total = len(to_analyze)
+    total = len(tasks)
     start_time = time.time()
     last_save = 0
 
     try:
         with ThreadPoolExecutor(max_workers=NUM_ENGINES) as executor:
             futures = {
-                executor.submit(_analyze_one, pool, g, fetch_api.PLAYER): g
-                for g in to_analyze
+                executor.submit(_analyze_one, pool, g, player, uid, tc, key): (uid, username, g)
+                for (uid, username, tc, g, key) in tasks
             }
 
             for i, future in enumerate(as_completed(futures), 1):
-                url, result, error = future.result()
+                key, result, error, url, uid, tc = future.result()
 
                 if error:
                     errors += 1
-                    print(f"  {i}/{total}: ❌ {url[-20:]} — {error}")
+                    print(f"  {i}/{total}: ❌ user={uid} {url[-30:]} — {error}")
                     continue
 
-                cache[url] = result
+                cache[key] = result
                 new_count += 1
 
                 acpl_val = result.get('acpl', 0)
                 elapsed = time.time() - start_time
                 avg_per_game = elapsed / i
                 eta = avg_per_game * (total - i)
-                print(f"  {i}/{total}: ✅ ACPL {acpl_val:.0f} | "
-                      f"ETA {eta/60:.1f} мин (ср. {avg_per_game:.1f} сек/партия)")
+                print(
+                    f"  {i}/{total}: ✅ user={uid} ACPL {acpl_val:.0f} | "
+                    f"ETA {eta/60:.1f} мин (ср. {avg_per_game:.1f} сек/партия)"
+                )
 
                 if i - last_save >= SAVE_EVERY:
                     cache["_schema_version"] = CACHE_SCHEMA_VERSION
@@ -166,8 +238,8 @@ def main():
     elapsed_total = time.time() - start_time
     print(f"\n✅ Готово за {elapsed_total/60:.1f} мин. Кэш: {STOCKFISH_CACHE_FILE}")
     print(f"   Новых проанализировано: {new_count}, ошибок: {errors}")
-    if to_analyze:
-        print(f"   Средняя скорость: {elapsed_total/len(to_analyze):.2f} сек/партия")
+    if tasks:
+        print(f"   Средняя скорость: {elapsed_total/len(tasks):.2f} сек/партия")
 
 
 if __name__ == "__main__":

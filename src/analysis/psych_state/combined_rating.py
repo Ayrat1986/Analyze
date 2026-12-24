@@ -1,8 +1,11 @@
-# ============================================================
-# analysis/psych_state/combined_rating.py (v28.4)
-# FIX: Принудительная фиксация шкалы 3200 / -575 поверх старого
-#      кэша combined_rating_coefs.json; исключение корзины
-#      '< 0.7' (быстрые разгромы) из выбора «Сладкого темпа».
+# File: src/analysis/psych_state/combined_rating.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_combined_rating(user_id, time_class).
+#  - _calibrate_combined принимает user_id, time_class и фильтрует SQL через get_scope.
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import json
 import statistics
@@ -12,7 +15,15 @@ import _common
 from analysis.common import report_context, WINDOWS, window_label, window_cutoff_ts
 from core.метрики import game_rating, speed_rating, combined_rating
 from core.time_control import is_primary
-from .common import _conn, _is_player_white
+from .common import (
+    _conn,
+    _is_player_white,
+    get_player_for_user,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 from .speed_rating import _compute_avg_time
 
 COEFS_PATH = str(_common.BASE_DIR / "data" / "combined_rating_coefs.json")
@@ -49,29 +60,41 @@ def combined_rating_value(acpl: float, avg_time: float, coefs: dict = None) -> f
     return combined_rating(g_r, s_r, coefs)
 
 
-def _calibrate_combined(conn, days: int = 90):
+def _calibrate_combined(
+    conn,
+    days: int = 90,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """Калибровка весов w1/w2 по фактическому перформансу при фиксированных speed_b и speed_k."""
     existing = load_coefs()
     speed_b = DEFAULT_SPEED_B
     speed_k = DEFAULT_SPEED_K
     speed_coefs = {"speed_b": speed_b, "speed_k": speed_k}
 
+    tc_scope = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc_scope)
+
     cutoff = window_cutoff_ts(days)
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT clocks, eval_history, white, my_rating, opp_rating, won, draw, acpl, time_control, end_time
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+        WHERE {clause} AND end_time >= ?
           AND my_rating > 0 AND acpl > 0
           AND clocks IS NOT NULL AND clocks != '[]'
         ORDER BY end_time
-    """, (cutoff,))
+        """,
+        (*scope_params, cutoff),
+    )
 
     samples = []
     for clocks_raw, evals_raw, white, my_rating, opp_rating, won, draw, acpl, tc, end_time in cur.fetchall():
         if not is_primary(tc):
             continue
-        player_is_white = _is_player_white(white)
+        player_is_white = _is_player_white(white, player)
         t = _compute_avg_time(clocks_raw, evals_raw, player_is_white, tc)
         if not t or t.get("avg") is None:
             continue
@@ -141,12 +164,20 @@ def _calibrate_combined(conn, days: int = 90):
     return coefs
 
 
-def report_combined_rating():
+def report_combined_rating(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """Формирование полного отчета по Combined Rating."""
+    tc_scope = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc_scope)
+
     conn = _conn()
     try:
         with report_context("combined_rating") as w:
             w.w_separator(title="COMBINED RATING (GameR + SpeedR)")
+            w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc_scope}")
             w.w("CombinedR = w1 × GameR + w2 × SpeedR")
             w.w("GameR = game_rating(ACPL) — шкала 3200 из core/метрики.py")
             w.w(
@@ -157,7 +188,9 @@ def report_combined_rating():
             w.w("⚠️ Только 1+0 (bullet). База времени = 60 сек.")
             w.w()
             w.w_separator(title="КАЛИБРОВКА (90 дней)")
-            coefs = _calibrate_combined(conn, days=90)
+            coefs = _calibrate_combined(
+                conn, days=90, user_id=user_id, time_class=tc_scope,
+            )
             if coefs and not coefs.get("is_default"):
                 w.w(f" N = {coefs['n']} партий (train={coefs['n_train']}, test={coefs['n_test']})")
                 w.w(f" w1 (GameR) = {coefs['w1']}, w2 (SpeedR) = {coefs['w2']}")
@@ -188,13 +221,16 @@ def report_combined_rating():
             cur = conn.cursor()
             for days in WINDOWS:
                 cutoff = window_cutoff_ts(days)
-                cur.execute("""
+                cur.execute(
+                    f"""
                     SELECT clocks, eval_history, white, my_rating, opp_rating, won, draw, acpl, time_control
                     FROM games
-                    WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+                    WHERE {clause} AND end_time >= ?
                       AND my_rating > 0 AND acpl > 0
                       AND clocks IS NOT NULL AND clocks != '[]'
-                """, (cutoff,))
+                    """,
+                    (*scope_params, cutoff),
+                )
                 rows = cur.fetchall()
                 if not rows:
                     w.w(f"  Окно {window_label(days):<10}: нет данных")
@@ -204,7 +240,7 @@ def report_combined_rating():
                 for clocks_raw, evals_raw, white, my_r, opp_r, won, draw, acpl_val, tc in rows:
                     if not is_primary(tc):
                         continue
-                    p_white = _is_player_white(white)
+                    p_white = _is_player_white(white, player)
                     t_info = _compute_avg_time(clocks_raw, evals_raw, p_white, tc)
                     if not t_info or t_info.get("avg") is None:
                         continue
@@ -232,13 +268,16 @@ def report_combined_rating():
             # Секция 'Сладкий темп'
             w.w_separator(title="СЛАДКИЙ ТЕМП (max CombinedR)")
             cutoff = window_cutoff_ts(90)
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT clocks, eval_history, white, acpl, time_control
                 FROM games
-                WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+                WHERE {clause} AND end_time >= ?
                   AND my_rating > 0 AND acpl > 0
                   AND clocks IS NOT NULL AND clocks != '[]'
-            """, (cutoff,))
+                """,
+                (*scope_params, cutoff),
+            )
 
             buckets = {
                 "< 0.7": {"acpls": [], "times": []},
@@ -252,7 +291,7 @@ def report_combined_rating():
             for clocks_raw, evals_raw, white, acpl, tc in cur.fetchall():
                 if not is_primary(tc):
                     continue
-                player_is_white = _is_player_white(white)
+                player_is_white = _is_player_white(white, player)
                 t = _compute_avg_time(clocks_raw, evals_raw, player_is_white, tc)
                 if not t or t.get("avg") is None:
                     continue

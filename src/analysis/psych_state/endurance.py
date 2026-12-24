@@ -1,8 +1,11 @@
-# ============================================================
-# analysis/psych_state/endurance.py (v28.4)
-# FIX: Расчёт базы выносливости по 1–5 партиям сессии и
-#      определение предела усталости по скользящему окну из
-#      3 партий (устранено срабатывание на одиночный выброс).
+# File: src/analysis/psych_state/endurance.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_endurance / report_behavior_tracker / run_endurance
+#    принимают user_id, time_class.
+#  - Все SQL к games фильтруются через get_scope(user_id, time_class).
 # ============================================================
 import os
 import statistics
@@ -10,24 +13,41 @@ from collections import defaultdict
 from datetime import datetime
 from core.пороги import get as get_threshold
 from analysis.common import report_context
-from .common import _conn, REPORTS_DIR
+from .common import (
+    _conn,
+    get_scope,
+    REPORTS_DIR,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
-def report_endurance():
+def report_endurance(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT date(end_time, 'unixepoch', '+3 hours') AS day,
                end_time, acpl, accuracy, won, acpl_endgame
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl > 0
+        WHERE {clause} AND acpl > 0
         ORDER BY day, end_time
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     with report_context("endurance") as w:
         w.w_separator(title="ENDURANCE: выносливость по номеру партии в дне")
+        w.w(f"user_id={user_id} | time_class={tc}")
         w.w("Секция 1 — общая точность. Секция 2 — ACPL эндшпиля (усталость решений).\n")
 
         if not rows:
@@ -113,21 +133,31 @@ def report_endurance():
     conn.close()
 
 
-def report_behavior_tracker():
+def report_behavior_tracker(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
     SESSION_GAP_SEC = get_threshold("session_gap_minutes", 30) * 60
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT url, end_time, won, draw, acpl, opp_rating, my_rating
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl > 0
+        WHERE {clause} AND acpl > 0
         ORDER BY end_time ASC
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     with report_context("behavior_tracker") as w:
         w.w_separator(title="ПОВЕДЕНИЕ ПО СЕССИЯМ (gap ≥ 30 мин)")
+        w.w(f"user_id={user_id} | time_class={tc}")
 
         if not rows:
             w.w("⚠️ Нет данных.")
@@ -273,8 +303,11 @@ def report_behavior_tracker():
     conn.close()
 
 
-def run_endurance():
+def run_endurance(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     print("  1/2. Endurance")
-    report_endurance()
+    report_endurance(user_id=user_id, time_class=time_class)
     print("  2/2. Behavior Tracker")
-    report_behavior_tracker()
+    report_behavior_tracker(user_id=user_id, time_class=time_class)

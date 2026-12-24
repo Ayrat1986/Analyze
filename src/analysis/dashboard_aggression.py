@@ -1,33 +1,47 @@
+# File: src/analysis/dashboard_aggression.py
+# Repo: Ayrat1986/Analyze
+# Version: v26.0
+# Date: 2026-12-24
+# Изменения v26.0:
+#  - Мультипользовательский режим: фильтр по user_id и time_class.
+#  - Кэш агрессии раздельный по scope: data/agg_cache_u{user_id}_{time_class}.json.
+#  - Валидация кэша по mtime(chess.db) + TTL 24ч (§22).
+#  - PLAYER для player_is_white берётся из username активного пользователя.
 # ============================================================
-# analysis/dashboard_aggression.py — Агрессия (v25.0)
-# Фикс §22: кэш валидируется по mtime(chess.db) + TTL 24ч.
-# ============================================================
-import os
 import json
+import os
 import time
 from collections import defaultdict
 
+import _common
 from analysis.common import (
     _conn, PLAYER, RATING_BUCKET_LABELS, rating_bucket, DB_FILE,
 )
 from _chess_utils import parse_time_spent
 
-CACHE_FILE = str(os.path.join(
-    os.path.dirname(__file__), "..", "..", "data", "agg_cache.json"
-))
+OWNER_USER_ID = _common.OWNER_USER_ID
+DEFAULT_TIME_CLASS = _common.DEFAULT_TIME_CLASS
+
+CACHE_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data")
 CACHE_TTL_SEC = 86400  # 24 часа
 
 
-def _cache_is_fresh() -> bool:
+def _cache_file(user_id: int, time_class: str) -> str:
+    uid = int(user_id) if user_id else OWNER_USER_ID
+    tc = str(time_class or DEFAULT_TIME_CLASS).strip().lower() or DEFAULT_TIME_CLASS
+    return os.path.join(CACHE_DIR, f"agg_cache_u{uid}_{tc}.json")
+
+
+def _cache_is_fresh(cache_file: str) -> bool:
     """
     v25.0 (§22): кэш свежий, только если:
       1) TTL 24ч не истёк
       2) файл кэша новее, чем chess.db
     Если chess.db была обновлена после кэша — пересчёт.
     """
-    if not os.path.exists(CACHE_FILE):
+    if not os.path.exists(cache_file):
         return False
-    cache_mtime = os.path.getmtime(CACHE_FILE)
+    cache_mtime = os.path.getmtime(cache_file)
     if (time.time() - cache_mtime) > CACHE_TTL_SEC:
         return False
     if os.path.exists(DB_FILE):
@@ -37,13 +51,27 @@ def _cache_is_fresh() -> bool:
     return True
 
 
-def get_all_aggression_stats():
-    if _cache_is_fresh():
+def _games_cols(conn) -> set:
+    try:
+        return {str(r[1]) for r in conn.execute("PRAGMA table_info(games)").fetchall()}
+    except Exception:
+        return set()
+
+
+def get_all_aggression_stats(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+) -> dict:
+    uid = int(user_id) if user_id else OWNER_USER_ID
+    tc = str(time_class or DEFAULT_TIME_CLASS).strip().lower() or DEFAULT_TIME_CLASS
+    cache_file = _cache_file(uid, tc)
+
+    if _cache_is_fresh(cache_file):
         try:
-            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            with open(cache_file, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
-            print(f"  ⚠️ agg_cache.json битый ({e}), пересчёт")
+            print(f"  ⚠️ {os.path.basename(cache_file)} битый ({e}), пересчёт")
 
     try:
         import chess
@@ -55,14 +83,30 @@ def get_all_aggression_stats():
 
     conn = _conn()
     cur = conn.cursor()
-    cur.execute("""
+    cols = _games_cols(conn)
+
+    where = ["is_lag=0", "is_cheater=0", "pgn IS NOT NULL", "pgn != ''"]
+    params: list = []
+    if "user_id" in cols:
+        where.append("user_id = ?")
+        params.append(uid)
+    if "time_class" in cols:
+        where.append("time_class = ?")
+        params.append(tc)
+
+    cur.execute(
+        f"""
         SELECT white, pgn, won, draw, clocks, eco, opp_rating, opening
         FROM games
-        WHERE is_lag=0 AND is_cheater=0
-          AND pgn IS NOT NULL AND pgn != ''
-    """)
+        WHERE {' AND '.join(where)}
+        """,
+        params,
+    )
     rows = cur.fetchall()
     conn.close()
+
+    username = (_common.get_user_username(uid) or PLAYER or "").strip()
+    username_lower = username.lower()
 
     by_rating = {label: {"n": 0, "w": 0, "d": 0, "agg": 0, "moves": 0,
                          "time_sum": 0, "time_cnt": 0}
@@ -85,7 +129,7 @@ def get_all_aggression_stats():
         except Exception:
             continue
 
-        player_is_white = (white or "").lower() == PLAYER.lower()
+        player_is_white = (white or "").lower() == username_lower
         times = []
         if clocks_raw:
             try:
@@ -197,26 +241,29 @@ def get_all_aggression_stats():
                 by_moves[pk]["d"] += 1
 
     result = {
+        "scope": {"user_id": uid, "time_class": tc},
         "by_rating": by_rating,
         "by_opening": dict(by_opening),
         "by_phase": by_phase,
         "by_moves": by_moves,
         "_cached_at": time.time(),
     }
-    os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-    with open(CACHE_FILE, "w", encoding="utf-8") as f:
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    with open(cache_file, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
     return result
 
 
-_STATS_CACHE = None
+_STATS_CACHE: dict[tuple[int, str], dict] = {}
 
 
-def _get_stats():
-    global _STATS_CACHE
-    if _STATS_CACHE is None:
-        _STATS_CACHE = get_all_aggression_stats()
-    return _STATS_CACHE
+def _get_stats(user_id: int = OWNER_USER_ID, time_class: str = DEFAULT_TIME_CLASS) -> dict:
+    uid = int(user_id) if user_id else OWNER_USER_ID
+    tc = str(time_class or DEFAULT_TIME_CLASS).strip().lower() or DEFAULT_TIME_CLASS
+    key = (uid, tc)
+    if key not in _STATS_CACHE:
+        _STATS_CACHE[key] = get_all_aggression_stats(user_id=uid, time_class=tc)
+    return _STATS_CACHE[key]
 
 
 def _format_agg_data(data, key_name="label"):
@@ -237,24 +284,37 @@ def _format_agg_data(data, key_name="label"):
     return res
 
 
-def aggression_by_rating():
-    return _format_agg_data(_get_stats()["by_rating"], "rating")
+def aggression_by_rating(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    return _format_agg_data(
+        _get_stats(user_id=user_id, time_class=time_class)["by_rating"],
+        "rating",
+    )
 
 
-def aggression_by_opening():
-    stats = _get_stats()
+def aggression_by_opening(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    stats = _get_stats(user_id=user_id, time_class=time_class)
     sorted_eco = sorted(stats["by_opening"].items(),
                         key=lambda x: x[1]["n"], reverse=True)[:15]
     return _format_agg_data(dict(sorted_eco), "eco")
 
 
-def aggression_by_phase():
+def aggression_by_phase(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     res = []
     labels = {"opening": "Дебют (1-10)",
               "middlegame": "Миттельшпиль (11-30)",
               "endgame": "Эндшпиль (31+)"}
+    stats = _get_stats(user_id=user_id, time_class=time_class)
     for k, label in labels.items():
-        d = _get_stats()["by_phase"][k]
+        d = stats["by_phase"][k]
         if d["n"] < 5:
             continue
         res.append({
@@ -267,10 +327,14 @@ def aggression_by_phase():
     return res
 
 
-def aggression_by_moves():
+def aggression_by_moves(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     res = []
+    stats = _get_stats(user_id=user_id, time_class=time_class)
     for label in ["11-15", "16-20", "21-25", "26-30"]:
-        d = _get_stats()["by_moves"][label]
+        d = stats["by_moves"][label]
         if d["n"] < 5:
             continue
         res.append({

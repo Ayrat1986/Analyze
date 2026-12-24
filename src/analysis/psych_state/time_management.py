@@ -1,9 +1,12 @@
-# ============================================================
-# analysis/psych_state/time_management.py (v28.2)
-# FIX: Замена white == player на _is_player_white(white),
-#      фильтр is_primary(tc) в контрольных точках 1+0,
-#      добавлены заголовки таблиц, кэппинг MIN(loss_cp, 1000)
-#      и фильтр move_uci != best_move_uci.
+# File: src/analysis/psych_state/time_management.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательские фильтры: report_time_profile / report_clock_checkpoints /
+#    report_lag_report / run_time_management принимают user_id, time_class.
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import json
 import statistics
@@ -13,36 +16,58 @@ import _common
 from _chess_utils import parse_time_spent
 from analysis.common import report_context
 from core.time_control import is_primary
-from .common import _conn, _is_player_white, _load_clocks_evals
+from .common import (
+    _conn,
+    _is_player_white,
+    _load_clocks_evals,
+    get_player_for_user,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 
 
-def report_clock_checkpoints(conn, w, days=90):
+def report_clock_checkpoints(
+    conn,
+    w,
+    days=90,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """
     Выводит медианное время игрока, соперника и дельту
     на 10, 20, 30, 40, 50, 60 ходах (для контроля 1+0).
     """
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc)
+
     cutoff = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT white, clocks, time_control FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+        WHERE {clause} AND end_time >= ?
           AND clocks IS NOT NULL AND clocks != '[]'
-    """, (cutoff,))
+        """,
+        (*scope_params, cutoff),
+    )
 
     checkpoints = [10, 20, 30, 40, 50, 60]
     data = {cp: {"my": [], "opp": [], "delta": []} for cp in checkpoints}
 
-    for white, clocks_raw, tc in cur.fetchall():
-        if not is_primary(tc):
+    for white, clocks_raw, tc_row in cur.fetchall():
+        if not is_primary(tc_row):
             continue
         try:
             clocks = json.loads(clocks_raw)
         except Exception:
             continue
 
-        is_white = _is_player_white(white)
+        is_white = _is_player_white(white, player)
 
         for cp in checkpoints:
             idx_white = (cp * 2) - 2
@@ -58,6 +83,7 @@ def report_clock_checkpoints(conn, w, days=90):
                     data[cp]["delta"].append(my_time - opp_time)
 
     w.w_separator(title="⏱️ ВРЕМЯ ПО КОНТРОЛЬНЫМ ТОЧКАМ (Медиана, 1+0)")
+    w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
     w.w(f"  {'Ход':<6} {'Мое время':<12} {'Время сопер.':<12} {'Дельта':<10} {'N партий'}")
     w.w("  " + "-" * 55)
 
@@ -78,17 +104,31 @@ def report_clock_checkpoints(conn, w, days=90):
     w.w()
 
 
-def report_time_profile(conn, w, days=90):
+def report_time_profile(
+    conn,
+    w,
+    days=90,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """Профиль времени и просрочек."""
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     cur = conn.cursor()
     w.w_separator(title="TIME PROFILE: просрочки, менеджмент, тайминг")
+    w.w(f"user_id={user_id} | time_class={tc}")
     w.w("📊 СЕКЦИЯ 1: ПРОСРОЧКИ")
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT timeout_at_move, COUNT(*), ROUND(AVG(timeout_with_clock), 1)
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND timeout_at_move IS NOT NULL AND reason = 'просрочка'
+        WHERE {clause} AND timeout_at_move IS NOT NULL AND reason = 'просрочка'
         GROUP BY timeout_at_move ORDER BY timeout_at_move
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
     if rows:
         total = sum(r[1] for r in rows)
@@ -102,18 +142,21 @@ def report_time_profile(conn, w, days=90):
     w.w()
 
     w.w("📊 СЕКЦИЯ 2: ТАЙМИНГ ЗЕВКОВ")
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT b.move_num,
                COUNT(*),
                ROUND(AVG(MIN(b.loss_cp, 1000))),
                ROUND(AVG(b.time_spent), 1)
-        FROM blunders b JOIN games g ON g.url = b.game_url
-        WHERE g.is_lag=0 AND g.is_cheater=0
+        FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+        WHERE {clause_g}
           AND b.is_berserk=0 AND b.is_instant=0 AND b.is_my_blunder=1
           AND b.time_spent IS NOT NULL
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
         GROUP BY b.move_num HAVING COUNT(*) >= 2 ORDER BY COUNT(*) DESC LIMIT 15
-    """)
+        """,
+        scope_params_g,
+    )
     blunder_rows = cur.fetchall()
     if blunder_rows:
         w.w(f"  {'Ход':<6} {'Зевков':<8} {'Ср.потеря':<12} {'Ср.время'}")
@@ -124,13 +167,25 @@ def report_time_profile(conn, w, days=90):
         w.w("  ⚠️ Недостаточно данных по таймингу зевков.")
 
 
-def report_lag_report(conn, w):
+def report_lag_report(
+    conn,
+    w,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc)
+
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT url, white, won, draw, is_lag, clocks
         FROM games
-        WHERE is_cheater=0 AND clocks IS NOT NULL AND clocks != '[]'
-    """)
+        WHERE is_cheater=0 AND clocks IS NOT NULL AND clocks != '[]' AND {clause}
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     lag_games = 0
@@ -147,7 +202,7 @@ def report_lag_report(conn, w):
         clocks, _ = _load_clocks_evals(clocks_raw, None)
         if not clocks:
             continue
-        player_is_white = _is_player_white(white)
+        player_is_white = _is_player_white(white, player)
         times = parse_time_spent(clocks, player_is_white)
         if len(times) < 5:
             continue
@@ -171,6 +226,7 @@ def report_lag_report(conn, w):
             lost_per_game.append(sum(move_losses))
 
     w.w_separator(title="LAG REPORT — аномалии времени и потери секунд")
+    w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
     w.w(f"Всего партий с часами:    {total_games}")
     w.w(f"Партий с лагом:           {lag_games} ({lag_games / max(1, total_games) * 100:.1f}%)")
     w.w(f"Win% без лагов:           {clean_score / max(1, clean_games) * 100:.1f}% (N={clean_games})")
@@ -191,15 +247,19 @@ def report_lag_report(conn, w):
         )
 
 
-def run_time_management():
+def run_time_management(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """Оркестратор отчетов по времени."""
+    tc = validate_time_class(time_class)
     conn = _conn()
     try:
         with report_context("time_profile") as w:
-            report_time_profile(conn, w)
-            report_clock_checkpoints(conn, w)
+            report_time_profile(conn, w, user_id=user_id, time_class=tc)
+            report_clock_checkpoints(conn, w, user_id=user_id, time_class=tc)
         with report_context("lag_report") as w:
-            report_lag_report(conn, w)
+            report_lag_report(conn, w, user_id=user_id, time_class=tc)
     finally:
         conn.close()
 

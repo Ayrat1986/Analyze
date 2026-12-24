@@ -1,24 +1,42 @@
-# ============================================================
-# analysis/psych_rating/micro_sessions.py (v28.3)
-# FIX: Приоритет деградации ACPL во второй половине сессии над
-#      винрейтом и сравнение долей очков (Win%) для нечётных сессий.
+# File: src/analysis/psych_rating/micro_sessions.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_micro_sessions(user_id, time_class).
+#  - Сессии считаются в рамках (user_id, time_class) — не смешиваются с чужими/другими контролями.
 # ============================================================
 import os
 import statistics
 from datetime import datetime, timezone, timedelta
+
 from analysis.common import _conn, REPORTS_DIR
+from .common import (
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
-def report_micro_sessions():
+def report_micro_sessions(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "micro_sessions.txt")
-    cur.execute("""
+
+    cur.execute(
+        f"""
         WITH ranked AS (
             SELECT url, end_time, acpl, won, draw,
                    LAG(end_time) OVER (ORDER BY end_time) AS prev_time
             FROM games
-            WHERE is_lag=0 AND is_cheater=0 AND acpl > 0
+            WHERE {clause} AND acpl > 0
         ),
         sessions AS (
             SELECT *,
@@ -29,7 +47,9 @@ def report_micro_sessions():
         SELECT session_id, end_time, acpl, won, draw
         FROM sessions
         ORDER BY end_time ASC
-    """)
+        """,
+        scope_params,
+    )
     all_games = cur.fetchall()
     sessions = {}
     for sid, ts, acpl, won, draw in all_games:
@@ -46,11 +66,13 @@ def report_micro_sessions():
         w("=" * 60)
         w(" ⚡ МИКРО-СЕССИИ (Импульс и Вход в поток)")
         w("=" * 60)
+        w(f"user_id={user_id} | time_class={tc}")
+        w()
 
         ts_7d = int((datetime.now(timezone.utc) - timedelta(days=7)).timestamp())
         cur.execute(
-            "SELECT AVG(acpl) FROM games WHERE is_lag=0 AND is_cheater=0 AND acpl>0 AND end_time >= ?",
-            (ts_7d,),
+            f"SELECT AVG(acpl) FROM games WHERE {clause} AND acpl>0 AND end_time >= ?",
+            (*scope_params, ts_7d),
         )
         avg_7d = cur.fetchone()[0] or 65
 

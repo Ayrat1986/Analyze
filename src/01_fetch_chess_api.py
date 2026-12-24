@@ -1,10 +1,15 @@
-# ============================================================
-# 01_fetch_chess_api.py — v25.8
-# FIX: Устранён сбой curl (77) из-за кириллицы в пути к
-#      certifi/cacert.pem (копирование в ASCII-путь data/cacert.pem
-#      с fallback на verify=False); сохранены фиксы от HTTP 403.
+# File: src/01_fetch_chess_api.py
+# Repo: Ayrat1986/Analyze
+# Version: v25.9
+# Date: 2026-12-24
+# Изменения v25.9:
+#  - Мультипользовательская загрузка: --user-id (0=все активные), --time-class (bullet/blitz/rapid/correspondence).
+#  - max_base берётся из _common.max_base_for_time_class (bullet<=120с, blitz<=600с, rapid<=1800с).
+#  - get_games_from_cache помечает игры _user_id и _time_class для 02_analyze/03_migrate.
+#  - Убран verify=False (ASCII ca-bundle, fallback verify=True — §18).
 # ============================================================
 from curl_cffi import requests
+import argparse
 import time
 import os
 import sys
@@ -41,7 +46,7 @@ _STATS = {"http_ok": 0, "http_err": 0, "http_429": 0, "http_404": 0}
 
 
 def _resolve_ca_bundle():
-    """Возвращает ASCII-путь к cacert.pem, чтобы libcurl на Windows не падал с curl(77)."""
+    """ASCII-путь к cacert.pem (обход curl(77) на Windows). Без verify=False (§18)."""
     try:
         if certifi is not None:
             src_pem = certifi.where()
@@ -56,7 +61,7 @@ def _resolve_ca_bundle():
                     return src_pem
     except Exception:
         pass
-    return False
+    return True
 
 
 def load_cache() -> dict:
@@ -90,6 +95,29 @@ def get_db_game_urls() -> set:
         return urls
     except Exception as e:
         print(f"⚠️ Не удалось прочитать список партий из БД ({e}) — считаем БД пустой.")
+        return set()
+
+
+def get_db_urls_for_user(user_id: int) -> set:
+    """URL партий конкретного пользователя (если есть user_id), иначе все URL."""
+    if not os.path.exists(DB_FILE):
+        return set()
+    try:
+        conn = sqlite3.connect(DB_FILE)
+        cur = conn.cursor()
+        cols = {r[1] for r in cur.execute("PRAGMA table_info(games)").fetchall()}
+        if "user_id" in cols:
+            cur.execute(
+                "SELECT url FROM games WHERE url IS NOT NULL AND user_id = ?",
+                (int(user_id),),
+            )
+        else:
+            cur.execute("SELECT url FROM games WHERE url IS NOT NULL")
+        urls = {row[0] for row in cur.fetchall()}
+        conn.close()
+        return urls
+    except Exception as e:
+        print(f"⚠️ Не удалось прочитать URL для user_id={user_id}: {e}")
         return set()
 
 
@@ -163,9 +191,26 @@ def get_api_data(url: str, cache: dict, retries: int = 3, force: bool = False):
     return None
 
 
-def fetch_all_games(player: str, cache: dict) -> list:
+def _match_time_class(game_tc, wanted_tc: str) -> bool:
+    g = str(game_tc or "").strip().lower()
+    w = str(wanted_tc or "").strip().lower()
+    if w == "correspondence":
+        return g in ("daily", "correspondence")
+    return g == w
+
+
+def fetch_all_games(
+    player: str,
+    cache: dict,
+    time_class: str = TIME_CLASS,
+    max_base: int | None = None,
+    days: int = DAYS_TO_FETCH,
+    user_id: int | None = None,
+) -> list:
     player_lower = player.lower()
-    print(f"Загрузка архивов для {player} (URL: {player_lower})...")
+    tc_wanted = str(time_class or TIME_CLASS).strip().lower()
+    max_base_val = int(max_base) if max_base is not None else _common.max_base_for_time_class(tc_wanted)
+    print(f"Загрузка архивов для {player} (time_class={tc_wanted}, max_base={max_base_val}, days={days})...")
 
     archives_url = f"https://api.chess.com/pub/player/{player_lower}/games/archives"
     data = get_api_data(archives_url, cache, force=True)
@@ -198,7 +243,7 @@ def fetch_all_games(player: str, cache: dict) -> list:
             fetch_urls.append(u)
             seen_urls.add(u)
 
-    cutoff_utc = int((now_utc - timedelta(days=DAYS_TO_FETCH)).timestamp())
+    cutoff_utc = int((now_utc - timedelta(days=days)).timestamp())
     all_games, existing_urls = [], set()
 
     counters = {"raw": 0, "time_class": 0, "time_control": 0, "old": 0, "dup": 0, "kept": 0}
@@ -215,7 +260,7 @@ def fetch_all_games(player: str, cache: dict) -> list:
         try:
             year, month = int(parts[-2]), int(parts[-1])
             archive_date = datetime(year, month, 1, tzinfo=timezone.utc)
-            if archive_date < now_utc - timedelta(days=DAYS_TO_FETCH + 10) and not is_recent:
+            if archive_date < now_utc - timedelta(days=days + 10) and not is_recent:
                 continue
         except ValueError:
             pass
@@ -243,13 +288,13 @@ def fetch_all_games(player: str, cache: dict) -> list:
             if g.get("end_time", 0) < cutoff_utc:
                 counters["old"] += 1
                 continue
-            if g.get("time_class") != TIME_CLASS:
+            if not _match_time_class(g.get("time_class"), tc_wanted):
                 counters["time_class"] += 1
                 continue
             tc = g.get("time_control", "")
-            if tc:
+            if tc and tc_wanted != "correspondence":
                 try:
-                    if int(tc.split("+")[0]) > MAX_BULLET_BASE_TIME:
+                    if int(str(tc).split("+")[0]) > max_base_val:
                         counters["time_control"] += 1
                         continue
                 except ValueError:
@@ -274,14 +319,13 @@ def fetch_all_games(player: str, cache: dict) -> list:
 
     print(
         f"📊 Отсев: raw={counters['raw']} | "
-        f"time_class≠{TIME_CLASS}={counters['time_class']} | "
-        f"base>{MAX_BULLET_BASE_TIME}с={counters['time_control']} | "
-        f"старше {DAYS_TO_FETCH}д={counters['old']} | "
+        f"time_class≠{tc_wanted}={counters['time_class']} | "
+        f"base>{max_base_val}с={counters['time_control']} | "
+        f"старше {days}д={counters['old']} | "
         f"дубли={counters['dup']} | "
         f"✅ kept={counters['kept']}"
     )
-
-    print(f"✅ Всего подходящих партий (bullet за {DAYS_TO_FETCH} дней): {len(all_games)}")
+    print(f"✅ Всего подходящих партий ({tc_wanted} за {days} дней): {len(all_games)}")
     return all_games
 
 
@@ -289,8 +333,9 @@ def get_games_from_cache(
     player: str = PLAYER,
     days: int = DAYS_TO_FETCH,
     time_class: str = TIME_CLASS,
-    max_base: int = MAX_BULLET_BASE_TIME,
+    max_base: int | None = None,
     require_pgn: bool = True,
+    user_id: int = 1,
 ) -> list:
     if not os.path.exists(CACHE_FILE):
         print(f"⚠️ Нет {CACHE_FILE}. Сначала запусти 01_fetch_chess_api.py.")
@@ -320,6 +365,8 @@ def get_games_from_cache(
         return []
 
     archives = archives_data.get("archives", [])
+    tc_wanted = str(time_class or TIME_CLASS).strip().lower()
+    max_base_val = int(max_base) if max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
     now_utc = datetime.now(timezone.utc)
     current_month_url = (
@@ -333,7 +380,6 @@ def get_games_from_cache(
     )
 
     all_urls = [current_month_url, prev_month_url] + list(reversed(archives))
-
     cutoff_ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
 
     games, seen = [], set()
@@ -346,18 +392,21 @@ def get_games_from_cache(
                 continue
             if g.get("end_time", 0) < cutoff_ts:
                 continue
-            if g.get("time_class") != time_class:
+            if not _match_time_class(g.get("time_class"), tc_wanted):
                 continue
             tc = g.get("time_control", "")
-            if tc:
+            if tc and tc_wanted != "correspondence":
                 try:
-                    if int(tc.split("+")[0]) > max_base:
+                    if int(str(tc).split("+")[0]) > max_base_val:
                         continue
                 except ValueError:
                     pass
             if require_pgn and not g.get("pgn"):
                 continue
-            games.append(g)
+            gg = dict(g)
+            gg["_user_id"] = int(user_id)
+            gg["_time_class"] = tc_wanted
+            games.append(gg)
             seen.add(g_url)
 
     return games
@@ -471,12 +520,30 @@ def rotate_cache(cache: dict, cutoff_days: int = CACHE_ROTATION_DAYS) -> dict:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--user-id", type=int, default=int(os.environ.get("ANALYZE_USER_ID", "0") or 0))
+    parser.add_argument("--time-class", type=str, default=os.environ.get("ANALYZE_TIME_CLASS", "bullet"))
+    parser.add_argument("--days", type=int, default=DAYS_TO_FETCH)
+    parser.add_argument("--max-base", type=int, default=None)
+    args = parser.parse_args()
+
+    tc_wanted = str(args.time_class or "bullet").strip().lower()
+    if tc_wanted not in _common.VALID_TIME_CLASSES:
+        tc_wanted = "bullet"
+    max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
+
     print("=" * 60)
-    print(" FETCH CHESS.COM API → data/chess_api_cache.json")
+    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v25.9, tc={tc_wanted})")
     print("=" * 60)
 
-    if not PLAYER:
-        print("❌ В config.json не указан 'player' — прерываю.")
+    if args.user_id > 0:
+        u = _common.get_user_by_id(args.user_id)
+        users = [u] if u else []
+    else:
+        users = _common.get_active_users()
+
+    if not users:
+        print("❌ Нет активных пользователей (users / config.player).")
         raise SystemExit(1)
 
     cache = load_cache()
@@ -492,37 +559,85 @@ def main():
                 old_cache_urls.add(g_url)
     print(f"📂 Партий в JSON-кэше до запроса: {len(old_cache_urls)}")
 
-    db_urls = get_db_game_urls()
-    print(f"🗄️ Проанализировано партий в БД (chess.db): {len(db_urls)}")
+    total_missing = 0
+    total_new = 0
+    last_runs = {}
+    db_urls_global = get_db_game_urls()
+    print(f"🗄️ Проанализировано партий в БД (chess.db): {len(db_urls_global)}")
 
-    try:
-        all_games = fetch_all_games(PLAYER, cache)
-    except Exception as e:
-        print(f"❌ Критическая ошибка fetch: {e}")
-        traceback.print_exc()
-        raise SystemExit(1)
+    for user in users:
+        uid = int(user["id"])
+        provider = str(user.get("provider", "")).lower()
+        username = str(user.get("username") or "").strip()
+        if provider == "lichess":
+            print(f"⏭️ user_id={uid}: провайдер lichess — Chess.com API пропущен (см. OAuth-план).")
+            continue
+        if provider not in ("local", "chesscom") or not username:
+            print(f"⏭️ user_id={uid}: нет username/поддерживаемого провайдера — пропуск.")
+            continue
 
-    if not all_games:
-        print("❌ Fetch вернул 0 партий. Причины: 429/403/404/сеть или "
-              "0 партий в ответе API.")
-        raise SystemExit(1)
+        print(f"\n👤 user_id={uid} provider={provider} username={username} tc={tc_wanted}")
+        try:
+            all_games = fetch_all_games(
+                username, cache, time_class=tc_wanted, max_base=max_base,
+                days=args.days, user_id=uid,
+            )
+        except Exception as e:
+            print(f"❌ Критическая ошибка fetch для {username}: {e}")
+            traceback.print_exc()
+            continue
 
-    new_in_cache = [g for g in all_games if g.get("url") not in old_cache_urls]
-    missing_in_db = [g for g in all_games if g.get("url") not in db_urls]
+        if not all_games:
+            print(f"⚠️ {username}: 0 партий в окне {tc_wanted}.")
+            continue
 
-    print(
-        f"📊 Итог: всего в окне {len(all_games)} | "
-        f"новых для JSON-кэша: {len(new_in_cache)} | "
-        f"ожидают анализа в БД: {len(missing_in_db)}"
-    )
+        db_urls = get_db_urls_for_user(uid) if any(
+            "user_id" in str(r) for r in ()
+        ) else db_urls_global
+        # Более точный список URL пользователя (если есть user_id в games)
+        try:
+            conn = sqlite3.connect(DB_FILE)
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(games)").fetchall()}
+            if "user_id" in cols:
+                db_urls = {r[0] for r in conn.execute(
+                    "SELECT url FROM games WHERE url IS NOT NULL AND user_id=?", (uid,)
+                ).fetchall()}
+            conn.close()
+        except Exception:
+            db_urls = db_urls_global
+
+        new_in_cache = [g for g in all_games if g.get("url") not in old_cache_urls]
+        missing_in_db = [g for g in all_games if g.get("url") not in db_urls]
+        total_new += len(new_in_cache)
+        total_missing += len(missing_in_db)
+
+        print(
+            f"📊 {username}: всего в окне {len(all_games)} | "
+            f"новых для JSON-кэша: {len(new_in_cache)} | "
+            f"ожидают анализа в БД: {len(missing_in_db)}"
+        )
+        last_runs[f"{uid}:{tc_wanted}"] = {
+            "user_id": uid,
+            "username": username,
+            "time_class": tc_wanted,
+            "total": len(all_games),
+            "new_in_cache": len(new_in_cache),
+            "missing_in_db": len(missing_in_db),
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+        }
+        # Не даём old_cache_urls «съесть» новые игры других пользователей? URL уникальны по username/партии,
+        # поэтому обновляем old_cache_urls после каждого пользователя.
+        for g in all_games:
+            if g.get("url"):
+                old_cache_urls.add(g["url"])
 
     print(f"\n🧹 Ротация кэша (> {CACHE_ROTATION_DAYS} дней)...")
     old_size = len(cache)
     cache = rotate_cache(cache)
     cache["_last_fetch"] = datetime.now(timezone.utc).isoformat()
-    cache["_last_new_count"] = len(new_in_cache)
-    cache["_last_pending_db_count"] = len(missing_in_db)
-    cache["_last_total_count"] = len(all_games)
+    cache["_last_new_count"] = total_new
+    cache["_last_pending_db_count"] = total_missing
+    cache["_last_runs"] = last_runs
     save_cache(cache)
     print(f"🧹 Кэш: {old_size} → {len(cache)} URL (включая _meta)")
 
@@ -530,13 +645,18 @@ def main():
     print(f"   HTTP: ok={_STATS['http_ok']}, err={_STATS['http_err']}, "
           f"429={_STATS['http_429']}, 404={_STATS['http_404']}")
 
-    if missing_in_db:
-        print(f"\n🚀 Найдено {len(missing_in_db)} партий, которых ещё нет в БД! Запускаю анализ и миграцию...")
+    if total_missing:
+        print(f"\n🚀 Найдено {total_missing} партий, которых ещё нет в БД! Запускаю анализ и миграцию...")
         src_dir = os.path.dirname(os.path.abspath(__file__))
         analyze_script = os.path.join(src_dir, "02_analyze_stockfish.py")
         migrate_script = os.path.join(src_dir, "03_migrate_sqlite.py")
         if os.path.exists(analyze_script):
-            subprocess.run([sys.executable, analyze_script], check=False)
+            cmd = [sys.executable, analyze_script, "--time-class", tc_wanted]
+            if args.user_id > 0:
+                cmd += ["--user-id", str(args.user_id)]
+            else:
+                cmd += ["--user-id", "0"]
+            subprocess.run(cmd, check=False)
         else:
             print(f"⚠️ Файл {analyze_script} не найден. Запусти его вручную.")
         if os.path.exists(migrate_script):

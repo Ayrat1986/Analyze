@@ -1,12 +1,12 @@
 # File: src/03_migrate_sqlite.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.3
-# Date: 2026-12-23
-# Изменения v25.3:
-#  - В games/blunders добавлены user_id и time_class (DEFAULT 1 / 'bullet').
-#  - UPSERT_GAMES (ON CONFLICT, §20) пишет user_id и time_class.
-#  - time_class вычисляется из time_control через core/user_scope.normalize_time_class.
-#  - SCHEMA_VERSION = 23.
+# Version: v25.5
+# Date: 2026-12-24
+# Изменения v25.5:
+#  - В SCHEMA добавлен idx_games_url ON games(url).
+#    После 03b PK games = (user_id, url), и старый JOIN по одному g.url
+#    терял индекс → полный скан. Этот standalone индекс — safety net,
+#    пока не все модули переведены на composite join.
 # ============================================================
 import json
 import os
@@ -34,7 +34,7 @@ SCHEMA_VERSION = 23
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS games (
-    url TEXT PRIMARY KEY, end_time INTEGER NOT NULL, white TEXT, black TEXT, opening TEXT, eco TEXT,
+    url TEXT NOT NULL, end_time INTEGER NOT NULL, white TEXT, black TEXT, opening TEXT, eco TEXT,
     my_rating INTEGER, opp_rating INTEGER, opp_username TEXT, won INTEGER, draw INTEGER, reason TEXT,
     is_cheater INTEGER, is_lag INTEGER, end_berserk INTEGER, game_length INTEGER, acpl REAL, acpl_normal REAL,
     acpl_berserk REAL, acpl_opening REAL, acpl_middlegame REAL, acpl_endgame REAL, accuracy REAL,
@@ -45,30 +45,37 @@ CREATE TABLE IF NOT EXISTS games (
     momentum_after_blunder REAL, moves_in_winning_position INTEGER, opening_line TEXT, pgn TEXT,
     clocks TEXT, eval_history TEXT, critical_moments INTEGER, time_control TEXT, game_rating REAL,
     flag_result TEXT, my_clock_at_timeout REAL, opp_clock_at_timeout REAL, opp_style TEXT,
-    user_id INTEGER NOT NULL DEFAULT 1, time_class TEXT NOT NULL DEFAULT 'bullet'
+    user_id INTEGER NOT NULL DEFAULT 1, time_class TEXT NOT NULL DEFAULT 'bullet',
+    PRIMARY KEY (user_id, url)
 );
 
 CREATE TABLE IF NOT EXISTS blunders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, game_url TEXT REFERENCES games(url) ON DELETE CASCADE,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_url TEXT NOT NULL, user_id INTEGER NOT NULL DEFAULT 1,
     move_num INTEGER, move_uci TEXT, loss_cp INTEGER, eval_before INTEGER, eval_after INTEGER,
     eval_swing REAL, what TEXT, pattern_tag TEXT, is_berserk INTEGER, is_instant INTEGER, is_normal INTEGER,
     is_my_blunder INTEGER DEFAULT 0, time_spent REAL, player_is_white INTEGER, next_move_time REAL,
     is_next_move_blunder INTEGER DEFAULT 0, ply INTEGER, fen_before TEXT, best_move_uci TEXT,
-    missed_threat INTEGER DEFAULT 0, user_id INTEGER NOT NULL DEFAULT 1
+    missed_threat INTEGER DEFAULT 0,
+    FOREIGN KEY (user_id, game_url) REFERENCES games(user_id, url) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS checkins (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL UNIQUE,
-    sleep_hours REAL, mood INTEGER, energy INTEGER, stress INTEGER, note TEXT, created_at INTEGER NOT NULL
+    user_id INTEGER NOT NULL DEFAULT 1, date TEXT NOT NULL,
+    sleep_hours REAL, mood INTEGER, energy INTEGER, stress INTEGER, note TEXT, created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, date)
 );
 
 CREATE TABLE IF NOT EXISTS trainer_progress (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, task_hash TEXT UNIQUE NOT NULL, task_type TEXT NOT NULL, fen TEXT NOT NULL,
-    status TEXT NOT NULL, attempts INTEGER DEFAULT 1, last_seen INTEGER, next_review INTEGER, created_at INTEGER NOT NULL
+    id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL DEFAULT 1,
+    task_hash TEXT NOT NULL, task_type TEXT NOT NULL, fen TEXT NOT NULL,
+    status TEXT NOT NULL, attempts INTEGER DEFAULT 1, last_seen INTEGER, next_review INTEGER,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, task_hash)
 );
 
 CREATE TABLE IF NOT EXISTS monitoring_log (
-    date TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL DEFAULT 1, date TEXT NOT NULL,
     games INTEGER,
     avg_my_rating REAL,
     avg_opp_rating REAL,
@@ -81,7 +88,8 @@ CREATE TABLE IF NOT EXISTS monitoring_log (
     stddev_acpl REAL,
     aggression REAL,
     hunter_pct REAL,
-    notes TEXT
+    notes TEXT,
+    PRIMARY KEY (user_id, date)
 );
 
 CREATE INDEX IF NOT EXISTS idx_games_end_time ON games(end_time);
@@ -89,13 +97,20 @@ CREATE INDEX IF NOT EXISTS idx_games_opening ON games(opening);
 CREATE INDEX IF NOT EXISTS idx_games_opp ON games(opp_username);
 CREATE INDEX IF NOT EXISTS idx_games_true_berserk ON games(is_true_berserk);
 CREATE INDEX IF NOT EXISTS idx_games_eco ON games(substr(eco, 1, 3));
+CREATE INDEX IF NOT EXISTS idx_games_dashboard ON games(end_time, my_rating, opp_rating);
+CREATE INDEX IF NOT EXISTS idx_games_user_time_end ON games(user_id, time_class, end_time);
+CREATE INDEX IF NOT EXISTS idx_games_user_url ON games(user_id, url);
+CREATE INDEX IF NOT EXISTS idx_games_url ON games(url);
 CREATE INDEX IF NOT EXISTS idx_blunders_game ON blunders(game_url);
 CREATE INDEX IF NOT EXISTS idx_blunders_move ON blunders(move_num);
 CREATE INDEX IF NOT EXISTS idx_blunders_mine ON blunders(is_my_blunder);
 CREATE INDEX IF NOT EXISTS idx_blunders_loss_cp ON blunders(loss_cp);
+CREATE INDEX IF NOT EXISTS idx_blunders_user_game ON blunders(user_id, game_url);
 CREATE INDEX IF NOT EXISTS idx_checkins_date ON checkins(date);
+CREATE INDEX IF NOT EXISTS idx_checkins_user_date ON checkins(user_id, date);
 CREATE INDEX IF NOT EXISTS idx_trainer_next_review ON trainer_progress(next_review);
-CREATE INDEX IF NOT EXISTS idx_games_dashboard ON games(end_time, my_rating, opp_rating);
+CREATE INDEX IF NOT EXISTS idx_trainer_user_hash ON trainer_progress(user_id, task_hash);
+CREATE INDEX IF NOT EXISTS idx_monitoring_user_date ON monitoring_log(user_id, date);
 """
 
 
@@ -168,7 +183,13 @@ def make_backup():
 
 def clean_orphans(conn):
     cur = conn.cursor()
-    cur.execute("DELETE FROM blunders WHERE game_url NOT IN (SELECT url FROM games)")
+    cur.execute("""
+        DELETE FROM blunders
+        WHERE NOT EXISTS (
+            SELECT 1 FROM games g
+            WHERE g.url = blunders.game_url AND g.user_id = blunders.user_id
+        )
+    """)
     orphans = cur.rowcount
     conn.commit()
     if orphans:
@@ -191,7 +212,7 @@ def check_fk(conn):
 
 def main():
     print("=" * 60)
-    print(" 03_migrate_sqlite.py — v25.3 (ON CONFLICT, multiuser/time_class)")
+    print(" 03_migrate_sqlite.py — v25.5 (ON CONFLICT(user_id,url), +idx_games_url)")
     print("=" * 60)
 
     if not os.path.exists(CACHE_FILE):
@@ -205,7 +226,7 @@ def main():
         print(f"❌ {CACHE_FILE} пуст.")
         return
 
-    print(f"📂 Загружено из кэша: {len(cache)} партий")
+    print(f"📂 Загружено из кэша: {len([k for k in cache if not str(k).startswith('_')])} партий")
     make_backup()
 
     conn = sqlite3.connect(DB_FILE)
@@ -223,7 +244,6 @@ def main():
     blunders_inserted = 0
     blunders_with_fen = 0
 
-    # 55 колонок = 55 плейсхолдеров
     game_placeholders = ", ".join(["?"] * 55)
     UPSERT_GAMES = f"""
         INSERT INTO games
@@ -240,7 +260,7 @@ def main():
          flag_result, my_clock_at_timeout, opp_clock_at_timeout, opp_style,
          user_id, time_class)
         VALUES ({game_placeholders})
-        ON CONFLICT(url) DO UPDATE SET
+        ON CONFLICT(user_id, url) DO UPDATE SET
             end_time = excluded.end_time,
             white = excluded.white,
             black = excluded.black,
@@ -293,7 +313,6 @@ def main():
             my_clock_at_timeout = excluded.my_clock_at_timeout,
             opp_clock_at_timeout = excluded.opp_clock_at_timeout,
             opp_style = excluded.opp_style,
-            user_id = excluded.user_id,
             time_class = excluded.time_class
     """
 
@@ -308,19 +327,23 @@ def main():
     """
 
     for url, r in cache.items():
-        if not isinstance(r, dict):
+        if str(url).startswith("_") or not isinstance(r, dict):
             continue
 
-        conn.execute("DELETE FROM blunders WHERE game_url = ?", (url,))
+        tc_raw = r.get("time_control", "unknown")
+        tc_class = normalize_time_class(tc_raw)
+        user_id = int(r.get("user_id") or OWNER_USER_ID)
+
+        conn.execute(
+            "DELETE FROM blunders WHERE game_url = ? AND user_id = ?",
+            (url, user_id),
+        )
+
         clocks_json = json.dumps(r.get("clocks", []), ensure_ascii=False)
         eval_history_json = json.dumps(r.get("eval_history", []), ensure_ascii=False)
         gr = game_rating(r.get("acpl", 0))
         opp_user_lower = (r.get("opponent_username") or "").lower()
         is_cheater_flag = int(bool(r.get("is_cheater")) or (opp_user_lower in known_cheaters))
-
-        tc_raw = r.get("time_control", "unknown")
-        tc_class = normalize_time_class(tc_raw)
-        user_id = int(r.get("user_id") or OWNER_USER_ID)
 
         conn.execute(UPSERT_GAMES, (
             url, r.get("end_time", 0), r.get("white"), r.get("black"),

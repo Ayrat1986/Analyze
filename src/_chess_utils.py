@@ -1,4 +1,12 @@
-# src/_chess_utils.py
+# File: src/_chess_utils.py
+# Repo: Ayrat1986/Analyze
+# Version: v1.1
+# Date: 2026-12-24
+# Изменения v1.1:
+#  - build_opponent_style_map(conn, player, user_id=None, time_class=None):
+#    поддерживает мультипользовательский фильтр (если колонки user_id/time_class есть).
+#  - Остальные утилиты без изменений (чистые функции).
+# ============================================================
 """Общие утилиты для работы с шахматными данными (PGN, clocks, стиль)."""
 import io
 import re
@@ -67,16 +75,48 @@ def classify_opponent_style(pgn, player_is_white):
     return "universal"
 
 
-def build_opponent_style_map(conn, player):
-    """{opp_username: style} по всем соперникам в БД."""
+def _games_columns(conn) -> set:
+    try:
+        return {str(r[1]) for r in conn.execute("PRAGMA table_info(games)").fetchall()}
+    except Exception:
+        return set()
+
+
+def build_opponent_style_map(conn, player, user_id=None, time_class=None):
+    """
+    {opp_username: style} по соперникам в БД.
+
+    Мультипользовательский режим:
+      user_id=None      -> без фильтра по user_id (обратная совместимость)
+      user_id=1 и т.п.  -> фильтр по games.user_id (если колонка есть)
+      time_class='bullet' -> фильтр по games.time_class (если колонка есть)
+    """
     import chess, chess.pgn
     cur = conn.cursor()
-    cur.execute("""
-        SELECT white, black, pgn, opp_username FROM games
-        WHERE is_lag=0 AND is_cheater=0
-          AND pgn IS NOT NULL AND pgn != ''
-          AND opp_username IS NOT NULL
-    """)
+
+    cols = _games_columns(conn)
+    where = [
+        "is_lag=0",
+        "is_cheater=0",
+        "pgn IS NOT NULL",
+        "pgn != ''",
+        "opp_username IS NOT NULL",
+    ]
+    params: list = []
+    if user_id is not None and "user_id" in cols:
+        where.append("user_id = ?")
+        params.append(int(user_id))
+    if time_class is not None and "time_class" in cols:
+        where.append("time_class = ?")
+        params.append(str(time_class))
+
+    sql = (
+        "SELECT white, black, pgn, opp_username FROM games WHERE "
+        + " AND ".join(where)
+    )
+    cur.execute(sql, params)
+
+    player_low = (player or "").lower()
     opp_stats = defaultdict(lambda: {"checks": 0, "captures": 0, "moves": 0})
     for white, black, pgn, opp in cur.fetchall():
         if not opp:
@@ -85,7 +125,7 @@ def build_opponent_style_map(conn, player):
             game = chess.pgn.read_game(io.StringIO(pgn))
             if not game:
                 continue
-            player_is_white = (white or "").lower() == player.lower()
+            player_is_white = (white or "").lower() == player_low
             board = game.board()
             for node in game.mainline():
                 is_opp_move = (board.turn and not player_is_white) or (not board.turn and player_is_white)

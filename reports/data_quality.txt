@@ -1,8 +1,8 @@
 ============================================================
- DATA QUALITY REPORT (v25.1)
+ DATA QUALITY REPORT (v25.2)
 ============================================================
 
-✅ OK  БД найдена: 19.7 МБ
+✅ OK  БД найдена: 36.1 МБ
 ✅ OK  PRAGMA integrity_check: ok (файл БД цел)
 ✅ OK  PRAGMA foreign_key_check: 0 нарушений (FK работают)
 ✅ OK  FK целостность: 12196 зевков, 0 orphans
@@ -10,7 +10,14 @@
 ✅ OK  Дубликаты PGN: 0 (все партии уникальны)
 ✅ OK  next_move_time: 11368/12196 (93.2%) заполнено
 ⚠️  WARN ACPL sanity: min=4.8 (слишком мало); max=1461.0 (выброс >300 CP, старые партии с матами)
-✅ OK  opening_line: 3091/3091 (100.0%) заполнено
-✅ OK  stockfish_cache: 3195 партий (21.0 МБ)
+✅ OK  opening_line: 3089/3089 (100.0%) заполнено
+✅ OK  multiuser: users есть, владелец id=1 (provider=local, username='Ayrat_1986')
+✅ OK  multiuser: миграция 001_multiuser_time_class применена
+✅ OK  multiuser: games.user_id и games.time_class присутствуют
+✅ OK  multiuser: games.user_id заполнен у всех партий
+✅ OK  multiuser: games.time_class заполнен у всех партий
+✅ OK  multiuser: monitoring_log PK = (user_id, date)
+ℹ️  INFO scope: всего 3194 партий (u1/bullet=3193, u1/rapid=1)
+✅ OK  stockfish_cache: 3194 партий (21.0 МБ)
 
-Итог: passed=9, warnings=1, failed=0
+Итог: passed=15, warnings=1, failed=0

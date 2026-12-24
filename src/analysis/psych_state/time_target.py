@@ -1,15 +1,26 @@
-# ============================================================
-# analysis/psych_state/time_target.py (v28.3)
-# FIX: Исключение коротких партий (< 31 хода) из расчёта
-#      целевого времени эндшпиля (убраны нули 0.00 сек/ход в
-#      коротких окнах); добавлен фильтр is_primary(tc).
+# File: src/analysis/psych_state/time_target.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_time_target(user_id, time_class).
+#  - Все SELECT к games фильтруются через get_scope.
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import json
 import statistics
 
 from analysis.common import report_context, WINDOWS, window_label, window_cutoff_ts
 from core.time_control import parse_time_control_strict, is_primary, PRIMARY_BASE_SEC
-from .common import _conn, _is_player_white
+from .common import (
+    _conn,
+    _is_player_white,
+    get_player_for_user,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 MIN_ENDGAME_MOVES = 3
 
@@ -64,12 +75,20 @@ def _analyze_game_times(evals_raw, clocks_raw, player_is_white, time_control="60
     }
 
 
-def report_time_target():
+def report_time_target(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
 
     with report_context("time_target") as w:
         w.w_separator(title="ЦЕЛЕВОЕ ВРЕМЯ НА ХОД")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
         w.w("Логика: в лучших 10% партий (по ACPL) у тебя было X сек/ход.")
         w.w("Это и есть целевое время (эндшпиль — только по партиям 31+ ходов).")
         w.w("⚠️ Только 1+0 (bullet). База времени = 60 сек.")
@@ -77,12 +96,15 @@ def report_time_target():
 
         for days in WINDOWS:
             cutoff = window_cutoff_ts(days)
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT acpl, eval_history, clocks, white, time_control
                 FROM games
-                WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+                WHERE {clause} AND end_time >= ?
                   AND acpl > 0 AND clocks IS NOT NULL AND clocks != '[]'
-            """, (cutoff,))
+                """,
+                (*scope_params, cutoff),
+            )
             rows = cur.fetchall()
 
             w.w_separator(title=f"ОКНО: {window_label(days)}")
@@ -92,11 +114,11 @@ def report_time_target():
                 continue
 
             all_data = []
-            for acpl, evals_raw, clocks_raw, white, tc in rows:
-                if not is_primary(tc):
+            for acpl, evals_raw, clocks_raw, white, tc_row in rows:
+                if not is_primary(tc_row):
                     continue
-                player_is_white = _is_player_white(white)
-                times = _analyze_game_times(evals_raw, clocks_raw, player_is_white, tc)
+                player_is_white = _is_player_white(white, player)
+                times = _analyze_game_times(evals_raw, clocks_raw, player_is_white, tc_row)
                 if not times:
                     continue
                 all_data.append({
@@ -188,20 +210,23 @@ def report_time_target():
         from analysis.common import rating_bucket, RATING_BUCKET_LABELS
 
         cutoff = window_cutoff_ts(90)
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT acpl, eval_history, clocks, white, opp_rating, time_control
             FROM games
-            WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+            WHERE {clause} AND end_time >= ?
               AND acpl > 0 AND clocks IS NOT NULL AND clocks != '[]' AND opp_rating > 0
-        """, (cutoff,))
+            """,
+            (*scope_params, cutoff),
+        )
         rows = cur.fetchall()
 
         by_bucket = {label: {"times": [], "acpls": []} for label in RATING_BUCKET_LABELS}
-        for acpl, evals_raw, clocks_raw, white, opp_rating, tc in rows:
-            if not is_primary(tc):
+        for acpl, evals_raw, clocks_raw, white, opp_rating, tc_row in rows:
+            if not is_primary(tc_row):
                 continue
-            player_is_white = _is_player_white(white)
-            times = _analyze_game_times(evals_raw, clocks_raw, player_is_white, tc)
+            player_is_white = _is_player_white(white, player)
+            times = _analyze_game_times(evals_raw, clocks_raw, player_is_white, tc_row)
             if not times:
                 continue
             bucket = rating_bucket(opp_rating)

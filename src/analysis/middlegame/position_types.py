@@ -1,10 +1,20 @@
-# ============================================================
-# analysis/middlegame/position_types.py (v28.2)
-# FIX: Кэппинг AVG(MIN(b.loss_cp, 1000)) для корректной
-#      классификации тактических партий.
+# File: src/analysis/middlegame/position_types.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_position_types(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - SQL фильтруется через get_scope(user_id, time_class, alias="g").
 # ============================================================
 from analysis.common import report_context
-from .common import _conn, get_base_filter, get_threshold
+from .common import (
+    _conn,
+    get_scope,
+    get_threshold,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+)
 
 
 def _classify_position_type(cm, length, avg_loss):
@@ -23,12 +33,16 @@ def _classify_position_type(cm, length, avg_loss):
     return "mixed"
 
 
-def report_position_types():
+def report_position_types(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     conn = _conn()
     cur = conn.cursor()
-    base = get_base_filter()
+    scope_clause, scope_params = get_scope(user_id, time_class, alias="g")
 
-    cur.execute(f"""
+    cur.execute(
+        f"""
         SELECT g.url, g.won, g.draw, g.critical_moments, g.game_length,
                g.acpl, g.acpl_middlegame, g.acpl_endgame, g.opp_rating,
                COALESCE(AVG(MIN(b.loss_cp, 1000)), 0) AS avg_blunder_loss,
@@ -36,14 +50,19 @@ def report_position_types():
         FROM games g
         LEFT JOIN blunders b
           ON b.game_url = g.url
+         AND b.user_id = g.user_id
          AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
-        WHERE {base} AND g.critical_moments IS NOT NULL AND g.acpl > 0
+        WHERE {scope_clause} AND g.critical_moments IS NOT NULL AND g.acpl > 0
         GROUP BY g.url
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     with report_context("position_type_classifier") as w:
         w.w_separator(title="ТИП ПОЗИЦИИ → WINRATE (классификатор партий)")
+        w.w(f"user_id={user_id} | time_class={time_class}")
+        w.w()
 
         if not rows:
             w.w("⚠️ Нет данных (нужен critical_moments из 02).")

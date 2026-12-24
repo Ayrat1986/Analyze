@@ -1,7 +1,11 @@
-# ============================================================
-# analysis/psych_state/speed_rating.py (v28.5)
-# FIX: Нормализация коэффициентов speed_b / speed_k из ядра
-#      (core/метрики.py), исключение подмены шкалы из кэша.
+# File: src/analysis/psych_state/speed_rating.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_speed_rating(user_id, time_class).
+#  - _calibrate принимает user_id, time_class и фильтрует SQL через get_scope.
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import json
 import statistics
@@ -15,7 +19,15 @@ from core.метрики import (
     speed_rating,
     _load_coefs,
 )
-from .common import _conn, _is_player_white
+from .common import (
+    _conn,
+    _is_player_white,
+    get_player_for_user,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
 def _normalized_coefs(coefs: dict = None) -> dict:
@@ -74,19 +86,32 @@ def _compute_avg_time(clocks_raw, evals_raw, player_is_white, time_control="60")
     }
 
 
-def _calibrate(conn, days, primary_only: bool = True, coefs: dict = None):
+def _calibrate(
+    conn,
+    days,
+    primary_only: bool = True,
+    coefs: dict = None,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """Bucket by avg_time → avg my_rating, avg acpl, GameR, SpeedR."""
     coefs = _normalized_coefs(coefs)
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc)
 
     cur = conn.cursor()
     cutoff = window_cutoff_ts(days)
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT clocks, eval_history, white, my_rating, acpl, time_control
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+        WHERE {clause} AND end_time >= ?
           AND my_rating > 0 AND acpl > 0
           AND clocks IS NOT NULL AND clocks != '[]'
-    """, (cutoff,))
+        """,
+        (*scope_params, cutoff),
+    )
 
     buckets = {
         "< 0.7":   {"times": [], "ratings": [], "acpls": []},
@@ -98,11 +123,11 @@ def _calibrate(conn, days, primary_only: bool = True, coefs: dict = None):
         "> 2.0":   {"times": [], "ratings": [], "acpls": []},
     }
 
-    for clocks_raw, evals_raw, white, my_rating, acpl, tc in cur.fetchall():
-        if primary_only and not is_primary(tc):
+    for clocks_raw, evals_raw, white, my_rating, acpl, tc_row in cur.fetchall():
+        if primary_only and not is_primary(tc_row):
             continue
-        player_is_white = _is_player_white(white)
-        t = _compute_avg_time(clocks_raw, evals_raw, player_is_white, tc)
+        player_is_white = _is_player_white(white, player)
+        t = _compute_avg_time(clocks_raw, evals_raw, player_is_white, tc_row)
         if not t:
             continue
         avg = t["avg"]
@@ -175,13 +200,20 @@ def _find_sweet_spot(calib):
     return best_real, best_gs
 
 
-def report_speed_rating():
+def report_speed_rating(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+
     conn = _conn()
     coefs = _normalized_coefs()
     k_speed = abs(float(coefs["speed_k"]))
 
     with report_context("speed_rating") as w:
         w.w_separator(title="SPEED RATING (скорость хода → рейтинг)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
         w.w(f"Единая шкала ядра (core/метрики.py, потолок {STOCKFISH_BASE:.0f}):")
         w.w(f"  GameR  = {STOCKFISH_BASE:.0f} - {GAMER_PENALTY_K:.1f} × ACPL")
         w.w(f"  SpeedR = {STOCKFISH_BASE:.0f} - {k_speed:.0f} × avg_time")
@@ -191,7 +223,10 @@ def report_speed_rating():
 
         for days in WINDOWS:
             w.w_separator(title=f"ОКНО: {window_label(days)}")
-            calib = _calibrate(conn, days, primary_only=True, coefs=coefs)
+            calib = _calibrate(
+                conn, days, primary_only=True, coefs=coefs,
+                user_id=user_id, time_class=tc,
+            )
             if not calib:
                 w.w("⚠️ Нет данных.")
                 w.w()

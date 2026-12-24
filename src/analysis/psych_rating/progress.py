@@ -1,14 +1,31 @@
-# ============================================================
-# analysis/psych_rating/progress.py (v28.3)
-# FIX: Исправлен сброс prev_mid в 0 при пустых неделях в секции 4
-#      и согласовано округление ACPL с дельтой в секции 5.
+# File: src/analysis/psych_rating/progress.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_progress_curve(user_id, time_class).
+#  - Все SELECT к games фильтруются через get_scope(user_id, time_class).
+#  - Логика отчёта/текста не менялась.
 # ============================================================
 import os
 from datetime import datetime, timezone
+
 from analysis.common import _conn, REPORTS_DIR
+from .common import (
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
-def report_progress_curve():
+def report_progress_curve(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "progress_curve.txt")
@@ -20,10 +37,14 @@ def report_progress_curve():
         w("=" * 60)
         w(" PROGRESS CURVE (рейтинг, форма, тренд)")
         w("=" * 60)
+        w(f"user_id={user_id} | time_class={tc}")
         w()
 
         w("📊 СЕКЦИЯ 1: РЕЙТИНГ КАЖДЫЕ 100 ПАРТИЙ")
-        cur.execute("SELECT end_time, my_rating FROM games WHERE is_lag=0 AND is_cheater=0 AND my_rating > 0 ORDER BY end_time")
+        cur.execute(
+            f"SELECT end_time, my_rating FROM games WHERE {clause} AND my_rating > 0 ORDER BY end_time",
+            scope_params,
+        )
         rows = cur.fetchall()
         if len(rows) < 100:
             w("  ⚠️ Мало данных.")
@@ -57,13 +78,16 @@ def report_progress_curve():
         w(f"  {'Окно':<10} {'Партий':<8} {'Win%':<7} {'ACPL':<7} {'Форма'}")
         for label, days in [("7 дней", 7), ("30 дней", 30), ("90 дней", 90)]:
             cutoff_ts = now_ts - days * 86400
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT COUNT(*),
                        SUM(won),
                        ROUND(AVG(CASE WHEN acpl > 0 THEN acpl END), 1)
                 FROM games
-                WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
-            """, (cutoff_ts,))
+                WHERE {clause} AND end_time >= ?
+                """,
+                (*scope_params, cutoff_ts),
+            )
             cnt, wins, acpl = cur.fetchone()
             cnt = cnt or 0
             wins = wins or 0
@@ -78,12 +102,15 @@ def report_progress_curve():
         w()
 
         w("📊 СЕКЦИЯ 3: ТРЕНД ПО БЛОКАМ 50 ПАРТИЙ")
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT end_time, acpl, acpl_middlegame, my_rating, opp_rating, won, draw
             FROM games
-            WHERE is_lag=0 AND is_cheater=0 AND acpl > 0
+            WHERE {clause} AND acpl > 0
             ORDER BY end_time ASC
-        """)
+            """,
+            scope_params,
+        )
         rows = cur.fetchall()
         if len(rows) < 50:
             w("  ⚠️ Мало данных.")
@@ -99,8 +126,10 @@ def report_progress_curve():
                 end_idx = start_idx + len(block) - 1
                 date_str = datetime.fromtimestamp(block[-1][0]).strftime("%d.%m.%y")
                 avg_acpl = sum(r[1] for r in block) / len(block)
-                avg_mid = sum(r[2] for r in block if r[2] > 0) / max(1, sum(1 for r in block if r[2] > 0))
-                avg_rating = sum(r[3] for r in block if r[3] > 0) / max(1, sum(1 for r in block if r[3] > 0))
+                mid_vals = [r[2] for r in block if r[2] and r[2] > 0]
+                avg_mid = sum(mid_vals) / len(mid_vals) if mid_vals else 0.0
+                rating_vals = [r[3] for r in block if r[3] and r[3] > 0]
+                avg_rating = sum(rating_vals) / len(rating_vals) if rating_vals else 0.0
                 wins = sum(1 for r in block if r[5])
                 draws = sum(1 for r in block if r[6])
                 wr = (wins + 0.5 * draws) / len(block) * 100
@@ -118,7 +147,8 @@ def report_progress_curve():
         w()
 
         w("📊 СЕКЦИЯ 4: НЕДЕЛЬНЫЙ ПРОГРЕСС (последние 8)")
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT strftime('%Y-%W', datetime(end_time, 'unixepoch')) AS week,
                    COUNT(*),
                    ROUND(AVG(CASE WHEN acpl_opening > 0 THEN acpl_opening END), 1),
@@ -127,9 +157,11 @@ def report_progress_curve():
                    SUM(won),
                    SUM(draw)
             FROM games
-            WHERE is_lag=0 AND is_cheater=0
+            WHERE {clause}
             GROUP BY week ORDER BY week DESC LIMIT 8
-        """)
+            """,
+            scope_params,
+        )
         weeks = list(reversed(cur.fetchall()))
         w(f"  {'Неделя':<10} {'Игр':<6} {'Win%':<7} {'Деб':<7} {'Мит':<7} {'Энд':<7}")
         prev_mid = None
@@ -145,13 +177,16 @@ def report_progress_curve():
         w()
 
         w("📊 СЕКЦИЯ 5: СРАВНЕНИЕ ПОСЛЕДНИХ 2 НЕДЕЛЬ")
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT strftime('%Y-%W', datetime(end_time, 'unixepoch')) AS week, COUNT(*)
             FROM games
-            WHERE is_lag=0 AND is_cheater=0
+            WHERE {clause}
             GROUP BY week HAVING COUNT(*) >= 10
             ORDER BY week DESC LIMIT 2
-        """)
+            """,
+            scope_params,
+        )
         last_weeks = cur.fetchall()
         if len(last_weeks) < 2:
             w("  ⚠️ Мало данных.")
@@ -159,7 +194,8 @@ def report_progress_curve():
             cur_week, prev_week = last_weeks[0][0], last_weeks[1][0]
 
             def week_stats(wk):
-                cur.execute("""
+                cur.execute(
+                    f"""
                     SELECT COUNT(*),
                            SUM(won),
                            SUM(draw),
@@ -167,9 +203,11 @@ def report_progress_curve():
                            ROUND(AVG(CASE WHEN acpl_middlegame > 0 THEN acpl_middlegame END), 1),
                            ROUND(AVG(CASE WHEN accuracy > 0 THEN accuracy END), 1)
                     FROM games
-                    WHERE is_lag=0 AND is_cheater=0
+                    WHERE {clause}
                       AND strftime('%Y-%W', datetime(end_time, 'unixepoch')) = ?
-                """, (wk,))
+                    """,
+                    (*scope_params, wk),
+                )
                 row = cur.fetchone()
                 cnt = row[0] or 1
                 return {

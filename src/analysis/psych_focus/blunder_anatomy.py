@@ -1,27 +1,47 @@
-# ============================================================
-# analysis/psych_focus/blunder_anatomy.py (v28.2)
-# FIX: Кэппинг MIN(loss_cp, 1000), исключение move_uci == best_move_uci,
-#      поддержка missed_mate / missed_own_mate в расшифровке паттернов.
+# File: src/analysis/psych_focus/blunder_anatomy.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_blunder_anatomy / run_blunder_anatomy(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - SQL фильтруется через get_scope(user_id, time_class, alias="g").
 # ============================================================
 import os
 import sqlite3
 from collections import Counter
 import _common
 from analysis.common import report_context
+from .common import (
+    _conn,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 REPORTS_DIR = str(_common.REPORTS_DIR)
 
 
-def report_blunder_anatomy():
+def report_blunder_anatomy(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     conn = sqlite3.connect(DB_FILE)
     cur = conn.cursor()
 
     with report_context("blunder_anatomy") as w:
         w.w_separator(title="BLUNDER ANATOMY: время на ход и кластеризация ошибок")
+        w.w(f"user_id={user_id} | time_class={tc}")
+        w.w()
 
-        # 1. Загружаем данные
-        cur.execute("""
+        # 1. Загружаем данные (composite join!)
+        cur.execute(
+            f"""
             WITH ranked_blunders AS (
                 SELECT b.game_url,
                        b.move_num,
@@ -31,15 +51,17 @@ def report_blunder_anatomy():
                        LAG(b.move_num) OVER (PARTITION BY b.game_url ORDER BY b.move_num, b.id) AS prev_move,
                        LAG(MIN(b.loss_cp, 1000)) OVER (PARTITION BY b.game_url ORDER BY b.move_num, b.id) AS prev_loss
                 FROM blunders b
-                JOIN games g ON g.url = b.game_url
-                WHERE g.is_lag = 0 AND g.is_cheater = 0
+                JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+                WHERE {clause_g}
                   AND b.is_my_blunder = 1 AND b.is_berserk = 0
                   AND b.time_spent IS NOT NULL
                   AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
             )
             SELECT game_url, move_num, loss_cp, time_spent, pattern_tag, prev_move, prev_loss
             FROM ranked_blunders
-        """)
+            """,
+            scope_params_g,
+        )
         rows = cur.fetchall()
 
         if not rows:
@@ -176,13 +198,16 @@ def report_blunder_anatomy():
         w.w()
 
         # 2. Общая статистика по паттернам
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT COUNT(*), ROUND(AVG(MIN(b.loss_cp, 1000)), 1)
-            FROM blunders b JOIN games g ON g.url = b.game_url
-            WHERE g.is_lag = 0 AND g.is_cheater = 0
+            FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+            WHERE {clause_g}
               AND b.is_my_blunder = 1 AND b.is_berserk = 0
               AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
-        """)
+            """,
+            scope_params_g,
+        )
         total_glob, avg_loss_glob = cur.fetchone()
         total_glob = total_glob or 0
         avg_loss_glob = avg_loss_glob or 0
@@ -204,15 +229,18 @@ def report_blunder_anatomy():
             "blunder": "Общий зевок",
         }
 
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT pattern_tag, COUNT(*), ROUND(AVG(MIN(b.loss_cp, 1000)), 1)
-            FROM blunders b JOIN games g ON g.url = b.game_url
-            WHERE g.is_lag = 0 AND g.is_cheater = 0
+            FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+            WHERE {clause_g}
               AND b.is_my_blunder = 1 AND b.is_berserk = 0
               AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
             GROUP BY pattern_tag
             ORDER BY COUNT(*) DESC
-        """)
+            """,
+            scope_params_g,
+        )
         for tag, cnt, avg in cur.fetchall():
             raw_tag = tag or "unknown"
             tag_name = pattern_labels.get(raw_tag, raw_tag)
@@ -223,5 +251,8 @@ def report_blunder_anatomy():
     conn.close()
 
 
-def run_blunder_anatomy():
-    report_blunder_anatomy()
+def run_blunder_anatomy(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    report_blunder_anatomy(user_id=user_id, time_class=time_class)

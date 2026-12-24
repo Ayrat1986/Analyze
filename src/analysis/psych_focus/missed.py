@@ -1,11 +1,21 @@
-# ============================================================
-# analysis/psych_focus/missed.py (v28.3)
-# FIX: Дедупликация по game_url (не более 1 позиции на партию)
-#      в missed_mates и missed_threats с сохранением SAN и
-#      фильтрации ложных матов.
+# File: src/analysis/psych_focus/missed.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_missed_mates / report_missed_threats /
+#    run_missed(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - Дедупликация по game_url и фильтрация ложных матов сохранены.
 # ============================================================
 from analysis.common import report_context
-from .common import _conn
+from .common import (
+    _conn,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 try:
     import chess  # type: ignore
@@ -41,20 +51,29 @@ def _is_checkmate_move(fen: str, uci: str) -> bool:
     return False
 
 
-def report_missed_mates():
+def report_missed_mates(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT g.white, g.black, b.move_num, b.what, b.fen_before,
                b.move_uci, b.best_move_uci, MIN(b.loss_cp, 1000), g.url
-        FROM blunders b JOIN games g ON g.url = b.game_url
-        WHERE g.is_lag = 0 AND g.is_cheater = 0
+        FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+        WHERE {clause_g}
           AND b.is_my_blunder = 1
           AND b.pattern_tag IN ('missed_mate', 'missed_own_mate')
           AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
         ORDER BY g.end_time DESC, b.move_num ASC LIMIT 120
-    """)
+        """,
+        scope_params_g,
+    )
     raw_rows = cur.fetchall()
 
     rows = []
@@ -72,6 +91,7 @@ def report_missed_mates():
 
     with report_context("missed_mates") as w:
         w.w_separator(title="ЧТО Я НЕ УВИДЕЛ (Пропущенные маты)")
+        w.w(f"user_id={user_id} | time_class={tc}")
         w.w(f"Найдено позиций: {len(rows)} (не более 1 на партию)")
         w.w()
 
@@ -96,25 +116,35 @@ def report_missed_mates():
     conn.close()
 
 
-def report_missed_threats():
+def report_missed_threats(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause_g, scope_params_g = get_scope(user_id, tc, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
 
     with report_context("missed_threats") as w:
         w.w_separator(title="ПРОПУЩЕННЫЕ УГРОЗЫ (Missed Threats)")
+        w.w(f"user_id={user_id} | time_class={tc}")
         w.w("Здесь собраны зевки, после которых у соперника был явный тактический удар.\n")
 
-        cur.execute("""
+        cur.execute(
+            f"""
             SELECT b.move_num, MIN(b.loss_cp, 1000) AS loss_capped,
                    b.pattern_tag, b.fen_before, b.move_uci, b.best_move_uci,
                    g.white, g.black, g.url
-            FROM blunders b JOIN games g ON g.url = b.game_url
-            WHERE g.is_lag = 0 AND g.is_cheater = 0
+            FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
+            WHERE {clause_g}
               AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
               AND b.missed_threat = 1
               AND (b.move_uci IS NULL OR b.best_move_uci IS NULL OR b.move_uci != b.best_move_uci)
             ORDER BY loss_capped DESC, g.end_time DESC LIMIT 150
-        """)
+            """,
+            scope_params_g,
+        )
         raw_rows = cur.fetchall()
 
         rows = []
@@ -146,8 +176,11 @@ def report_missed_threats():
     conn.close()
 
 
-def run_missed():
+def run_missed(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     print("  1/2. Missed Mates")
-    report_missed_mates()
+    report_missed_mates(user_id=user_id, time_class=time_class)
     print("  2/2. Missed Threats")
-    report_missed_threats()
+    report_missed_threats(user_id=user_id, time_class=time_class)

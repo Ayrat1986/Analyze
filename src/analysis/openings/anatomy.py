@@ -1,5 +1,9 @@
-# ============================================================
-# analysis/openings/anatomy.py — Анатомия дебютов (v29.1)
+# File: src/analysis/openings/anatomy.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.2
+# Date: 2026-12-24
+# Изменения v29.2:
+#  - Мультипользовательский фильтр: report_line_anatomy(user_id, time_class).
 # ============================================================
 import os
 import sys
@@ -10,24 +14,42 @@ import _common
 from analysis.common import report_context
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import _uci_to_san
+from common import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    active_scope,
+    get_player_for_user,
+    _uci_to_san,
+)
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 
 
-def report_line_anatomy():
+def report_line_anatomy(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    player = get_player_for_user(user_id)
+    clause, scope_params = active_scope(user_id, time_class)
+
     conn = sqlite3.connect(DB_FILE)
     cur = conn.cursor()
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT opening, opening_line, won, draw, acpl, acpl_middlegame, opp_rating
         FROM games
         WHERE is_lag=0 AND is_cheater=0 AND opening_line IS NOT NULL AND opening_line != ''
-    """)
+          AND {clause}
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     with report_context("line_anatomy") as w:
         w.w_separator(title="АНАТОМИЯ ДЕБЮТОВ ПО ЛИНИЯМ (первые 6 ходов)")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={time_class}")
+        w.w()
 
         if not rows:
             w.w("⚠️ Нет данных opening_line.")

@@ -1,22 +1,40 @@
-# ============================================================
-# analysis/psych_rating/game_rating.py (v28.2)
-# FIX: Единый расчёт GameR от среднего ACPL корзины (согласован
-#      с coach_voice.py, monitoring.py и potential.py).
+# File: src/analysis/psych_rating/game_rating.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_game_rating_vs_perf(user_id, time_class).
+#  - Единый расчёт GameR из core.метрики сохранён (§17).
 # ============================================================
 import os
 from analysis.common import _conn, REPORTS_DIR
 from core.метрики import game_rating as calc_gr
+from .common import (
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
-def report_game_rating_vs_perf():
+def report_game_rating_vs_perf(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "game_rating_vs_perf.txt")
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT opp_rating, won, draw, acpl, accuracy
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND opp_rating > 0 AND acpl > 0
-    """)
+        WHERE {clause} AND opp_rating > 0 AND acpl > 0
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
     buckets = {
         "< 2500": {"n": 0, "w": 0, "d": 0, "acpl_sum": 0, "acc_sum": 0, "opp_sum": 0},
@@ -52,6 +70,7 @@ def report_game_rating_vs_perf():
         w("=" * 70)
         w(" 🚀 GAME RATING vs PERFORMANCE ПО РЕЙТИНГАМ")
         w("=" * 70)
+        w(f"user_id={user_id} | time_class={tc}")
         w("Game Rating — потенциал (качество ходов, по ACPL).")
         w("Performance — результат (по винрейту и среднему сопернику).")
         w("Если GameR > Perf — ты недобираешь результат. Если Perf > GameR — оверперформер.")

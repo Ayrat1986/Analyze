@@ -1,6 +1,10 @@
-# ============================================================
-# analysis/openings/reports.py — Сводка репертуара (v29.0)
-# Учёт ничьих (0.5) в проценте очков + вывод среднего ACPL
+# File: src/analysis/openings/reports.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.1
+# Date: 2026-12-24
+# Изменения v29.1:
+#  - Мультипользовательский фильтр: report_repertoire(user_id, time_class).
+#  - username берётся через get_player_for_user(user_id).
 # ============================================================
 import os
 import sys
@@ -11,7 +15,13 @@ import _common
 from analysis.common import report_context
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import PLAYER, _uci_to_san
+from common import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    active_scope,
+    get_player_for_user,
+    _uci_to_san,
+)
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 
@@ -20,13 +30,22 @@ def _conn():
     return sqlite3.connect(DB_FILE)
 
 
-def report_repertoire():
+def report_repertoire(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    player = get_player_for_user(user_id)
+    clause, scope_params = active_scope(user_id, time_class)
+
     conn = _conn()
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT white, won, draw, acpl, eco, opening_line FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND opening_line != ''
-    """)
+        WHERE is_lag=0 AND is_cheater=0 AND opening_line != '' AND {clause}
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     by_color = {
@@ -39,7 +58,7 @@ def report_repertoire():
     }
 
     for white, won, draw, acpl, eco, ol in rows:
-        piw = (white or "").strip().lower() == PLAYER.strip().lower()
+        piw = (white or "").strip().lower() == player.strip().lower()
         color = "white" if piw else "black"
         pts = 1.0 if won else (0.5 if draw else 0.0)
         g_acpl = acpl or 0
@@ -59,6 +78,7 @@ def report_repertoire():
 
     with report_context("opening_repertoire") as w:
         w.w_separator(title="OPENING REPERTOIRE")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={time_class}")
         w.w(f"Всего партий с разметкой линий: {len(rows)}")
         w.w()
         for color in ["white", "black"]:

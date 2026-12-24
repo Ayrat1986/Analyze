@@ -1,21 +1,33 @@
-# ============================================================
-# 02a_check_cheaters.py — v19.8
-# FIX: Защита от пустого/битого chess_api_cache.json (JSONDecodeError)
-#      и резервный сбор соперников из SQLite (chess.db).
+# File: src/02a_check_cheaters.py
+# Repo: Ayrat1986/Analyze
+# Version: v19.9
+# Date: 2026-12-24
+# Изменения v19.9:
+#  - Мультипользовательский сбор соперников: --user-id (0=все активные), --time-class.
+#  - Убран verify=False (§18/§31): используется ASCII ca-bundle или verify=True.
+#  - Сбор соперников из cache/db привязан к username каждого пользователя.
 # ============================================================
 from curl_cffi import requests
-import time
+import argparse
+import json
 import os
 import re
-import json
+import shutil
 import sqlite3
-import argparse
+import time
+import traceback
 from datetime import datetime, timezone, timedelta
 
 import _common
 from _chess_utils import _HARDCODED_CHEATERS
 
+try:
+    import certifi
+except ImportError:
+    certifi = None
+
 CACHE_FILE = str(_common.BASE_DIR / "data" / "chess_api_cache.json")
+CA_BUNDLE_FILE = str(_common.BASE_DIR / "data" / "cacert.pem")
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 CHEATERS_FILE = str(_common.BASE_DIR / "data" / "cheaters.txt")
 CHECKED_FILE = str(_common.BASE_DIR / "data" / "checked_players.txt")
@@ -24,6 +36,25 @@ EMAIL = _common.CONFIG.get("email", "")
 DAYS_TO_FETCH = 365
 
 HEADERS = {"User-Agent": f"MyChessExport/1.0 (contact: {EMAIL})"}
+
+
+def _resolve_ca_bundle():
+    """ASCII-путь к cacert.pem (обход curl(77) на Windows). verify=False не используется (§18)."""
+    try:
+        if certifi is not None:
+            src_pem = certifi.where()
+            if src_pem and os.path.exists(src_pem):
+                if CA_BUNDLE_FILE.isascii():
+                    os.makedirs(os.path.dirname(CA_BUNDLE_FILE), exist_ok=True)
+                    if (not os.path.exists(CA_BUNDLE_FILE)
+                            or os.path.getsize(CA_BUNDLE_FILE) != os.path.getsize(src_pem)):
+                        shutil.copyfile(src_pem, CA_BUNDLE_FILE)
+                    return CA_BUNDLE_FILE
+                if src_pem.isascii():
+                    return src_pem
+    except Exception:
+        pass
+    return True
 
 
 # ============================================================
@@ -100,24 +131,61 @@ def save_checked(checked: set) -> None:
 # ============================================================
 # ОППОНЕНТЫ
 # ============================================================
-def get_opponents_from_db(days: int = DAYS_TO_FETCH) -> set:
+def _games_cols(conn) -> set:
+    try:
+        return {str(r[1]) for r in conn.execute("PRAGMA table_info(games)").fetchall()}
+    except Exception:
+        return set()
+
+
+def get_opponents_from_db(
+    days: int = DAYS_TO_FETCH,
+    user_id: int = 0,
+    time_class: str = "all",
+) -> set:
     """Резервный сбор соперников из SQLite (chess.db), если JSON-кэш пуст или битый."""
     if not os.path.exists(DB_FILE):
         return set()
     try:
-        cutoff_ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
-        player_lower = PLAYER.lower()
-        opponents = set()
         conn = sqlite3.connect(DB_FILE)
-        cur = conn.cursor()
-        cur.execute("SELECT white, black FROM games WHERE end_time >= ?", (cutoff_ts,))
-        for w, b in cur.fetchall():
-            w_l = (w or "").lower()
-            b_l = (b or "").lower()
-            if w_l == player_lower and b_l:
-                opponents.add(b_l)
-            elif b_l == player_lower and w_l:
-                opponents.add(w_l)
+        cols = _games_cols(conn)
+        cutoff_ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
+
+        if int(user_id) > 0:
+            users = [_common.get_user_by_id(int(user_id))]
+            users = [u for u in users if u]
+        else:
+            users = _common.get_active_users()
+
+        opponents = set()
+        tc = str(time_class or "all").strip().lower()
+        for user in users:
+            uid = int(user["id"])
+            username = str(user.get("username") or "").strip().lower()
+            if not username:
+                continue
+
+            where = ["end_time >= ?"]
+            params: list = [cutoff_ts]
+            if "user_id" in cols:
+                where.append("user_id = ?")
+                params.append(uid)
+            if tc != "all" and "time_class" in cols:
+                where.append("time_class = ?")
+                params.append(tc)
+
+            cur = conn.execute(
+                f"SELECT white, black FROM games WHERE {' AND '.join(where)}",
+                params,
+            )
+            for w, b in cur.fetchall():
+                w_l = (w or "").lower()
+                b_l = (b or "").lower()
+                if w_l == username and b_l:
+                    opponents.add(b_l)
+                elif b_l == username and w_l:
+                    opponents.add(w_l)
+
         conn.close()
         return opponents
     except Exception as e:
@@ -125,10 +193,65 @@ def get_opponents_from_db(days: int = DAYS_TO_FETCH) -> set:
         return set()
 
 
-def get_opponents_from_cache(days: int = DAYS_TO_FETCH) -> set:
+def _games_from_cache_for_user(
+    cache: dict,
+    username: str,
+    days: int,
+    time_class: str,
+) -> list:
+    if not username:
+        return []
+    player_lower = username.lower()
+    archives_url = f"https://api.chess.com/pub/player/{player_lower}/games/archives"
+    archives_data = cache.get(archives_url)
+    if archives_data is None:
+        alt_url = f"https://api.chess.com/pub/player/{username}/games/archives"
+        archives_data = cache.get(alt_url)
+    if not archives_data:
+        return []
+
+    archives = archives_data.get("archives", [])
+    now_utc = datetime.now(timezone.utc)
+    current_month_url = (
+        f"https://api.chess.com/pub/player/{player_lower}/games/"
+        f"{now_utc.year}/{now_utc.month:02d}"
+    )
+    prev_month_date = now_utc.replace(day=1) - timedelta(days=1)
+    prev_month_url = (
+        f"https://api.chess.com/pub/player/{player_lower}/games/"
+        f"{prev_month_date.year}/{prev_month_date.month:02d}"
+    )
+
+    all_urls = [current_month_url, prev_month_url] + list(reversed(archives))
+    cutoff_ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
+    tc_wanted = str(time_class or "all").strip().lower()
+
+    games = []
+    seen = set()
+    for url in all_urls:
+        if url in seen:
+            continue
+        seen.add(url)
+        data = cache.get(url)
+        if not data:
+            continue
+        for g in data.get("games", []):
+            if g.get("end_time", 0) < cutoff_ts:
+                continue
+            if tc_wanted != "all" and str(g.get("time_class", "")).lower() != tc_wanted:
+                continue
+            games.append(g)
+    return games
+
+
+def get_opponents_from_cache(
+    days: int = DAYS_TO_FETCH,
+    user_id: int = 0,
+    time_class: str = "all",
+) -> set:
     if not os.path.exists(CACHE_FILE):
         print(f"⚠️ Нет {CACHE_FILE}. Запусти 01_fetch_chess_api.py.")
-        return get_opponents_from_db(days)
+        return get_opponents_from_db(days, user_id=user_id, time_class=time_class)
 
     try:
         with open(CACHE_FILE, "r", encoding="utf-8") as f:
@@ -136,61 +259,45 @@ def get_opponents_from_cache(days: int = DAYS_TO_FETCH) -> set:
     except (json.JSONDecodeError, Exception) as e:
         print(f"❌ Файл кэша {CACHE_FILE} пуст или повреждён ({e}).")
         print("   💡 Запусти 01_fetch_chess_api.py, чтобы пересоздать кэш.")
-        db_opps = get_opponents_from_db(days)
+        db_opps = get_opponents_from_db(days, user_id=user_id, time_class=time_class)
         if db_opps:
             print(f"   🔄 Беру резервный список соперников из chess.db: {len(db_opps)}")
         return db_opps
 
-    player_lower = PLAYER.lower()
-    archives_url = f"https://api.chess.com/pub/player/{player_lower}/games/archives"
+    if int(user_id) > 0:
+        users = [_common.get_user_by_id(int(user_id))]
+        users = [u for u in users if u]
+    else:
+        users = _common.get_active_users()
 
-    archives_data = cache.get(archives_url)
-    if not archives_data:
-        alt_url = f"https://api.chess.com/pub/player/{PLAYER}/games/archives"
-        archives_data = cache.get(alt_url)
-        if archives_data:
-            archives_url = alt_url
-
-    if not archives_data:
-        print("⚠️ В кэше нет списка архивов (возможно, нужно запустить 01_fetch_chess_api.py).")
-        return get_opponents_from_db(days)
-
-    cutoff_ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
     opponents = set()
+    tc_wanted = str(time_class or "all").strip().lower()
+    found_any = False
 
-    now_utc = datetime.now(timezone.utc)
-    current_month_url = f"https://api.chess.com/pub/player/{player_lower}/games/{now_utc.year}/{now_utc.month:02d}"
-    prev_month_date = now_utc.replace(day=1) - timedelta(days=1)
-    prev_month_url = f"https://api.chess.com/pub/player/{player_lower}/games/{prev_month_date.year}/{prev_month_date.month:02d}"
-
-    all_urls = [current_month_url, prev_month_url] + list(reversed(archives_data.get("archives", [])))
-    seen_urls = set()
-
-    for url in all_urls:
-        if url in seen_urls:
+    for user in users:
+        provider = str(user.get("provider", "")).lower()
+        username = str(user.get("username") or "").strip()
+        if provider == "lichess":
             continue
-        seen_urls.add(url)
-
-        data = cache.get(url)
-        if not data:
-            mixed_url = url.replace(player_lower, PLAYER)
-            data = cache.get(mixed_url)
-
-        if not data:
+        if not username:
             continue
+        games = _games_from_cache_for_user(cache, username, days, tc_wanted)
+        if games:
+            found_any = True
+        player_lower = username.lower()
+        for g in games:
+            white = (g.get("white", {}).get("username") or "").lower()
+            black = (g.get("black", {}).get("username") or "").lower()
+            if white == player_lower and black:
+                opponents.add(black)
+            elif black == player_lower and white:
+                opponents.add(white)
 
-        for g in data.get("games", []):
-            if g.get("end_time", 0) < cutoff_ts:
-                continue
-            white = g.get("white", {}).get("username", "").lower()
-            black = g.get("black", {}).get("username", "").lower()
-
-            if white == player_lower:
-                if black:
-                    opponents.add(black)
-            elif black == player_lower:
-                if white:
-                    opponents.add(white)
+    if not found_any:
+        db_opps = get_opponents_from_db(days, user_id=user_id, time_class=tc_wanted)
+        if db_opps:
+            print(f"🔄 В кэше не нашли игр — беру резервный список из chess.db: {len(db_opps)}")
+        return db_opps
 
     return opponents
 
@@ -199,9 +306,11 @@ def check_one(opp: str) -> tuple[str, str | None]:
     try:
         url = f"https://api.chess.com/pub/player/{opp}"
         res = requests.get(
-            url, headers=HEADERS, impersonate="safari184",
-            verify=False, timeout=15,
-            # Причина: обход ошибки curl(77) на Windows (корпоративный антивирус).
+            url,
+            headers=HEADERS,
+            impersonate="safari184",
+            verify=_resolve_ca_bundle(),
+            timeout=15,
         )
         if res.status_code == 200:
             data = res.json()
@@ -222,18 +331,25 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true", help="Перепроверить всех")
     parser.add_argument("--limit", type=int, default=0, help="Макс. новых за запуск")
+    parser.add_argument("--user-id", type=int, default=0, help="0 = все активные")
+    parser.add_argument("--time-class", type=str, default="all", help="bullet/blitz/rapid/all")
+    parser.add_argument("--days", type=int, default=DAYS_TO_FETCH)
     args = parser.parse_args()
 
     print("=" * 60)
-    print(" 02a_check_cheaters.py — v19.8 (safe cache + DB fallback)")
+    print(" 02a_check_cheaters.py — v19.9 (multiuser + safe cache + DB fallback)")
     print("=" * 60)
 
-    if not PLAYER:
-        print("⚠️ В config.json нет 'player' — прерываю.")
-        return
+    if int(args.user_id) > 0:
+        u = _common.get_user_by_id(args.user_id)
+        if not u or not u.get("username"):
+            print("⚠️ В config.json/БД нет пользователя с username — прерываю.")
+            return
 
-    opponents = get_opponents_from_cache(DAYS_TO_FETCH)
-    print(f"🎯 Соперников за {DAYS_TO_FETCH} дней: {len(opponents)}")
+    opponents = get_opponents_from_cache(
+        args.days, user_id=args.user_id, time_class=args.time_class
+    )
+    print(f"🎯 Соперников за {args.days} дней (user_id={args.user_id}, tc={args.time_class}): {len(opponents)}")
 
     existing_cheaters = load_known_cheaters_dict()
     checked = set() if args.force else load_checked_players()

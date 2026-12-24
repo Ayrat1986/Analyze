@@ -1,14 +1,21 @@
-# ============================================================
-# analysis/middlegame/win_loss_conversion.py (v28.2)
-# FIX: В Правиле Бухгалтера разменом ферзей считается исчезновение
-#      ОБОИХ ферзей (w_q == 0 and b_q == 0), а не потеря одного
-#      ферзя; убран N+1 SQL-запрос.
+# File: src/analysis/middlegame/win_loss_conversion.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_win_loss_conversion(user_id, time_class).
+#  - Все SQL к games фильтруются через get_scope.
 # ============================================================
 import io
 import chess
 import chess.pgn
 from analysis.common import report_context
-from .common import _conn, get_base_filter
+from .common import (
+    _conn,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+)
 
 
 def _open_game(pgn):
@@ -20,23 +27,30 @@ def _open_game(pgn):
         return None
 
 
-def report_win_loss_conversion():
+def report_win_loss_conversion(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     conn = _conn()
     cur = conn.cursor()
-    base = get_base_filter()
+    scope, scope_params = get_scope(user_id, time_class)
 
     with report_context("win_loss_conversion") as w:
         w.w_separator(title="РЕАЛИЗАЦИЯ ПЕРЕВЕСА")
+        w.w(f"user_id={user_id} | time_class={time_class}")
         w.w()
 
         # 1. Потери из +3.0
         w.w("📊 1. ПОТЕРИ ИЗ +3.0 (max_eval_advantage >= 300)")
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT COUNT(*), SUM(CASE WHEN won=1 THEN 1 ELSE 0 END),
                    SUM(CASE WHEN won=0 AND draw=0 THEN 1 ELSE 0 END),
                    SUM(CASE WHEN draw=1 THEN 1 ELSE 0 END), ROUND(AVG(moves_in_winning_position), 1)
-            FROM games WHERE {base} AND max_eval_advantage >= 300
-        """)
+            FROM games WHERE {scope} AND max_eval_advantage >= 300
+            """,
+            scope_params,
+        )
         total, wins, losses, draws, avg_moves = cur.fetchone()
         total = total or 0
         wins = wins or 0
@@ -54,7 +68,8 @@ def report_win_loss_conversion():
 
         # 2. Распределение сливов по ходам
         w.w("📊 2. РАСПРЕДЕЛЕНИЕ СЛИВОВ ПО ХОДАМ (где теряешь перевес):")
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT
                 CASE
                     WHEN game_length <= 30 THEN 'до 30 ходов'
@@ -66,9 +81,11 @@ def report_win_loss_conversion():
                 COUNT(*),
                 SUM(CASE WHEN won=0 AND draw=0 THEN 1 ELSE 0 END) AS lost
             FROM games
-            WHERE {base} AND max_eval_advantage >= 300
+            WHERE {scope} AND max_eval_advantage >= 300
             GROUP BY bucket
-        """)
+            """,
+            scope_params,
+        )
         hour_rows = cur.fetchall()
         order = ['до 30 ходов', '31-40 ходов', '41-50 ходов', '51-60 ходов', '60+ ходов']
         by_bucket = {r[0]: (r[1], r[2]) for r in hour_rows}
@@ -85,11 +102,14 @@ def report_win_loss_conversion():
 
         # 3. Правило Бухгалтера (размен обоих ферзей)
         w.w("📊 3. ПРАВИЛО БУХГАЛТЕРА (размен ферзей после +3.0)")
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT pgn, won FROM games
-            WHERE {base} AND max_eval_advantage >= 300 AND pgn IS NOT NULL AND pgn != ''
+            WHERE {scope} AND max_eval_advantage >= 300 AND pgn IS NOT NULL AND pgn != ''
             ORDER BY end_time DESC LIMIT 300
-        """)
+            """,
+            scope_params,
+        )
         qt = {"traded": 0, "won_t": 0, "not_traded": 0, "won_nt": 0}
         analyzed = 0
 
@@ -138,10 +158,13 @@ def report_win_loss_conversion():
 
         # 4. Спасения из -3.0
         w.w("📊 4. СПАСЕНИЯ ИЗ -3.0 (min_eval_advantage <= -300)")
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT COUNT(*), SUM(CASE WHEN won=1 THEN 1 ELSE 0 END), SUM(CASE WHEN draw=1 THEN 1 ELSE 0 END)
-            FROM games WHERE {base} AND min_eval_advantage <= -300
-        """)
+            FROM games WHERE {scope} AND min_eval_advantage <= -300
+            """,
+            scope_params,
+        )
         total_cb, wins_cb, draws_cb = cur.fetchone()
         total_cb = total_cb or 0
         wins_cb = wins_cb or 0
@@ -173,11 +196,14 @@ def report_win_loss_conversion():
 
         # 6. Топ-3 спасения
         w.w("📊 6. ТОП-3 ЛУЧШИХ СПАСЕНИЯ (из -5.0 и ниже)")
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT white, black, min_eval_advantage, won, draw, url
-            FROM games WHERE {base} AND min_eval_advantage <= -500 AND (won=1 OR draw=1)
+            FROM games WHERE {scope} AND min_eval_advantage <= -500 AND (won=1 OR draw=1)
             ORDER BY min_eval_advantage ASC LIMIT 3
-        """)
+            """,
+            scope_params,
+        )
         top_saves = cur.fetchall()
         for wh, bl, min_ev, won, draw, url in top_saves:
             res = "Победа" if won else "Ничья"

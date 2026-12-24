@@ -1,7 +1,11 @@
-# ============================================================
-# analysis/openings/cheat_sheets.py — Шпаргалки по дебютам (v29.2)
-# Склейка транспозиций через board.epd(), глубина 4–5 ходов (n >= 3),
-# индивидуальный фокус по паттернам ошибок и рейтингу соперников.
+# File: src/analysis/openings/cheat_sheets.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.3
+# Date: 2026-12-24
+# Изменения v29.3:
+#  - Мультипользовательский фильтр: report_opening_cheat_sheets(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.url = b.game_url AND g.user_id = b.user_id).
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import re
 from collections import Counter, defaultdict
@@ -9,7 +13,14 @@ from datetime import datetime
 import chess
 
 from analysis.common import _conn, report_context
-from .common import PLAYER, _parse_plies, _format_san_moves
+from .common import (
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    active_scope,
+    get_player_for_user,
+    _parse_plies,
+    _format_san_moves,
+)
 
 PATTERN_LABELS = {
     "lost_piece": "частые зевки фигур",
@@ -54,49 +65,65 @@ def _collect_color_branches(game_rows, target_plies=10, min_games=3):
     return branches[:3]
 
 
-def report_opening_cheat_sheets():
+def report_opening_cheat_sheets(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    player = get_player_for_user(user_id)
+    clause, scope_params = active_scope(user_id, time_class)
+    clause_g, scope_params_g = active_scope(user_id, time_class, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
 
     base_targets = ["D00", "D02", "D10"]
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT substr(eco, 1, 3) AS eco3,
                COUNT(*) AS n,
                SUM(CASE WHEN won=1 THEN 1.0 WHEN draw=1 THEN 0.5 ELSE 0.0 END) / COUNT(*) * 100 AS wr
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND eco IS NOT NULL AND eco != ''
+        WHERE is_lag=0 AND is_cheater=0 AND eco IS NOT NULL AND eco != '' AND {clause}
         GROUP BY eco3
         HAVING n >= 20
         ORDER BY wr ASC
         LIMIT 4
-    """)
+        """,
+        scope_params,
+    )
     for eco3, _, _ in cur.fetchall():
         if eco3 and eco3 not in base_targets:
             base_targets.append(eco3)
 
     with report_context("opening_cheat_sheets") as w:
         w.w_separator(title=f"🧠 ШПАРГАЛКИ ПО ПРОБЛЕМНЫМ ДЕБЮТАМ ({', '.join(base_targets)})")
+        w.w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={time_class}")
         w.w(f"Сформировано: {datetime.now().strftime('%Y-%m-%d %H:%M')} | Цель: первые 4–5 ходов на автомате (выборка ≥ 3п)")
         w.w("")
 
         for eco in base_targets:
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT opening, COUNT(*) AS cnt
                 FROM games
-                WHERE is_lag=0 AND is_cheater=0 AND substr(eco, 1, 3) = ? AND opening IS NOT NULL
+                WHERE is_lag=0 AND is_cheater=0 AND substr(eco, 1, 3) = ? AND opening IS NOT NULL AND {clause}
                 GROUP BY opening ORDER BY cnt DESC LIMIT 1
-            """, (eco,))
+                """,
+                (eco, *scope_params),
+            )
             op_row = cur.fetchone()
             raw_name = op_row[0] if op_row and op_row[0] else eco
-            # Убираем дублирующий префикс кода ECO в названии (например "D00 Queens Pawn..." -> "Queens Pawn...")
             op_name = re.sub(rf"^{re.escape(eco)}\s*[-—:]?\s*", "", raw_name).strip() or eco
 
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT COUNT(*), SUM(won), SUM(draw), AVG(acpl), AVG(my_rating), AVG(opp_rating),
                        SUM(CASE WHEN reason='просрочка' THEN 1 ELSE 0 END)
                 FROM games
-                WHERE is_lag=0 AND is_cheater=0 AND substr(eco, 1, 3) = ?
-            """, (eco,))
+                WHERE is_lag=0 AND is_cheater=0 AND substr(eco, 1, 3) = ? AND {clause}
+                """,
+                (eco, *scope_params),
+            )
             n, wins, draws, acpl, my_r, opp_r, timeouts = cur.fetchone()
 
             if not n or n < 5:
@@ -114,16 +141,20 @@ def report_opening_cheat_sheets():
             )
 
             # Пиковые ходы зевков
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT b.move_num, COUNT(*), AVG(MIN(b.loss_cp, 1000))
-                FROM blunders b JOIN games g ON g.url = b.game_url
+                FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
                 WHERE substr(g.eco, 1, 3) = ?
                   AND g.is_lag=0 AND g.is_cheater=0
                   AND b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
+                  AND {clause_g}
                 GROUP BY b.move_num
                 ORDER BY COUNT(*) DESC
                 LIMIT 4
-            """, (eco,))
+                """,
+                (eco, *scope_params_g),
+            )
             blunders = cur.fetchall()
             if blunders:
                 b_str = " | ".join(
@@ -132,22 +163,26 @@ def report_opening_cheat_sheets():
                 w.w(f"• Пик зевков: {b_str}")
 
             # Цельные ветки на 4–5 ходов со склейкой транспозиций (min_games=3)
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT white, won, draw, acpl, opening_line
                 FROM games
                 WHERE is_lag=0 AND is_cheater=0
                   AND substr(eco, 1, 3) = ? AND opening_line IS NOT NULL AND opening_line != ''
-            """, (eco,))
+                  AND {clause}
+                """,
+                (eco, *scope_params),
+            )
             by_color_rows = {"white": [], "black": []}
+            player_low = (player or "").strip().lower()
             for white, won, draw, g_acpl, ol in cur.fetchall():
-                c_key = "white" if (white or "").strip().lower() == PLAYER.strip().lower() else "black"
+                c_key = "white" if (white or "").strip().lower() == player_low else "black"
                 by_color_rows[c_key].append((won, draw, g_acpl, ol))
 
             for c_key, label in [("white", "Б"), ("black", "Ч")]:
                 rows_c = by_color_rows[c_key]
                 if len(rows_c) < 5:
                     continue
-                # Сначала пробуем глубину 5 полных ходов (10 полуходов), при нехватке данных — 4 хода (8 полуходов)
                 branches = _collect_color_branches(rows_c, target_plies=10, min_games=3)
                 if len(branches) < 2:
                     branches = _collect_color_branches(rows_c, target_plies=8, min_games=3)
@@ -160,21 +195,27 @@ def report_opening_cheat_sheets():
                             f"  - {b['line']:<36} | {b['n']:>2}п, {wr_l:>4.0f}%, ACPL {b['acpl']:.0f}{tr_tag}"
                         )
 
-            # Главный паттерн ошибок для индивидуального фокуса
-            cur.execute("""
+            # Главный паттерн ошибок
+            cur.execute(
+                f"""
                 SELECT b.pattern_tag, COUNT(*),
                        100.0 * SUM(CASE WHEN g.won=1 THEN 1.0 WHEN g.draw=1 THEN 0.5 ELSE 0.0 END) / COUNT(*)
-                FROM blunders b JOIN games g ON g.url = b.game_url
+                FROM blunders b JOIN games g ON g.url = b.game_url AND g.user_id = b.user_id
                 WHERE substr(g.eco, 1, 3) = ? AND g.is_lag=0 AND g.is_cheater=0
-                  AND b.is_my_blunder = 1 AND b.pattern_tag IN ('lost_piece', 'allowed_opponent_mate', 'lost_queen', 'fork_heavy')
+                  AND b.is_my_blunder = 1
+                  AND b.pattern_tag IN ('lost_piece', 'allowed_opponent_mate', 'lost_queen', 'fork_heavy')
+                  AND {clause_g}
                 GROUP BY b.pattern_tag
                 ORDER BY COUNT(*) DESC
                 LIMIT 1
-            """, (eco,))
+                """,
+                (eco, *scope_params_g),
+            )
             top_pat = cur.fetchone()
 
             # Самый провальный диапазон рейтинга (N >= 5)
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT
                     CASE
                         WHEN opp_rating < 2500 THEN '<2500'
@@ -185,12 +226,14 @@ def report_opening_cheat_sheets():
                     COUNT(*) as cnt,
                     100.0 * SUM(CASE WHEN won=1 THEN 1.0 WHEN draw=1 THEN 0.5 ELSE 0.0 END) / COUNT(*) as wr
                 FROM games
-                WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0
+                WHERE substr(eco, 1, 3) = ? AND is_lag=0 AND is_cheater=0 AND {clause}
                 GROUP BY rng
                 HAVING cnt >= 5
                 ORDER BY wr ASC
                 LIMIT 1
-            """, (eco,))
+                """,
+                (eco, *scope_params),
+            )
             worst_rng = cur.fetchone()
 
             tips = []

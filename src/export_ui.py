@@ -1,10 +1,25 @@
-# src/export_ui.py
+# File: src/export_ui.py
+# Repo: Ayrat1986/Analyze
+# Version: v1.2
+# Date: 2026-12-24
+# Изменения v1.2:
+#  - ui_trainer_deck: PK (user_id, slot_index), UNIQUE(user_id, fen).
+#  - Авто-пересборка ui_trainer_deck, если старая PK одиночная (slot_index).
+#  - ui_snapshots: ON CONFLICT(user_id, snapshot_key).
+#  - export_all(ui_data, db_path, user_id=OWNER_USER_ID).
+# ============================================================
 import json
 import sqlite3
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+try:
+    from core.user_scope import OWNER_USER_ID, DEFAULT_TIME_CLASS
+except Exception:
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
 
 SCHEMA_VERSION = 1
 
@@ -29,47 +44,79 @@ def _ensure_column(conn: sqlite3.Connection, table: str, col_name: str, col_def:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def};")
 
 
+def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
+    return bool(conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+    ).fetchone())
+
+
+def _pk_cols(conn: sqlite3.Connection, table: str) -> list[str]:
+    info = conn.execute(f"PRAGMA table_info({table});").fetchall()
+    return [str(r[1]) for r in sorted(info, key=lambda x: x[5]) if int(r[5]) > 0]
+
+
 def init_ui_tables(conn: sqlite3.Connection) -> None:
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS ui_snapshots (
-            snapshot_key TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL DEFAULT 1,
+            snapshot_key TEXT NOT NULL,
             json_payload TEXT NOT NULL,
             built_at TEXT NOT NULL,
-            n_games INTEGER NOT NULL DEFAULT 0
-        );
-
-        CREATE TABLE IF NOT EXISTS ui_trainer_deck (
-            slot_index INTEGER PRIMARY KEY,
-            fen TEXT UNIQUE NOT NULL,
-            side TEXT NOT NULL,
-            played_uci TEXT NOT NULL,
-            best_uci TEXT NOT NULL,
-            cp_loss INTEGER NOT NULL,
-            pattern_tag TEXT,
-            game_url TEXT,
-            time_spent REAL
+            n_games INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, snapshot_key)
         );
 
         CREATE TABLE IF NOT EXISTS trainer_progress (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            task_hash TEXT UNIQUE NOT NULL,
+            user_id INTEGER NOT NULL DEFAULT 1,
+            task_hash TEXT NOT NULL,
             task_type TEXT NOT NULL,
             fen TEXT NOT NULL,
             status TEXT NOT NULL,
             attempts INTEGER DEFAULT 1,
             last_seen INTEGER,
             next_review INTEGER,
-            created_at INTEGER NOT NULL
+            created_at INTEGER NOT NULL,
+            UNIQUE (user_id, task_hash)
         );
 
         CREATE INDEX IF NOT EXISTS idx_trainer_progress_fen ON trainer_progress(fen);
+        CREATE INDEX IF NOT EXISTS idx_trainer_progress_user_hash ON trainer_progress(user_id, task_hash);
         """
     )
+
+    # ui_trainer_deck — производная витрина (пересоздаётся на каждом export_all),
+    # поэтому при старой PK (slot_index) безопасно удалить и создать заново.
+    if _table_exists(conn, "ui_trainer_deck"):
+        pk = _pk_cols(conn, "ui_trainer_deck")
+        if pk != ["user_id", "slot_index"]:
+            conn.execute("DROP TABLE ui_trainer_deck;")
+
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ui_trainer_deck (
+            user_id INTEGER NOT NULL DEFAULT 1,
+            slot_index INTEGER NOT NULL,
+            fen TEXT NOT NULL,
+            side TEXT NOT NULL,
+            played_uci TEXT NOT NULL,
+            best_uci TEXT NOT NULL,
+            cp_loss INTEGER NOT NULL,
+            pattern_tag TEXT,
+            game_url TEXT,
+            time_spent REAL,
+            PRIMARY KEY (user_id, slot_index),
+            UNIQUE (user_id, fen)
+        );
+        """
+    )
+
     # Безопасно расширяем существующую таблицу Streamlit-тренажёра без потери данных
     _ensure_column(conn, "trainer_progress", "mode", "TEXT DEFAULT 'B'")
     _ensure_column(conn, "trainer_progress", "user_uci", "TEXT")
     _ensure_column(conn, "trainer_progress", "elapsed_ms", "INTEGER")
+    _ensure_column(conn, "ui_snapshots", "user_id", "INTEGER NOT NULL DEFAULT 1")
 
 
 def build_alerts(w_stats: dict[str, Any]) -> list[dict[str, str]]:
@@ -124,11 +171,16 @@ def build_alerts(w_stats: dict[str, Any]) -> list[dict[str, str]]:
     return alerts
 
 
-def export_all(ui_data: dict[str, Any], db_path: str | Path) -> None:
+def export_all(
+    ui_data: dict[str, Any],
+    db_path: str | Path,
+    user_id: int = OWNER_USER_ID,
+) -> None:
     path = Path(db_path)
     if not path.exists():
         raise FileNotFoundError(f"База данных не найдена: {path}. Сначала выполни миграцию и импорт партий.")
 
+    uid = int(user_id) if user_id else OWNER_USER_ID
     built_at = datetime.now().isoformat(timespec="seconds")
     windows = ui_data.get("windows", {})
     globals_blk = ui_data.get("globals", {})
@@ -169,14 +221,14 @@ def export_all(ui_data: dict[str, Any], db_path: str | Path) -> None:
                 }
                 conn.execute(
                     """
-                    INSERT INTO ui_snapshots (snapshot_key, json_payload, built_at, n_games)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(snapshot_key) DO UPDATE SET
+                    INSERT INTO ui_snapshots (user_id, snapshot_key, json_payload, built_at, n_games)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id, snapshot_key) DO UPDATE SET
                         json_payload = excluded.json_payload,
                         built_at = excluded.built_at,
                         n_games = excluded.n_games
                     """,
-                    (f"window:{win_key}", json.dumps(payload, ensure_ascii=False), built_at, n_games),
+                    (uid, f"window:{win_key}", json.dumps(payload, ensure_ascii=False), built_at, n_games),
                 )
 
             for glob_key, g_data in globals_blk.items():
@@ -188,26 +240,27 @@ def export_all(ui_data: dict[str, Any], db_path: str | Path) -> None:
                 }
                 conn.execute(
                     """
-                    INSERT INTO ui_snapshots (snapshot_key, json_payload, built_at, n_games)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(snapshot_key) DO UPDATE SET
+                    INSERT INTO ui_snapshots (user_id, snapshot_key, json_payload, built_at, n_games)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id, snapshot_key) DO UPDATE SET
                         json_payload = excluded.json_payload,
                         built_at = excluded.built_at,
                         n_games = excluded.n_games
                     """,
-                    (f"global:{glob_key}", json.dumps(payload, ensure_ascii=False), built_at, 0),
+                    (uid, f"global:{glob_key}", json.dumps(payload, ensure_ascii=False), built_at, 0),
                 )
 
             if dedup_deck:
-                conn.execute("DELETE FROM ui_trainer_deck;")
+                conn.execute("DELETE FROM ui_trainer_deck WHERE user_id = ?;", (uid,))
                 conn.executemany(
                     """
                     INSERT INTO ui_trainer_deck
-                        (slot_index, fen, side, played_uci, best_uci, cp_loss, pattern_tag, game_url, time_spent)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (user_id, slot_index, fen, side, played_uci, best_uci, cp_loss, pattern_tag, game_url, time_spent)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     [
                         (
+                            uid,
                             idx,
                             item["fen"],
                             item["side"],
@@ -223,6 +276,6 @@ def export_all(ui_data: dict[str, Any], db_path: str | Path) -> None:
                 )
 
     print(
-        f"✅ export_ui: {len(windows)} windows, {len(globals_blk)} globals, "
+        f"✅ export_ui: user_id={uid}, {len(windows)} windows, {len(globals_blk)} globals, "
         f"{len(dedup_deck)} deck slots -> {path}"
     )
