@@ -1,5 +1,9 @@
 opponent_style,games,wins,win_rate,my_avg_acpl
 universal,212,99,46.7%,60
+<<<<<<< HEAD
 positional,81,57,70.4%,49
+=======
+positional,83,58,69.9%,49
+>>>>>>> 7767d1d3f393dc2493a8f2c1c49722aee3378885
 aggressive,43,11,25.6%,80
 tactical,15,6,40.0%,52
