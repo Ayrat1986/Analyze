@@ -1,10 +1,13 @@
 # File: src/run.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.6
-# Date: 2026-12-24
-# Изменения v26.6:
-#  - После 03a добавлен вызов 03b_migrate_multiuser_keys.py (составные PK/FK).
-#  - Шаг «03b» идемпотентен, в CI идёт с --no-backup.
+# Version: v26.7
+# Date: 2026-12-26
+# Изменения v26.7:
+#  - 03a/03b теперь вызываются ДО шага 3 (и независимо от его успеха),
+#    чтобы схема всегда была мультиюзерной перед чтением данных.
+#  - Убран дублирующий вызов 03a/03b после шага 3 (оставлен только один,
+#    до шага 3).
+#  - При --force шаг 3 получает --force (совместимость с 03_migrate_sqlite).
 # ============================================================
 import os
 import sys
@@ -65,7 +68,6 @@ def release_lock():
         os.remove(LOCK_FILE)
 
 def _ensure_multiuser_migration(no_backup: bool = False) -> bool:
-    """Идемпотентно применяет 03a_migrate_multiuser.py к текущей chess.db."""
     if not os.path.exists(MULTIUSER_SCRIPT):
         print("  ⚠️ 03a_migrate_multiuser.py не найден — пропуск")
         return True
@@ -86,7 +88,6 @@ def _ensure_multiuser_migration(no_backup: bool = False) -> bool:
         return False
 
 def _ensure_multiuser_keys(no_backup: bool = False) -> bool:
-    """Идемпотентно применяет 03b_migrate_multiuser_keys.py (составные PK/FK)."""
     if not os.path.exists(MULTIUSER_KEYS_SCRIPT):
         print("  ⚠️ 03b_migrate_multiuser_keys.py не найден — пропуск")
         return True
@@ -211,9 +212,8 @@ def main():
             skip_fast = " (--fast)" if args.fast and is_heavy else ""
             skip_cache = " (нет изменений)" if not args.force and not always_run and is_up_to_date(name, deps) else ""
             print(f"  {s:>2}. {name:<25} {filename}{skip_fast}{skip_cache}")
-            if s == 3:
-                print("      🧬 После шага 3: 03a_migrate_multiuser.py (user_id + time_class)")
-                print("      🧬 После шага 3: 03b_migrate_multiuser_keys.py (составные PK/FK)")
+        print("      🧬 Перед шагом 3: 03a_migrate_multiuser.py (user_id + time_class)")
+        print("      🧬 Перед шагом 3: 03b_migrate_multiuser_keys.py (составные PK/FK)")
         return
 
     if not check_lock():
@@ -223,7 +223,7 @@ def main():
 
     try:
         print("=" * 60)
-        print(" ЗАПУСК КОНВЕЙЕРА (v26.6)")
+        print(" ЗАПУСК КОНВЕЙЕРА (v26.7)")
         print("=" * 60)
         print(f"Игрок: {_common.CONFIG.get('player', '?')}")
         print(f"Время: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -231,7 +231,9 @@ def main():
         print(f"Флаг --force: {'ВКЛ' if args.force else 'ВЫКЛ'}")
         print(f"Шагов: {len(steps_to_run)}")
 
-        if os.path.exists(DB_FILE) and 3 not in steps_to_run:
+        # ВСЕГДА приводим схему к мультиюзеру ДО любых шагов,
+        # которые читают user_id/time_class.
+        if os.path.exists(DB_FILE):
             if not _ensure_multiuser_migration(no_backup=no_backup):
                 print("🛑 СТОП: не удалось выполнить мультиюзер-миграцию")
                 return
@@ -247,14 +249,7 @@ def main():
             name, filename, _, _, _ = STEPS[s]
             ok, elapsed = _run_step(s, name, filename, args.fast, force=args.force)
 
-            if ok and s == 3:
-                if not _ensure_multiuser_migration(no_backup=no_backup):
-                    ok = False
-                    print("❌ ОШИБКА: мультиюзер-миграция после шага 3 не выполнена")
-                elif not _ensure_multiuser_keys(no_backup=no_backup):
-                    ok = False
-                    print("❌ ОШИБКА: миграция составных ключей после шага 3 не выполнена")
-
+            # После шага 3 миграции уже не нужны — они выполнены до цикла.
             total_time += elapsed
             if ok:
                 success_count += 1
