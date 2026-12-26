@@ -1,11 +1,10 @@
 # File: src/01_fetch_chess_api.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.0
+# Version: v26.1
 # Date: 2026-12-26
-# Изменения v26.0:
-#  - Упрощён выбор db_urls в main(): используется get_db_urls_for_user(uid)
-#    без запутанной конструкции any(... for r in ()).
-#  - Остальное без изменений (v25.9).
+# Изменения v26.1:
+#  - Добавлен --force (принимается из run.py --force, совместимость CLI).
+#  - Остальное без изменений (v26.0).
 # ============================================================
 from curl_cffi import requests
 import argparse
@@ -126,7 +125,6 @@ def get_api_data(url: str, cache: dict, retries: int = 3, force: bool = False):
 
     verify_ssl = _resolve_ca_bundle()
 
-    # Каскад стратегий: согласованный Chrome TLS -> официальный PubAPI UA -> Safari TLS
     strategies = [
         {"impersonate": "chrome", "ua": None},
         {"impersonate": None, "ua": f"AyratChessAnalyzer/1.0 (username: {PLAYER or 'Ayrat_1986'})"},
@@ -524,6 +522,7 @@ def main():
     parser.add_argument("--time-class", type=str, default=os.environ.get("ANALYZE_TIME_CLASS", "bullet"))
     parser.add_argument("--days", type=int, default=DAYS_TO_FETCH)
     parser.add_argument("--max-base", type=int, default=None)
+    parser.add_argument("--force", action="store_true", help="Игнорировать кэш (совместимость с run.py)")
     args = parser.parse_args()
 
     tc_wanted = str(args.time_class or "bullet").strip().lower()
@@ -532,7 +531,7 @@ def main():
     max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
     print("=" * 60)
-    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v26.0, tc={tc_wanted})")
+    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v26.1, tc={tc_wanted})")
     print("=" * 60)
 
     if args.user_id > 0:
