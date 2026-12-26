@@ -1,7 +1,11 @@
 # File: src/03a_migrate_multiuser.py
 # Repo: Ayrat1986/Analyze
-# Version: v1.0
-# Date: 2026-12-23
+# Version: v1.1
+# Date: 2026-12-26
+# Изменения v1.1:
+#  - Default --db и backup-директория берутся от _common.BASE_DIR.
+#    Скрипт работает из любого CWD (в т.ч. из src/).
+#  - Остальное без изменений (v1.0).
 #
 # Идемпотентная миграция data/chess.db под мультипользовательский режим:
 #   - таблица users (local / lichess / chesscom);
@@ -20,21 +24,26 @@
 #   python src/03a_migrate_multiuser.py --db data/chess.db --dry-run
 #   python src/03a_migrate_multiuser.py --db data/chess.db
 #   python src/03a_migrate_multiuser.py --db data/chess.db --no-backup
-#
-# Примечание: скрипт работает с локальным SQLite (chess.db).
-# Если Turso/libSQL обновляется из chess.db отдельным экспортом — миграция
-# применится к нему при следующей синхронизации. Если Turso ведётся напрямую,
-# выполните тот же DDL/бэкфилл на Turso.
 
 from __future__ import annotations
 
 import argparse
+import os
 import sqlite3
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+# _common доступен из корня и из src/
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+for _p in (_BASE_DIR, _SRC_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import _common  # noqa: E402
 
 MIGRATION_ID = "001_multiuser_time_class"
 OWNER_USER_ID = 1
@@ -49,6 +58,9 @@ USER_SCOPED_TABLES = (
     "ui_snapshots",
 )
 BACKUP_KEEP = 5
+
+DEFAULT_DB_PATH = Path(_common.BASE_DIR) / "data" / "chess.db"
+DEFAULT_BACKUP_DIR = Path(_common.BASE_DIR) / "data" / "backup"
 
 
 def _log(msg: str) -> None:
@@ -134,7 +146,6 @@ def _backup_db(db_path: Path, backup_dir: Path) -> Path | None:
     dst = backup_dir / f"chess_pre_multiuser_{stamp}.db"
     src = sqlite3.connect(str(db_path), timeout=30)
     try:
-        # Безопасный онлайн-бэкап SQLite (учитывает WAL).
         src.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         out = sqlite3.connect(str(dst))
         try:
@@ -205,7 +216,6 @@ def _parse_base_seconds(tc: str | None) -> int | None:
         val = float(base_part)
     except ValueError:
         return None
-    # Если значение похоже на минуты (1, 2, 3, 5, 10), переводим в секунды
     if val < 60:
         return int(val * 60)
     return int(val)
@@ -288,14 +298,12 @@ def migrate(
         owner_id = _ensure_owner_user(conn, owner_username)
         _log(f"owner_user_id={owner_id} already_applied={already}")
 
-        # user_id во все пользовательские таблицы
         for table in USER_SCOPED_TABLES:
             if _add_column_if_missing(
                 conn, table, "user_id", "user_id INTEGER NOT NULL DEFAULT 1"
             ):
                 added.append(f"{table}.user_id")
 
-        # time_class в games + time_control если вдруг отсутствует
         if _add_column_if_missing(
             conn, "games", "time_class",
             "time_class TEXT NOT NULL DEFAULT 'bullet'",
@@ -305,7 +313,6 @@ def migrate(
         if _add_column_if_missing(conn, "games", "time_control", "time_control TEXT"):
             added.append("games.time_control")
 
-        # Бэкфилл user_id в blunders по game_url (если есть games.url)
         if _table_exists(conn, "blunders") and _table_exists(conn, "games"):
             conn.execute(
                 """
@@ -318,11 +325,9 @@ def migrate(
                 """
             )
 
-        # Бэкфилл time_class по time_control
         tc_changed = _backfill_time_class(conn)
         _log(f"time_class backfilled rows: {tc_changed}")
 
-        # Индексы
         indexes = [
             ("idx_users_provider_uid", "users(provider, provider_user_id)"),
             ("idx_games_user_time_end", "games(user_id, time_class, end_time)"),
@@ -396,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Идемпотентная миграция chess.db под multi-user + time_class"
     )
-    parser.add_argument("--db", default="data/chess.db", help="Путь к chess.db")
+    parser.add_argument("--db", default=str(DEFAULT_DB_PATH), help="Путь к chess.db")
     parser.add_argument("--dry-run", action="store_true", help="Показать без сохранения")
     parser.add_argument("--no-backup", action="store_true", help="Не делать бэкап")
     parser.add_argument(
