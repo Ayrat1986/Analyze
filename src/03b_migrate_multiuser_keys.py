@@ -1,7 +1,11 @@
 # File: src/03b_migrate_multiuser_keys.py
 # Repo: Ayrat1986/Analyze
-# Version: v1.0
-# Date: 2026-12-24
+# Version: v1.1
+# Date: 2026-12-26
+# Изменения v1.1:
+#  - Default --db и backup-директория берутся от _common.BASE_DIR.
+#    Скрипт работает из любого CWD (в т.ч. из src/).
+#  - Остальное без изменений (v1.0).
 #
 # Идемпотентная миграция составных ключей для мультипользовательского режима:
 #   - games: PK (user_id, url) вместо url;
@@ -25,6 +29,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sqlite3
 import sys
 import time
@@ -32,8 +37,18 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+for _p in (_BASE_DIR, _SRC_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import _common  # noqa: E402
+
 MIGRATION_ID = "002_multiuser_composite_keys"
 BACKUP_KEEP = 5
+
+DEFAULT_DB_PATH = Path(_common.BASE_DIR) / "data" / "chess.db"
 
 
 def _log(msg: str) -> None:
@@ -170,12 +185,10 @@ def _rebuild_blunders(conn: sqlite3.Connection) -> bool:
     info = _table_info(conn, "blunders")
     col_names_set = {str(r[1]) for r in info}
     if "user_id" not in col_names_set:
-        # user_id ещё не добавлен — это работа 03a; пропускаем до следующего запуска.
         _log("blunders: колонка user_id отсутствует — пересборка пропущена (сначала 03a)")
         return False
 
     fks = conn.execute("PRAGMA foreign_key_list(blunders)").fetchall()
-    # fks: (id, seq, table, from, to, on_update, on_delete, match)
     has_old_fk = any(
         str(f[2]) == "games" and str(f[3]) == "game_url" and str(f[4]) == "url"
         for f in fks
@@ -235,7 +248,7 @@ def _rebuild_checkins(conn: sqlite3.Connection) -> bool:
     for r in info:
         name = str(r[1])
         if name == "id":
-            continue  # убираем суррогатный id, PK будет (user_id, date)
+            continue
         if name == "date":
             cols_ddl.append(f'"date" {str(r[2] or "TEXT")} NOT NULL')
         elif name == "user_id":
@@ -261,7 +274,6 @@ def _rebuild_trainer_progress(conn: sqlite3.Connection) -> bool:
         _log("trainer_progress: колонка user_id отсутствует — пересборка пропущена (сначала 03a)")
         return False
 
-    # Проверяем, есть ли уникальный индекс на task_hash без user_id
     idx_list = conn.execute("PRAGMA index_list(trainer_progress)").fetchall()
     has_old_unique = False
     for idx in idx_list:
@@ -422,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Идемпотентная миграция составных ключей (games/blunders/checkins/trainer_progress/ui_snapshots)"
     )
-    parser.add_argument("--db", default="data/chess.db", help="Путь к chess.db")
+    parser.add_argument("--db", default=str(DEFAULT_DB_PATH), help="Путь к chess.db")
     parser.add_argument("--dry-run", action="store_true", help="Показать без сохранения")
     parser.add_argument("--no-backup", action="store_true", help="Не делать бэкап")
     args = parser.parse_args(argv)
