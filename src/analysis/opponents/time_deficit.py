@@ -1,13 +1,28 @@
-# ============================================================
-# analysis/opponents/time_deficit.py — v20.4 (opp_style из БД)
+# File: src/analysis/opponents/time_deficit.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_style_time_deficit(user_id, time_class).
+#  - SELECT к games фильтруется через get_scope(user_id, time_class).
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import json
 import os
 import statistics
 from collections import defaultdict
-from .common import _conn, REPORTS_DIR, PLAYER
+
 from _chess_utils import rating_cat, is_player_white, parse_time_spent
 from analysis.common import RATING_BUCKET_LABELS
+from .common import (
+    _conn,
+    REPORTS_DIR,
+    get_scope,
+    get_player_for_user,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
 def get_clocks_before_move(clocks, player_is_white, move_num):
@@ -20,17 +35,28 @@ def get_clocks_before_move(clocks, player_is_white, move_num):
     return my_clock, opp_clock
 
 
-def report_style_time_deficit():
+def report_style_time_deficit(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    player = get_player_for_user(user_id)
+    clause, scope_params = get_scope(user_id, tc)
+
     conn = _conn()
     path = os.path.join(REPORTS_DIR, "style_time_deficit.txt")
 
     cur = conn.cursor()
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT url, white, black, won, draw, opp_rating, acpl, acpl_middlegame,
                eco, clocks, opp_style
-        FROM games WHERE is_lag=0 AND is_cheater=0 AND clocks IS NOT NULL AND clocks != '[]'
+        FROM games
+        WHERE {clause} AND clocks IS NOT NULL AND clocks != '[]'
           AND opp_style IS NOT NULL
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
     conn.close()
 
@@ -56,7 +82,7 @@ def report_style_time_deficit():
         if not clocks:
             continue
 
-        player_is_white = is_player_white(white, PLAYER)
+        player_is_white = is_player_white(white, player)
         r_cat = rating_cat(opp_rating)
 
         my_times = parse_time_spent(clocks, player_is_white)
@@ -93,6 +119,7 @@ def report_style_time_deficit():
         w("=" * 70)
         w(" 🎭 СТИЛЬ СОПЕРНИКА × ВРЕМЯ × ДЕФИЦИТ")
         w("=" * 70)
+        w(f"Игрок: {player or '—'} | user_id={user_id} | time_class={tc}")
         if total_times:
             w(f"Среднее время на ход: {statistics.mean(total_times):.2f} сек")
             w(f"Медиана: {statistics.median(total_times):.2f} сек")

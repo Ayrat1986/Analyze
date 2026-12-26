@@ -1,6 +1,13 @@
-# ============================================================
-# analysis/dashboards/index.py — 00_INDEX.txt (v30.1, ред. 2026-12-06)
-# Обновлён порог СТОП-ИГРА по лагам сессии (>=5.5 с / фриз >=4.5 с).
+# File: src/analysis/dashboards/index.py
+# Repo: Ayrat1986/Analyze
+# Version: v30.2
+# Date: 2026-12-25
+# Изменения v30.2:
+#  - Мультипользовательский фильтр: build_index(w, user_id, time_class),
+#    write_index(user_id, time_class).
+#  - Все вызовы key_numbers/full_dynamics/monitoring_snapshot/
+#    lag_and_timeout_summary/opening_moves_summary/top3_weaknesses/
+#    aggression_by_* получают user_id и time_class.
 # ============================================================
 import os
 from datetime import datetime
@@ -20,36 +27,57 @@ from analysis.dashboard_helpers import (
     top3_weaknesses,
 )
 
-INDEX_VERSION = "v30.1"
-INDEX_UPDATED = "2026-12-06"
+try:
+    from core.user_scope import (
+        OWNER_USER_ID,
+        DEFAULT_TIME_CLASS,
+        validate_time_class,
+    )
+except Exception:
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
+
+    def validate_time_class(tc: str) -> str:
+        s = str(tc or DEFAULT_TIME_CLASS).strip().lower()
+        return s or DEFAULT_TIME_CLASS
+
+INDEX_VERSION = "v30.2"
+INDEX_UPDATED = "2026-12-25"
 
 
 def _fmt_signed(val: int) -> str:
     return f"{val:+d}" if val != 0 else "0"
 
 
-def build_index(w):
+def build_index(
+    w,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+
     w.w("#" * 74)
     w.w(
         f" 📊 DASHBOARD INDEX ({INDEX_VERSION}, ред. {INDEX_UPDATED}) — "
         f"{PLAYER} — {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     )
+    w.w(f" user_id={user_id} | time_class={tc}")
     w.w("#" * 74)
     w.w()
 
     # 1. Ключевые цифры за 90 дней
     w.w("📈 КЛЮЧЕВЫЕ ЦИФРЫ (90 дней):")
-    for k, v in key_numbers(90).items():
+    for k, v in key_numbers(90, user_id=user_id, time_class=tc).items():
         w.w(f"  {k:<28} {v}")
     w.w()
 
-    # 1.5. Ключевые цифры за 1 день (текущая сессия дня)
+    # 1.5. Ключевые цифры за 1 день
     w.w("⚡ КЛЮЧЕВЫЕ ЦИФРЫ (1 день / текущая сессия дня):")
-    for k, v in key_numbers(1).items():
+    for k, v in key_numbers(1, user_id=user_id, time_class=tc).items():
         w.w(f"  {k:<28} {v}")
     w.w()
 
-    # 2. Полная динамика (4 контура + CombR + дельты)
+    # 2. Полная динамика
     w.w("📊 ПОЛНАЯ ДИНАМИКА (Рейтинг, Точность, Скорость, Агрессия, Тильт):")
     w.w(
         f"  {'Окно':<10} {'Игр':<6} {'Дом':<6} {'Пик':<6} {'Дно':<6} "
@@ -58,7 +86,7 @@ def build_index(w):
         f"{'Perf':<6} {'P10':<6} {'P50':<6} {'P90':<6} {'ACPL':<6}"
     )
     w.w("  " + "-" * 145)
-    dynamics = full_dynamics()
+    dynamics = full_dynamics(user_id=user_id, time_class=tc)
     for d in dynamics:
         if d.get("games", 0) == 0:
             w.w(
@@ -92,8 +120,8 @@ def build_index(w):
     w.w("  💡 ΔGS = GameR − SpeedR (точность vs темп, норма [−30; +30]); ΔAS = AggrR − StateR (>+40 перегрев, <−40 пассивность).")
     w.w()
 
-    # 3. Мониторинг динамики (снапшоты)
-    snapshots = monitoring_snapshot()
+    # 3. Мониторинг динамики
+    snapshots = monitoring_snapshot(user_id=user_id, time_class=tc)
     if snapshots:
         w.w("🎯 МОНИТОРИНГ ДИНАМИКИ (Снапшоты - 1/7/30/90 дней):")
         w.w(f"  {'Окно':<10} {'Дата':<12} {'CombR':<7} {'Δ':<6} {'StdDev':<7} {'ИндексОх.':<10} {'Охотник%'}")
@@ -110,8 +138,13 @@ def build_index(w):
         w.w("  💡 StdDev — цель < 15. ИндексОх. > 8.0 = Охотник, < 8.0 = Защитник.")
         w.w()
 
-    # 4. Контроль лагов и просрочек (сессия < 30 мин + окна 1/7/90д)
-    lag_stats = lag_and_timeout_summary((1, 7, 90), include_session=True)
+    # 4. Контроль лагов и просрочек
+    lag_stats = lag_and_timeout_summary(
+        (1, 7, 90),
+        include_session=True,
+        user_id=user_id,
+        time_class=tc,
+    )
     w.w("📡 КОНТРОЛЬ ЛАГОВ И ПРОСРОЧЕК (Сессия <30м / 1д / 7д / 90д):")
     w.w(
         f"  {'Окно':<10} {'Игр':<6} {'Лаги':<12} {'Win% без':<10} {'Win% лаг':<10} "
@@ -146,7 +179,7 @@ def build_index(w):
 
     # 5. Тактическая активность по рейтингам
     w.w("🥊 ТАКТИЧЕСКАЯ АКТИВНОСТЬ ПО РЕЙТИНГАМ (взятия + шахи на ход):")
-    agg = aggression_by_rating()
+    agg = aggression_by_rating(user_id=user_id, time_class=tc)
     if agg:
         w.w(f"  {'Рейтинг':<12} {'Игр':<6} {'Win%':<7} {'Активн.%'}")
         w.w("  " + "-" * 40)
@@ -156,9 +189,12 @@ def build_index(w):
         w.w("  ⚠️ Нет данных (нужны PGN).")
     w.w()
 
-    # 6. Дебюты по цвету и первым 4 полным ходам
+    # 6. Дебюты по первым ходам
     w.w("♟️ ДЕБЮТЫ ПО ПЕРВЫМ ХОДАМ (Топ-15 за 365д, цвет + 4 хода):")
-    open_moves = opening_moves_summary(days=365, limit=15, min_games=10)
+    open_moves = opening_moves_summary(
+        days=365, limit=15, min_games=10,
+        user_id=user_id, time_class=tc,
+    )
     if open_moves:
         w.w(f"  {'ECO':<5} {'Цв.':<4} {'Первые 4 хода':<38} {'Игр':<5} {'Win%':<7} {'ACPL':<6} {'GameR':<6} {'AvgT'}")
         w.w("  " + "-" * 82)
@@ -174,7 +210,7 @@ def build_index(w):
 
     # 7. Активность по фазам
     w.w("📊 АКТИВНОСТЬ И ВРЕМЯ ПО ФАЗАМ:")
-    agg_phase = aggression_by_phase()
+    agg_phase = aggression_by_phase(user_id=user_id, time_class=tc)
     if agg_phase:
         w.w(f"  {'Фаза':<24} {'Игр':<5} {'Win%':<7} {'Активн.%':<10} {'AvgT'}")
         w.w("  " + "-" * 55)
@@ -186,7 +222,7 @@ def build_index(w):
 
     # 8. Походовый разбор
     w.w("⚔️ ПОХОДОВЫЙ РАЗБОР МИТТЕЛЬШПИЛЯ (поиск 'часа X'):")
-    agg_moves = aggression_by_moves()
+    agg_moves = aggression_by_moves(user_id=user_id, time_class=tc)
     if agg_moves:
         w.w(f"  {'Ходы':<10} {'Игр':<5} {'Win%':<7} {'Активн.%':<10} {'AvgT'}")
         w.w("  " + "-" * 55)
@@ -241,7 +277,9 @@ def build_index(w):
 
     # 10. Топ-3 слабости
     w.w("🎯 ТОП-3 СЛАБОСТИ:")
-    for i, (name, detail, ref) in enumerate(top3_weaknesses(), 1):
+    for i, (name, detail, ref) in enumerate(
+        top3_weaknesses(user_id=user_id, time_class=tc), 1
+    ):
         w.w(f"  {i}. {name} — {detail}")
         w.w(f"     → {ref}")
     w.w()
@@ -256,11 +294,18 @@ def build_index(w):
     w.w()
 
 
-def write_index():
+def write_index(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     path = os.path.join(str(_common.BASE_DIR), "00_INDEX.txt")
     with open(path, "w", encoding="utf-8") as f:
         def w(line=""):
             print(line)
             f.write(str(line) + "\n")
-        build_index(type("W", (), {"w": staticmethod(w)})())
+        build_index(
+            type("W", (), {"w": staticmethod(w)})(),
+            user_id=user_id,
+            time_class=time_class,
+        )
     print(f"\n✅ {path}")

@@ -1,7 +1,13 @@
-# ============================================================
-# analysis/coach/voice.py — v29.1
-# FIX: Блок «НЕ ДЕЛАТЬ» формируется из сработавших правил (matched)
-#      и метрик, а не выводит «все метрики в норме» при активных P1/P2.
+# File: src/analysis/coach/voice.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.2
+# Date: 2026-12-24
+# Изменения v29.2:
+#  - Мультипользовательский фильтр: report_coach_voice(user_id, time_class).
+#  - get_metrics вызывается с user_id/time_class (codex.py v29.2).
+#  - Все SELECT к games/blunders фильтруются через _scope(user_id, time_class).
+#  - Joins blunders↔games по composite FK (g.user_id = b.user_id, g.url = b.game_url).
+#  - Логика блоков ДЕЛАТЬ / НЕ ДЕЛАТЬ / МАНТРА сохранена.
 # ============================================================
 import os
 import sqlite3
@@ -12,12 +18,44 @@ import _common
 from core.метрики import game_rating as calc_gr, perf_rating as calc_perf
 from .codex import get_metrics, check_rules
 
+try:
+    from core.user_scope import (
+        OWNER_USER_ID,
+        DEFAULT_TIME_CLASS,
+        scope_where,
+        validate_time_class,
+    )
+except Exception:
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
+
+    def validate_time_class(tc: str) -> str:
+        s = str(tc or DEFAULT_TIME_CLASS).strip().lower()
+        return s or DEFAULT_TIME_CLASS
+
+    def scope_where(user_id: int, time_class: str | None = None, alias: str = ""):
+        prefix = f"{alias}." if alias else ""
+        params = [int(user_id)]
+        clause = f"{prefix}user_id = ?"
+        if time_class is not None and str(time_class).strip() != "":
+            clause += f" AND {prefix}time_class = ?"
+            params.append(validate_time_class(time_class))
+        return clause, params
+
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 REPORTS_DIR = str(_common.REPORTS_DIR)
 
 
 def _conn():
     return sqlite3.connect(DB_FILE)
+
+
+def _scope(user_id: int, time_class: str, alias: str = "") -> tuple[str, list]:
+    tc = validate_time_class(time_class)
+    pref = f"{alias}." if alias else ""
+    base = f"{pref}is_lag=0 AND {pref}is_cheater=0"
+    sc_clause, sc_params = scope_where(int(user_id), tc, alias=alias)
+    return f"{base} AND {sc_clause}", list(sc_params)
 
 
 def _reliability(n, unit="партий"):
@@ -29,19 +67,27 @@ def _reliability(n, unit="партий"):
     return f"рабочий сигнал, N={n} {unit}"
 
 
-def report_coach_voice():
+def report_coach_voice(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     if not os.path.exists(DB_FILE):
         print("⚠️ coach_voice пропущен.")
         return
+    tc = validate_time_class(time_class)
+    clause, scope_params = _scope(user_id, tc)
+    clause_g, scope_params_g = _scope(user_id, tc, alias="g")
+
     conn = _conn()
-    metrics = get_metrics(conn)
+    metrics = get_metrics(conn, user_id=user_id, time_class=tc)
     matched = check_rules(metrics)
     matched.sort(key=lambda r: -r.get("priority", 1))
 
     cur = conn.cursor()
 
     # Профиль 90 дней — базовый ACPL и Perf
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT ROUND(AVG(acpl), 1),
                ROUND(AVG(CASE WHEN acpl_middlegame > 0 THEN acpl_middlegame END), 1),
                ROUND(AVG(CASE WHEN acpl_opening > 0 THEN acpl_opening END), 1),
@@ -50,9 +96,11 @@ def report_coach_voice():
                SUM(draw),
                ROUND(AVG(opp_rating), 1)
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl > 0
+        WHERE {clause} AND acpl > 0
           AND end_time >= strftime('%s', 'now', '-90 days')
-    """)
+        """,
+        scope_params,
+    )
     acpl_all, acpl_mid, acpl_op, n_games_90, wins_90, draws_90, avg_opp_90 = cur.fetchone()
     acpl_all = acpl_all or 0
     acpl_mid = acpl_mid or 0
@@ -63,22 +111,28 @@ def report_coach_voice():
     avg_opp_90 = avg_opp_90 or 0
 
     # ACPL энд: профиль 90 дней БЕЗ флагов
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT ROUND(AVG(acpl_endgame), 1), COUNT(*) FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl_endgame > 0
+        WHERE {clause} AND acpl_endgame > 0
           AND timeout_at_move IS NULL
           AND end_time >= strftime('%s', 'now', '-90 days')
-    """)
+        """,
+        scope_params,
+    )
     acpl_end_90, n_end_90 = cur.fetchone()
     acpl_end_90 = acpl_end_90 or 0
     n_end_90 = n_end_90 or 0
 
     # ACPL энд: недельный срез, ВСЕ партии (с флагами)
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT ROUND(AVG(acpl_endgame), 1), COUNT(*) FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl_endgame > 0
+        WHERE {clause} AND acpl_endgame > 0
           AND end_time >= strftime('%s', 'now', '-7 days')
-    """)
+        """,
+        scope_params,
+    )
     acpl_end_7, n_end_7 = cur.fetchone()
     acpl_end_7 = acpl_end_7 or 0
     n_end_7 = n_end_7 or 0
@@ -87,16 +141,19 @@ def report_coach_voice():
     perf_val = calc_perf(avg_opp_90, wins_90, draws_90, max(1, n_games_90))
     delta_gr_perf = game_rating_val - perf_val
 
-    # Первый зевок (90 дней)
-    cur.execute("""
+    # Первый зевок (90 дней), composite join
+    cur.execute(
+        f"""
         SELECT MIN(b.move_num) FROM blunders b
-        JOIN games g ON g.url = b.game_url
-        WHERE g.is_lag=0 AND g.is_cheater=0
+        JOIN games g ON g.user_id = b.user_id AND g.url = b.game_url
+        WHERE {clause_g}
           AND g.end_time >= strftime('%s', 'now', '-90 days')
           AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
           AND b.loss_cp > 150
         GROUP BY g.url
-    """)
+        """,
+        scope_params_g,
+    )
     first_moves = [r[0] for r in cur.fetchall() if r[0]]
     avg_first = statistics.mean(first_moves) if first_moves else 0
     med_first = statistics.median(first_moves) if first_moves else 0
@@ -109,6 +166,7 @@ def report_coach_voice():
             f.write(line + "\n")
 
         w(f"Сформирован: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+        w(f"user_id={user_id} | time_class={tc}")
         w()
         w(" ПРОФИЛЬ (90 дней):")
         w(f"  ACPL: деб {acpl_op:.0f} / мит {acpl_mid:.0f} (N={n_games_90}) | "
@@ -159,7 +217,6 @@ def report_coach_voice():
         if acpl_end_90 > 80:
             negatives.append("Не доигрывай эндшпили по памяти — считай, а не угадывай.")
 
-        # Добавляем запреты по активным правилам из matched
         matched_names = " ".join(r.get("name", "").lower() for r in matched)
         if "агресс" in matched_names or "титан" in matched_names or "2600" in matched_names:
             negatives.append("Не уходи в глухую оборону против 2600+ — не отдавай инициативу без боя.")

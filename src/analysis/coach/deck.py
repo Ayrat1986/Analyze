@@ -1,7 +1,13 @@
-# ============================================================
-# analysis/coach/deck.py — v28.4
-# FIX: Обязательное наличие best_move_uci для каждой карточки
-#      и валидация FEN через python-chess перед включением в колоду.
+# File: src/analysis/coach/deck.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.0
+# Date: 2026-12-24
+# Изменения v29.0:
+#  - Мультипользовательский фильтр: report_daily_deck(user_id, time_class).
+#  - Joins blunders↔games по составному FK (g.user_id = b.user_id, g.url = b.game_url).
+#  - Все SELECT к games/blunders фильтруются через _scope(user_id, time_class).
+#  - Заголовок отчёта получает user_id/time_class.
+#  - Логика отбора (fresh/random, max_per_pattern, _is_valid_training_pos) сохранена.
 # ============================================================
 import os
 import sqlite3
@@ -9,6 +15,30 @@ import csv
 from datetime import datetime, timezone, timedelta
 
 import _common
+
+try:
+    from core.user_scope import (
+        OWNER_USER_ID,
+        DEFAULT_TIME_CLASS,
+        scope_where,
+        validate_time_class,
+    )
+except Exception:
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
+
+    def validate_time_class(tc: str) -> str:
+        s = str(tc or DEFAULT_TIME_CLASS).strip().lower()
+        return s or DEFAULT_TIME_CLASS
+
+    def scope_where(user_id: int, time_class: str | None = None, alias: str = ""):
+        prefix = f"{alias}." if alias else ""
+        params = [int(user_id)]
+        clause = f"{prefix}user_id = ?"
+        if time_class is not None and str(time_class).strip() != "":
+            clause += f" AND {prefix}time_class = ?"
+            params.append(validate_time_class(time_class))
+        return clause, params
 
 try:
     import chess  # type: ignore
@@ -22,6 +52,14 @@ REPORTS_DIR = str(_common.REPORTS_DIR)
 
 def _conn():
     return sqlite3.connect(DB_FILE)
+
+
+def _scope(user_id: int, time_class: str, alias: str = "") -> tuple[str, list]:
+    tc = validate_time_class(time_class)
+    pref = f"{alias}." if alias else ""
+    base = f"{pref}is_lag=0 AND {pref}is_cheater=0"
+    sc_clause, sc_params = scope_where(int(user_id), tc, alias=alias)
+    return f"{base} AND {sc_clause}", list(sc_params)
 
 
 def _to_san(fen: str, uci: str) -> str:
@@ -62,10 +100,16 @@ def _is_valid_training_pos(fen: str, played_uci: str, best_uci: str) -> bool:
         return False
 
 
-def report_daily_deck():
+def report_daily_deck(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     if not os.path.exists(DB_FILE):
         print("⚠️ daily_deck пропущен.")
         return
+    tc = validate_time_class(time_class)
+    clause_g, scope_params_g = _scope(user_id, tc, alias="g")
+
     conn = _conn()
     cur = conn.cursor()
 
@@ -86,8 +130,8 @@ def report_daily_deck():
                b.best_move_uci, b.move_uci {pattern_col},
                g.white, g.black, g.url, g.end_time
         FROM blunders b
-        JOIN games g ON g.url = b.game_url
-        WHERE g.is_lag=0 AND g.is_cheater=0
+        JOIN games g ON g.user_id = b.user_id AND g.url = b.game_url
+        WHERE {clause_g}
           AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
           AND b.loss_cp > 150
           AND b.fen_before IS NOT NULL AND b.fen_before != ''
@@ -127,18 +171,18 @@ def report_daily_deck():
     # --- 1. Свежие (7 дней) ---
     cur.execute(
         base_query + " AND g.end_time >= ? ORDER BY loss_capped DESC, g.end_time DESC",
-        (ts_7d,),
+        (*scope_params_g, ts_7d),
     )
     fresh = _select_block(cur.fetchall(), limit=10, max_per_pattern=2)
 
     # --- 2. Случайные из тяжёлых зевков (>= 300 CP) по всей истории ---
     cur.execute(
-        base_query + " AND MIN(b.loss_cp, 1000) >= 300 ORDER BY RANDOM() LIMIT 500"
+        base_query + " AND MIN(b.loss_cp, 1000) >= 300 ORDER BY RANDOM() LIMIT 500",
+        scope_params_g,
     )
     top_pool = cur.fetchall()
     random_sel = _select_block(top_pool, limit=10, max_per_pattern=2)
 
-    # Фолбэк: если после фильтра по pattern_tag набралось меньше 10, добираем без лимита на паттерн
     if len(random_sel) < 10:
         extra = _select_block(top_pool, limit=10 - len(random_sel), max_per_pattern=99)
         random_sel.extend(extra)
@@ -182,6 +226,7 @@ def report_daily_deck():
             f.write(line + "\n")
 
         w(f"Сформирована: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+        w(f"user_id={user_id} | time_class={tc}")
         w("Причина включения указана у каждой позиции. "
           "Не более 1 позиции из одной партии, не более 2 на pattern_tag в блоке.")
         w(f"Свежих (7 дней): {len(fresh)} | Случайных из топа: {len(random_sel)}")

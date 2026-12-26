@@ -1,14 +1,14 @@
 # File: src/02_analyze_stockfish.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.6
-# Date: 2026-12-24
-# Изменения v25.6:
-#  - Мультипользовательский анализ: --user-id (0=все активные), --time-class.
-#  - Кэш Stockfish: для user_id=1 ключ = url (совместимость), для остальных "u<id>::<url>".
-#  - В результат analyze_game добавляются user_id, time_class, player
-#    (их подхватывает 03_migrate_sqlite.py).
+# Version: v25.8
+# Date: 2026-12-26
+# Изменения v25.8:
+#  - Исправлен критический баг: в ThreadPoolExecutor передавался неопределённый
+#    'player' вместо 'username' из кортежа задачи (NameError при непустом tasks).
+#  - Остальное без изменений (v25.7).
 # ============================================================
 import argparse
+import json
 import os
 import sys
 import time
@@ -31,6 +31,7 @@ from analysis.engine_pool import EnginePool
 fetch_api = import_module("01_fetch_chess_api")
 
 STOCKFISH_CACHE_FILE = str(_common.BASE_DIR / "data" / "stockfish_cache.json")
+LICHESS_CACHE_FILE = str(_common.BASE_DIR / "data" / "lichess_pgn_cache.json")
 STOCKFISH_PATH = _common.CONFIG.get("stockfish_path", "")
 
 NUM_ENGINES = 4
@@ -68,7 +69,10 @@ def _analyze_one(pool: EnginePool, game_data: dict, player: str, user_id: int, t
             result["user_id"] = int(user_id)
             result["player"] = player
             tc_raw = game_data.get("time_control") or ""
-            result["time_class"] = _common.normalize_time_class(tc_raw, fallback=time_class)
+            if game_data.get("time_class"):
+                result["time_class"] = str(game_data["time_class"])
+            else:
+                result["time_class"] = _common.normalize_time_class(tc_raw, fallback=time_class)
         pool.mark_processed()
         return (key, result, None, url, user_id, time_class)
     except Exception as e:
@@ -84,6 +88,38 @@ def _select_users(user_id_arg: int) -> list[dict]:
     return _common.get_active_users()
 
 
+def _load_lichess_cache() -> dict:
+    if not os.path.exists(LICHESS_CACHE_FILE):
+        return {}
+    try:
+        with open(LICHESS_CACHE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception as e:
+        print(f"⚠️ Lichess-кэш не прочитан: {e}")
+        return {}
+
+
+def _lichess_games_for_user(
+    lcache: dict,
+    username: str,
+    time_class: str,
+    user_id: int,
+    require_pgn: bool = True,
+) -> list[dict]:
+    per_user = lcache.get(username) or {}
+    games = per_user.get(time_class) or []
+    out = []
+    for g in games:
+        if require_pgn and not g.get("pgn"):
+            continue
+        gg = dict(g)
+        gg["_user_id"] = int(user_id)
+        gg["_time_class"] = time_class
+        out.append(gg)
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-id", type=int, default=int(os.environ.get("ANALYZE_USER_ID", "0") or 0))
@@ -93,7 +129,7 @@ def main():
     args = parser.parse_args()
 
     print("=" * 60)
-    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v25.6, tc={args.time_class})")
+    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v25.8, tc={args.time_class})")
     print("=" * 60)
 
     if not os.path.exists(STOCKFISH_PATH):
@@ -120,8 +156,9 @@ def main():
         print("❌ Нет пользователей для анализа.")
         return
 
+    lcache = _load_lichess_cache()
+
     tasks = []
-    per_user_stats = []
     skipped_total = 0
     no_pgn_total = 0
 
@@ -129,27 +166,33 @@ def main():
         uid = int(user["id"])
         provider = str(user.get("provider", "")).lower()
         username = str(user.get("username") or "").strip()
-        if provider == "lichess":
-            print(f"⏭️ user_id={uid}: lichess — Stockfish-анализ через Chess.com cache пропущен.")
-            continue
-        if provider not in ("local", "chesscom") or not username:
-            print(f"⏭️ user_id={uid}: нет username/поддерживаемого провайдера — пропуск.")
+        if not username:
+            print(f"⏭️ user_id={uid}: пустой username — пропуск.")
             continue
 
-        games_all = fetch_api.get_games_from_cache(
-            player=username,
-            days=args.days,
-            time_class=tc_wanted,
-            max_base=max_base,
-            require_pgn=False,
-            user_id=uid,
-        )
+        if provider == "lichess":
+            games_all = _lichess_games_for_user(
+                lcache, username, tc_wanted, uid, require_pgn=False
+            )
+        elif provider in ("local", "chesscom"):
+            games_all = fetch_api.get_games_from_cache(
+                player=username,
+                days=args.days,
+                time_class=tc_wanted,
+                max_base=max_base,
+                require_pgn=False,
+                user_id=uid,
+            )
+        else:
+            print(f"⏭️ user_id={uid}: неподдерживаемый provider={provider!r} — пропуск.")
+            continue
+
         games_no_pgn = [g for g in games_all if not g.get("pgn")]
         games_with_pgn = [g for g in games_all if g.get("pgn")]
         no_pgn_total += len(games_no_pgn)
 
         print(
-            f"👤 user_id={uid} ({username}): загружено {len(games_all)}, "
+            f"👤 user_id={uid} ({provider}, {username}): загружено {len(games_all)}, "
             f"с PGN {len(games_with_pgn)}, без PGN {len(games_no_pgn)}"
         )
 
@@ -166,11 +209,8 @@ def main():
             to_analyze.append((uid, username, tc_wanted, g, key))
 
         skipped_total += skipped_ok
-        print(
-            f"   🎯 к анализу: {len(to_analyze)} | ⏩ в кэше: {skipped_ok}"
-        )
+        print(f"   🎯 к анализу: {len(to_analyze)} | ⏩ в кэше: {skipped_ok}")
         tasks.extend(to_analyze)
-        per_user_stats.append((uid, username, len(games_all), len(to_analyze), skipped_ok))
 
     print(f"\n🎯 Итого к анализу: {len(tasks)} | пропущено (в кэше): {skipped_total} | без PGN: {no_pgn_total}")
 
@@ -199,7 +239,7 @@ def main():
     try:
         with ThreadPoolExecutor(max_workers=NUM_ENGINES) as executor:
             futures = {
-                executor.submit(_analyze_one, pool, g, player, uid, tc, key): (uid, username, g)
+                executor.submit(_analyze_one, pool, g, username, uid, tc, key): (uid, username, g)
                 for (uid, username, tc, g, key) in tasks
             }
 

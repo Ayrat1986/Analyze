@@ -1,10 +1,13 @@
-# ============================================================
-# analysis/coach/codex.py — v29.1
-# §17: SpeedR берется из core.метрики.
-# §28: убрано чтение metrics.json (positional_weaknesses удален).
-# FIX: Динамический лимит сессии (без ложного «после 14 партий»,
-#      если спад точности <= 3.0 CP) + детерминированный выбор
-#      топ-правил в пределах дня.
+# File: src/analysis/coach/codex.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.2
+# Date: 2026-12-24
+# Изменения v29.2:
+#  - Мультипользовательский фильтр: get_metrics(conn, user_id, time_class),
+#    report_codex_advice(user_id, time_class).
+#  - Все SELECT к games/blunders фильтруются через _scope(user_id, time_class).
+#  - Joins blunders↔games по composite FK (g.user_id = b.user_id, g.url = b.game_url).
+#  - player берётся через get_player_for_user(user_id).
 # ============================================================
 import os
 import sqlite3
@@ -16,6 +19,30 @@ from datetime import datetime, timezone, timedelta
 import _common
 from core.метрики import STOCKFISH_BASE, SPEED_PENALTY_K, game_rating, speed_rating
 from core.time_control import parse_time_control_strict, is_primary, PRIMARY_BASE_SEC
+
+try:
+    from core.user_scope import (
+        OWNER_USER_ID,
+        DEFAULT_TIME_CLASS,
+        scope_where,
+        validate_time_class,
+    )
+except Exception:
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
+
+    def validate_time_class(tc: str) -> str:
+        s = str(tc or DEFAULT_TIME_CLASS).strip().lower()
+        return s or DEFAULT_TIME_CLASS
+
+    def scope_where(user_id: int, time_class: str | None = None, alias: str = ""):
+        prefix = f"{alias}." if alias else ""
+        params = [int(user_id)]
+        clause = f"{prefix}user_id = ?"
+        if time_class is not None and str(time_class).strip() != "":
+            clause += f" AND {prefix}time_class = ?"
+            params.append(validate_time_class(time_class))
+        return clause, params
 
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 RULES_FILE = str(_common.BASE_DIR / "data" / "codex_rules.json")
@@ -37,15 +64,41 @@ def _normalized_coefs() -> dict:
     }
 
 
-def _compute_avg_time_window(cur, days=90):
-    """Среднее время на ход по окну (только 1+0 bullet, через clocks)."""
+def _scope(user_id: int, time_class: str, alias: str = "") -> tuple[str, list]:
+    tc = validate_time_class(time_class)
+    pref = f"{alias}." if alias else ""
+    base = f"{pref}is_lag=0 AND {pref}is_cheater=0"
+    sc_clause, sc_params = scope_where(int(user_id), tc, alias=alias)
+    return f"{base} AND {sc_clause}", list(sc_params)
+
+
+def _player_for(user_id: int) -> str:
+    try:
+        u = _common.get_user_by_id(int(user_id))
+        if u and u.get("username"):
+            return str(u["username"])
+    except Exception:
+        pass
+    return PLAYER or ""
+
+
+def _compute_avg_time_window(
+    cur,
+    user_id: int,
+    time_class: str,
+    days: int = 90,
+) -> float:
+    clause, scope_params = _scope(user_id, time_class)
     ts = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp())
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT clocks, white, time_control FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND end_time >= ?
+        WHERE {clause} AND end_time >= ?
           AND acpl > 0 AND clocks IS NOT NULL AND clocks != '[]'
-    """, (ts,))
-    player = (PLAYER or "").lower()
+        """,
+        (*scope_params, ts),
+    )
+    player_low = (_player_for(user_id) or "").lower()
     all_times = []
     for clocks_raw, white, tc in cur.fetchall():
         if not is_primary(tc):
@@ -62,7 +115,7 @@ def _compute_avg_time_window(cur, days=90):
             base_sec = PRIMARY_BASE_SEC
         inc = inc_sec or 0
 
-        player_is_white = (white or "").lower() == player
+        player_is_white = (white or "").lower() == player_low
         start_ply = 0 if player_is_white else 1
         game_times = []
         for ply in range(start_ply, len(clocks), 2):
@@ -82,13 +135,16 @@ def _compute_avg_time_window(cur, days=90):
     return statistics.mean(all_times) if all_times else 0
 
 
-def _compute_aggression_2700(cur):
-    """Среднее число скачков eval >= 50 CP на игру против 2700+."""
-    cur.execute("""
+def _compute_aggression_2700(cur, user_id: int, time_class: str):
+    clause, scope_params = _scope(user_id, time_class)
+    cur.execute(
+        f"""
         SELECT eval_history FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND opp_rating >= 2700
+        WHERE {clause} AND opp_rating >= 2700
           AND eval_history IS NOT NULL AND eval_history != '[]'
-    """)
+        """,
+        scope_params,
+    )
     agg_values = []
     for (raw,) in cur.fetchall():
         try:
@@ -107,14 +163,18 @@ def _compute_aggression_2700(cur):
     return statistics.mean(agg_values) if agg_values else None
 
 
-def _compute_session_buckets(cur):
-    """Группирует партии по реальным сессиям (gap >= 30 мин) и считает спад после 14-й партии."""
-    cur.execute("""
+def _compute_session_buckets(cur, user_id: int, time_class: str):
+    """Группирует партии пользователя в сессии (gap >= 30 мин) и считает спад после 14-й партии."""
+    clause, scope_params = _scope(user_id, time_class)
+    cur.execute(
+        f"""
         SELECT end_time, acpl
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl > 0 AND end_time IS NOT NULL
+        WHERE {clause} AND acpl > 0 AND end_time IS NOT NULL
         ORDER BY end_time ASC
-    """)
+        """,
+        scope_params,
+    )
     buckets = {
         "1-5": [], "6-10": [], "11-20": [], "21-30": [],
         "31-50": [], "51-100": [], "101+": [],
@@ -164,91 +224,161 @@ def _compute_session_buckets(cur):
     return bucket_avgs, endurance_drop
 
 
-def get_metrics(conn):
+def get_metrics(
+    conn,
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = _scope(user_id, tc)
+    clause_g, scope_params_g = _scope(user_id, tc, alias="g")
+
     cur = conn.cursor()
     metrics = {}
 
-    cur.execute("SELECT ROUND(AVG(critical_moments), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0 AND critical_moments IS NOT NULL")
+    cur.execute(
+        f"""
+        SELECT ROUND(AVG(critical_moments), 1) FROM games
+        WHERE {clause} AND critical_moments IS NOT NULL
+        """,
+        scope_params,
+    )
     metrics["avg_chaos_index"] = cur.fetchone()[0] or 0
 
-    cur.execute("SELECT ROUND(AVG(acpl_middlegame), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0 AND acpl_middlegame > 0")
+    cur.execute(
+        f"""
+        SELECT ROUND(AVG(acpl_middlegame), 1) FROM games
+        WHERE {clause} AND acpl_middlegame > 0
+        """,
+        scope_params,
+    )
     metrics["acpl_middlegame"] = cur.fetchone()[0] or 0
 
-    cur.execute("SELECT ROUND(AVG(acpl_opening), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0 AND acpl_opening > 0")
+    cur.execute(
+        f"""
+        SELECT ROUND(AVG(acpl_opening), 1) FROM games
+        WHERE {clause} AND acpl_opening > 0
+        """,
+        scope_params,
+    )
     metrics["acpl_opening"] = cur.fetchone()[0] or 0
 
-    cur.execute("SELECT ROUND(AVG(acpl_endgame), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0 AND acpl_endgame > 0 "
-                "AND reason NOT LIKE '%просроч%' AND reason NOT LIKE '%time%'")
+    cur.execute(
+        f"""
+        SELECT ROUND(AVG(acpl_endgame), 1) FROM games
+        WHERE {clause} AND acpl_endgame > 0
+          AND reason NOT LIKE '%просроч%' AND reason NOT LIKE '%time%'
+        """,
+        scope_params,
+    )
     metrics["acpl_endgame"] = cur.fetchone()[0] or 0
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT
             COUNT(*),
             SUM(CASE WHEN won = 0 AND draw = 0
                       AND (reason LIKE '%просроч%' OR timeout_at_move IS NOT NULL)
                      THEN 1 ELSE 0 END)
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND max_eval_advantage >= 300
-    """)
+        WHERE {clause} AND max_eval_advantage >= 300
+        """,
+        scope_params,
+    )
     total_adv, timeout_adv = cur.fetchone()
     metrics["timeout_losses_percent"] = (timeout_adv / total_adv * 100) if total_adv else 0
 
     for rng, lo, hi in [("2400", 2400, 2500), ("2600", 2600, 2700)]:
         cur.execute(
-            f"SELECT COUNT(*), SUM(won) FROM games WHERE is_lag=0 AND is_cheater=0 "
-            f"AND opp_rating >= {lo} AND opp_rating < {hi}")
+            f"""
+            SELECT COUNT(*), SUM(won) FROM games
+            WHERE {clause} AND opp_rating >= ? AND opp_rating < ?
+            """,
+            (*scope_params, lo, hi),
+        )
         total, wins = cur.fetchone()
         metrics[f"winrate_{rng}"] = (wins / total * 100) if total else 0
 
-    cur.execute("SELECT COUNT(*) FROM blunders b JOIN games g ON g.url=b.game_url "
-                "WHERE g.is_lag=0 AND g.is_cheater=0 AND b.is_my_blunder=1 "
-                "AND b.is_berserk=0 AND b.is_instant=0")
+    # cascade_tilt_percent: composite join
+    cur.execute(
+        f"""
+        SELECT COUNT(*)
+        FROM blunders b
+        JOIN games g ON g.user_id = b.user_id AND g.url = b.game_url
+        WHERE {clause_g}
+          AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0
+        """,
+        scope_params_g,
+    )
     total_blunders = cur.fetchone()[0] or 1
-    cur.execute("SELECT COUNT(*) FROM ("
-                "SELECT DISTINCT b2.game_url, b2.move_num FROM blunders b1 "
-                "JOIN games g ON g.url=b1.game_url "
-                "JOIN blunders b2 ON b1.game_url=b2.game_url "
-                "WHERE g.is_lag=0 AND g.is_cheater=0 "
-                "AND b1.is_my_blunder=1 AND b2.is_my_blunder=1 "
-                "AND b1.is_berserk=0 AND b1.is_instant=0 "
-                "AND b2.is_berserk=0 AND b2.is_instant=0 "
-                "AND b2.move_num > b1.move_num AND (b2.move_num - b1.move_num) <= 5)")
+
+    cur.execute(
+        f"""
+        SELECT COUNT(*) FROM (
+            SELECT DISTINCT b2.game_url, b2.move_num
+            FROM blunders b1
+            JOIN games g ON g.user_id = b1.user_id AND g.url = b1.game_url
+            JOIN blunders b2 ON b2.user_id = b1.user_id AND b2.game_url = b1.game_url
+            WHERE {clause_g}
+              AND b1.is_my_blunder=1 AND b2.is_my_blunder=1
+              AND b1.is_berserk=0 AND b1.is_instant=0
+              AND b2.is_berserk=0 AND b2.is_instant=0
+              AND b2.move_num > b1.move_num AND (b2.move_num - b1.move_num) <= 5
+        )
+        """,
+        scope_params_g,
+    )
     cascades = cur.fetchone()[0] or 0
     metrics["cascade_tilt_percent"] = (cascades / total_blunders * 100) if total_blunders else 0
 
-    cur.execute("SELECT ROUND(AVG(momentum_after_blunder), 1) FROM games "
-                "WHERE is_lag=0 AND is_cheater=0 AND momentum_after_blunder > 0")
+    cur.execute(
+        f"""
+        SELECT ROUND(AVG(momentum_after_blunder), 1) FROM games
+        WHERE {clause} AND momentum_after_blunder > 0
+        """,
+        scope_params,
+    )
     metrics["momentum_after_blunder"] = cur.fetchone()[0] or 0
 
     for eco in ["D04", "B18"]:
         cur.execute(
-            f"SELECT COUNT(*), SUM(won) FROM games WHERE is_lag=0 AND is_cheater=0 "
-            f"AND substr(eco,1,3) = '{eco}'")
+            f"""
+            SELECT COUNT(*), SUM(won) FROM games
+            WHERE {clause} AND substr(eco, 1, 3) = ?
+            """,
+            (*scope_params, eco),
+        )
         total, wins = cur.fetchone()
         metrics[f"winrate_{eco}"] = (wins / total * 100) if total else 0
 
     for hour in ["19", "02"]:
         cur.execute(
-            f"SELECT ROUND(AVG(acpl), 1) FROM games WHERE is_lag=0 AND is_cheater=0 "
-            f"AND acpl > 0 AND strftime('%H', datetime(end_time, 'unixepoch', '+3 hours')) = '{hour}'")
+            f"""
+            SELECT ROUND(AVG(acpl), 1) FROM games
+            WHERE {clause} AND acpl > 0
+              AND strftime('%H', datetime(end_time, 'unixepoch', '+3 hours')) = ?
+            """,
+            (*scope_params, hour),
+        )
         metrics[f"acpl_{hour}"] = cur.fetchone()[0] or 0
 
-    bucket_avgs, endurance_drop = _compute_session_buckets(cur)
+    bucket_avgs, endurance_drop = _compute_session_buckets(cur, user_id, tc)
     for b_name, avg_val in bucket_avgs.items():
         metrics[f"acpl_bucket_{b_name.replace('-', '_').replace('+', '')}"] = avg_val
     metrics["endurance_drop"] = endurance_drop
 
-    # avg_time, delta (активируют правила delta_high, delta_low, avg_time_high)
-    avg_time = _compute_avg_time_window(cur, days=90)
+    # avg_time, delta (90д)
+    avg_time = _compute_avg_time_window(cur, user_id, tc, days=90)
     if avg_time > 0:
         metrics["avg_time"] = round(avg_time, 2)
         ts_90 = int((datetime.now(timezone.utc) - timedelta(days=90)).timestamp())
-        cur.execute("SELECT ROUND(AVG(acpl), 1) FROM games "
-                    "WHERE is_lag=0 AND is_cheater=0 AND end_time >= ? AND acpl > 0", (ts_90,))
+        cur.execute(
+            f"""
+            SELECT ROUND(AVG(acpl), 1) FROM games
+            WHERE {clause} AND end_time >= ? AND acpl > 0
+            """,
+            (*scope_params, ts_90),
+        )
         acpl_90 = cur.fetchone()[0] or 0
         if acpl_90 > 0:
             game_r = game_rating(acpl_90)
@@ -260,7 +390,7 @@ def get_metrics(conn):
         metrics["avg_time"] = None
         metrics["delta"] = None
 
-    metrics["aggression_2700"] = _compute_aggression_2700(cur)
+    metrics["aggression_2700"] = _compute_aggression_2700(cur, user_id, tc)
 
     return metrics
 
@@ -303,17 +433,27 @@ def check_rules(metrics):
     return matched
 
 
-def report_codex_advice():
+def report_codex_advice(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     if not os.path.exists(DB_FILE):
         print("⚠️ codex_advice пропущен.")
         return
+    tc = validate_time_class(time_class)
+    clause, scope_params = _scope(user_id, tc)
+
     conn = _conn()
-    metrics = get_metrics(conn)
+    metrics = get_metrics(conn, user_id=user_id, time_class=tc)
     all_matched = check_rules(metrics)
     by_tag = {}
     for r in all_matched:
         by_tag.setdefault(r["tag"], []).append(r)
-    sorted_tags = sorted(by_tag.keys(), key=lambda t: max(r["priority"] for r in by_tag[t]), reverse=True)
+    sorted_tags = sorted(
+        by_tag.keys(),
+        key=lambda t: max(r["priority"] for r in by_tag[t]),
+        reverse=True,
+    )
 
     rng = random.Random(datetime.now().strftime("%Y-%m-%d"))
     final_selection = []
@@ -329,9 +469,11 @@ def report_codex_advice():
         def w(line=""):
             print(line)
             f.write(line + "\n")
+
         w("=" * 60)
         w(" 🧠 СОВЕТЫ AI-ТРЕНЕРА")
         w("=" * 60)
+        w(f"user_id={user_id} | time_class={tc}")
         w(f"Сформирован: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         w()
         if not final_selection:
@@ -341,7 +483,7 @@ def report_codex_advice():
             for r in final_selection:
                 w(f"\n[{r['tag']}] {r['name']} (Текущее: {r['metric_val']:.1f})")
                 w(f"  💡 {r['advice']}")
-                if r['mantra']:
+                if r["mantra"]:
                     w(f"  🗣️ Мантра: «{r['mantra']}»")
         w()
         w("=" * 60)
@@ -357,10 +499,19 @@ def report_codex_advice():
               "перерыв 5 мин только после 2 поражений подряд.")
 
         cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM games WHERE is_lag=0 AND is_cheater=0 AND won=1")
+        cur.execute(
+            f"SELECT COUNT(*) FROM games WHERE {clause} AND won=1",
+            scope_params,
+        )
         total_wins = cur.fetchone()[0] or 0
-        cur.execute("SELECT COUNT(*) FROM games WHERE is_lag=0 AND is_cheater=0 "
-                    "AND won=1 AND (reason LIKE '%просроч%' OR timeout_at_move IS NOT NULL)")
+        cur.execute(
+            f"""
+            SELECT COUNT(*) FROM games
+            WHERE {clause} AND won=1
+              AND (reason LIKE '%просроч%' OR timeout_at_move IS NOT NULL)
+            """,
+            scope_params,
+        )
         flag_wins = cur.fetchone()[0] or 0
         flag_ratio = (flag_wins / total_wins * 100) if total_wins > 0 else 0
 

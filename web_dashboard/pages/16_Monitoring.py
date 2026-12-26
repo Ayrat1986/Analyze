@@ -1,7 +1,11 @@
 # ============================================================
-# web_dashboard/pages/16_Monitoring.py (v25.0)
-# §D1: убран st.cache_data.clear() в начале (ломал кэш других страниц).
-# Вместо этого — @st.cache_data(ttl=60) на конкретной функции загрузки.
+# web_dashboard/pages/16_Monitoring.py (v26.0, multi-user)
+# Date: 2026-12-26
+# Изменения:
+#  - Убран прямой sqlite3.connect(DB_PATH): идём через utils.db.query_df
+#    (работает и с Turso, и с локальной БД).
+#  - Фильтр по user_id (monitoring_log после 03b имеет PK (user_id, date)).
+#  - st.cache_data(ttl=60) ключуется по (uid,).
 # ============================================================
 import sys
 import os
@@ -9,7 +13,6 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-import sqlite3
 
 
 def clear_pycache(start_path):
@@ -30,63 +33,79 @@ if BASE_DIR not in sys.path:
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-from utils.db import query_df, DB_PATH
+from utils.db import query_df, get_active_user_id, get_active_time_class
 
 st.set_page_config(page_title="Мониторинг", page_icon="📊", layout="wide")
-
 st.title("📊 Мониторинг динамики (Снапшоты)")
-st.markdown("Здесь сохраняется история твоих метрик. Каждый запуск `10_psych_rating.py` "
-            "создает новую точку на графике.")
+st.markdown(
+    "Здесь сохраняется история твоих метрик. Каждый запуск `10_psych_rating.py` "
+    "создает новую точку на графике."
+)
+
+uid = get_active_user_id()
+tc = get_active_time_class()
+st.caption(f"Активный пользователь: user_id={uid} | time_class={tc}")
 
 
 @st.cache_data(ttl=60)
-def load_monitoring_data():
-    """§D1: кэш на 60 сек, вместо глобального clear()."""
-    if not os.path.exists(DB_PATH):
-        return None, "DB_NOT_FOUND"
+def load_monitoring_data(uid_: int):
+    """
+    Возвращает (df | None, status).
+    status: OK / TABLE_NOT_FOUND / EMPTY / ERROR:<msg>
+    """
+    try:
+        df = query_df(
+            """
+            SELECT date, games, avg_my_rating, avg_opp_rating, perf_rating,
+                   acpl, game_r, speed_r, combined_r, delta,
+                   stddev_acpl, aggression, hunter_pct, notes
+            FROM monitoring_log
+            WHERE user_id = ?
+            ORDER BY date ASC
+            """,
+            (int(uid_),),
+        )
+    except Exception as e:
+        msg = str(e).lower()
+        if "no such table" in msg:
+            return None, "TABLE_NOT_FOUND"
+        return None, f"ERROR:{e}"
 
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-    cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='monitoring_log'")
-    if not cur.fetchone():
-        conn.close()
-        return None, "TABLE_NOT_FOUND"
-
-    cur.execute("SELECT * FROM monitoring_log ORDER BY date ASC")
-    cols = [d[0] for d in cur.description]
-    rows = [dict(zip(cols, row)) for row in cur.fetchall()]
-    conn.close()
-
-    if not rows:
+    if df is None or df.empty:
         return None, "EMPTY"
-    return pd.DataFrame(rows), "OK"
+    return df, "OK"
 
 
-df, status = load_monitoring_data()
-
-if status == "DB_NOT_FOUND":
-    st.error(f"⚠️ База данных не найдена: {DB_PATH}")
-    st.stop()
+df, status = load_monitoring_data(uid)
 
 if status == "TABLE_NOT_FOUND":
     st.warning("⚠️ Таблица `monitoring_log` не найдена в базе данных.")
-    st.info("💡 **Как исправить:** Запусти в терминале `python run.py --steps 3`, "
-            "чтобы создать таблицу, затем `python src/10_psych_rating.py` для первого снапшота.")
+    st.info(
+        "💡 **Как исправить:** Запусти в терминале `python run.py --steps 3`, "
+        "чтобы создать таблицу, затем `python src/10_psych_rating.py` для первого снапшота."
+    )
+    st.stop()
+
+if status.startswith("ERROR:"):
+    st.error(f"⚠️ Ошибка чтения monitoring_log: {status[6:]}")
     st.stop()
 
 if status == "EMPTY":
-    st.info("Таблица создана, но пока пуста. Запусти `python src/10_psych_rating.py`, "
-            "чтобы сделать первый снапшот.")
+    st.info(
+        "Таблица создана, но пока пуста. Запусти `python src/10_psych_rating.py`, "
+        "чтобы сделать первый снапшот."
+    )
     st.stop()
 
 # --- Данные есть ---
 df['date_str'] = df['date'].astype(str)
 
 if len(df) < 2:
-    st.info("📈 Пока сделан только 1 снапшот. Графики линий начнут рисоваться, "
-            "когда накопится хотя бы 2 дня.")
+    st.info(
+        "📈 Пока сделан только 1 снапшот. Графики линий начнут рисоваться, "
+        "когда накопится хотя бы 2 дня."
+    )
 
-# --- БЛОК 1: РЕЙТИНГИ ---
 st.subheader("📈 CombR, GameR, SpeedR")
 
 fig1 = go.Figure()
@@ -100,10 +119,11 @@ fig1.update_layout(xaxis_type='category', title="Динамика рейтинг
                    margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified")
 st.plotly_chart(fig1, use_container_width=True)
 
-# --- БЛОК 2: DELTA ---
 st.subheader("Δ (Delta): перекос в скорость или точность")
-st.caption("Идеал: от -30 до +30. Если столбик красный и высокий — ты медлишь "
-           "(риск цейтнота). Если падает вниз — суетишься.")
+st.caption(
+    "Идеал: от -30 до +30. Если столбик красный и высокий — ты медлишь "
+    "(риск цейтнота). Если падает вниз — суетишься."
+)
 
 df['delta_color'] = df['delta'].apply(lambda x: '#EF553B' if abs(x) > 30 else '#00CC96')
 
@@ -113,7 +133,7 @@ fig2 = go.Figure(data=[
         y=df['delta'],
         marker_color=df['delta_color'],
         text=df['delta'],
-        textposition='auto'
+        textposition='auto',
     )
 ])
 fig2.add_hline(y=30, line_dash="dash", line_color="orange",
@@ -124,7 +144,6 @@ fig2.update_layout(xaxis_type='category', title="Δ (GameR - SpeedR)",
                    margin=dict(l=0, r=0, t=30, b=0))
 st.plotly_chart(fig2, use_container_width=True)
 
-# --- БЛОК 3: STDDEV И АГРЕССИЯ ---
 st.subheader("🎯 Стабильность (StdDev) и Агрессия (Охотник/Защитник)")
 
 col1, col2 = st.columns(2)
@@ -151,21 +170,21 @@ with col2:
         title="Агрессия и % партий Охотника",
         yaxis=dict(title="Hunter Score"),
         yaxis2=dict(title="% Охотника", overlaying='y', side='right', range=[0, 100]),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
     )
     st.plotly_chart(fig4, use_container_width=True)
 
-# --- БЛОК 4: ТАБЛИЦА ---
 st.subheader("📋 История снапшотов")
 df_display = df.rename(columns={
     'date': 'Дата', 'games': 'Игр', 'avg_my_rating': 'Ср.Рейт',
     'avg_opp_rating': 'Ср.Соп', 'perf_rating': 'Perf', 'acpl': 'ACPL',
     'combined_r': 'CombR', 'delta': 'Δ', 'stddev_acpl': 'StdDev',
-    'aggression': 'Агрессия', 'hunter_pct': 'Охотник %', 'notes': 'Заметка'
+    'aggression': 'Агрессия', 'hunter_pct': 'Охотник %', 'notes': 'Заметка',
 })
 
 df_display['Дата'] = pd.to_datetime(df_display['Дата']).dt.strftime('%Y-%m-%d')
 
-st.dataframe(df_display[['Дата', 'Игр', 'Ср.Рейт', 'Ср.Соп', 'Perf', 'ACPL',
-                         'CombR', 'Δ', 'StdDev', 'Агрессия', 'Охотник %', 'Заметка']],
-             use_container_width=True, hide_index=True)
+cols = ['Дата', 'Игр', 'Ср.Рейт', 'Ср.Соп', 'Perf', 'ACPL',
+        'CombR', 'Δ', 'StdDev', 'Агрессия', 'Охотник %', 'Заметка']
+cols = [c for c in cols if c in df_display.columns]
+st.dataframe(df_display[cols], use_container_width=True, hide_index=True)

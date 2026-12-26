@@ -1,17 +1,17 @@
-# Домашняя работа: B01 (436 партий, Очки 54.9%)
+# Домашняя работа: B01 (440 партий, Очки 55.1%)
 # Игрок: Ayrat_1986 | user_id=1 | tc=bullet
 # ACPL: деб 33 / мит 59 / энд 41
 # Линия-убийца: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 Bg4 6.Be2 Nc6 7.h3 Bh5 (14 зевков)
 
-# Позиция 1: Ход 25, потеря 1000 CP | Твой ход: Nxf4 | Лучший: Rxf4
+# Позиция 1: Ход 21, потеря 1000 CP | Твой ход: Bh4 | Лучший: Nxg3
+Партия: https://www.chess.com/game/live/190842457754
+Разбор: https://lichess.org/analysis/standard/2k4r/ppp1bpp1/2n1p1b1/8/3PnP2/2P3QN/PP1B4/2KR4_b_-_-_4_21
+
+# Позиция 2: Ход 25, потеря 1000 CP | Твой ход: Nxf4 | Лучший: Rxf4
 Партия: https://www.chess.com/game/live/189966123978
 Разбор: https://lichess.org/analysis/standard/3rqr1k/1p4pp/bp6/4P1N1/5P2/1P1n4/P1Q3BP/R2R2K1_b_-_-_1_25
 
-# Позиция 2: Ход 42, потеря 1000 CP | Твой ход: Kh7 | Лучший: Rxb7
+# Позиция 3: Ход 42, потеря 1000 CP | Твой ход: Kh7 | Лучший: Rxb7
 Партия: https://www.chess.com/game/live/189652899090
 Разбор: https://lichess.org/analysis/standard/6k1/1Q3rp1/2p4p/2P5/3Bq3/2P1N2P/5PP1/6K1_b_-_-_2_42
-
-# Позиция 3: Ход 38, потеря 1000 CP | Твой ход: Re2 | Лучший: Rxg4+
-Партия: https://www.chess.com/game/live/189452768454
-Разбор: https://lichess.org/analysis/standard/4r3/2p3pp/1k5q/3Q4/1P3rB1/P2P1R2/2P5/R5K1_b_-_-_0_38
 

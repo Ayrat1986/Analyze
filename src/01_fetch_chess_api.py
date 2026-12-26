@@ -1,12 +1,11 @@
 # File: src/01_fetch_chess_api.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.9
-# Date: 2026-12-24
-# Изменения v25.9:
-#  - Мультипользовательская загрузка: --user-id (0=все активные), --time-class (bullet/blitz/rapid/correspondence).
-#  - max_base берётся из _common.max_base_for_time_class (bullet<=120с, blitz<=600с, rapid<=1800с).
-#  - get_games_from_cache помечает игры _user_id и _time_class для 02_analyze/03_migrate.
-#  - Убран verify=False (ASCII ca-bundle, fallback verify=True — §18).
+# Version: v26.0
+# Date: 2026-12-26
+# Изменения v26.0:
+#  - Упрощён выбор db_urls в main(): используется get_db_urls_for_user(uid)
+#    без запутанной конструкции any(... for r in ()).
+#  - Остальное без изменений (v25.9).
 # ============================================================
 from curl_cffi import requests
 import argparse
@@ -533,7 +532,7 @@ def main():
     max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
     print("=" * 60)
-    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v25.9, tc={tc_wanted})")
+    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v26.0, tc={tc_wanted})")
     print("=" * 60)
 
     if args.user_id > 0:
@@ -591,20 +590,7 @@ def main():
             print(f"⚠️ {username}: 0 партий в окне {tc_wanted}.")
             continue
 
-        db_urls = get_db_urls_for_user(uid) if any(
-            "user_id" in str(r) for r in ()
-        ) else db_urls_global
-        # Более точный список URL пользователя (если есть user_id в games)
-        try:
-            conn = sqlite3.connect(DB_FILE)
-            cols = {r[1] for r in conn.execute("PRAGMA table_info(games)").fetchall()}
-            if "user_id" in cols:
-                db_urls = {r[0] for r in conn.execute(
-                    "SELECT url FROM games WHERE url IS NOT NULL AND user_id=?", (uid,)
-                ).fetchall()}
-            conn.close()
-        except Exception:
-            db_urls = db_urls_global
+        db_urls = get_db_urls_for_user(uid)
 
         new_in_cache = [g for g in all_games if g.get("url") not in old_cache_urls]
         missing_in_db = [g for g in all_games if g.get("url") not in db_urls]
@@ -625,8 +611,6 @@ def main():
             "missing_in_db": len(missing_in_db),
             "fetched_at": datetime.now(timezone.utc).isoformat(),
         }
-        # Не даём old_cache_urls «съесть» новые игры других пользователей? URL уникальны по username/партии,
-        # поэтому обновляем old_cache_urls после каждого пользователя.
         for g in all_games:
             if g.get("url"):
                 old_cache_urls.add(g["url"])

@@ -1,14 +1,12 @@
 # File: src/00_data_quality.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.2
-# Date: 2026-12-24
-# Изменения v25.2:
-#  - Добавлены мультипользовательские проверки:
-#      check_multiuser_schema (users, owner id=1, schema_migrations,
-#        games.user_id/time_class, monitoring_log PK=(user_id,date))
-#      check_scope_breakdown (распределение партий по user_id/time_class).
-#  - CLI: --user-id (0=все), --time-class (all=все). Структурные проверки всегда.
-#  - Остальные проверки сохранены без изменения логики (по всей БД).
+# Version: v25.3
+# Date: 2026-12-26
+# Изменения v25.3:
+#  - FK-проверка blunders→games теперь composite: (user_id, game_url) → (user_id, url).
+#  - Дубликаты games и PGN считаются в разрезе user_id (если колонка есть).
+#  - check_multiuser_schema проверяет миграцию 002_multiuser_composite_keys и PK games=(user_id,url).
+#  - Остальное без изменений (v25.2).
 # ============================================================
 import argparse
 import json
@@ -127,10 +125,22 @@ def check_fk_integrity(chk: Checker, conn: sqlite3.Connection):
     cur.execute("SELECT COUNT(*) FROM blunders")
     total_blunders = cur.fetchone()[0]
 
-    cur.execute("""
-        SELECT COUNT(*) FROM blunders b
-        WHERE NOT EXISTS (SELECT 1 FROM games g WHERE g.url = b.game_url)
-    """)
+    b_cols = _table_cols(conn, "blunders")
+    g_cols = _table_cols(conn, "games")
+
+    if "user_id" in b_cols and "user_id" in g_cols:
+        cur.execute("""
+            SELECT COUNT(*) FROM blunders b
+            WHERE NOT EXISTS (
+                SELECT 1 FROM games g
+                WHERE g.user_id = b.user_id AND g.url = b.game_url
+            )
+        """)
+    else:
+        cur.execute("""
+            SELECT COUNT(*) FROM blunders b
+            WHERE NOT EXISTS (SELECT 1 FROM games g WHERE g.url = b.game_url)
+        """)
     orphans = cur.fetchone()[0]
 
     if orphans == 0:
@@ -144,30 +154,50 @@ def check_duplicates(chk: Checker, conn: sqlite3.Connection):
     cur.execute("SELECT COUNT(*) FROM games")
     n_games = cur.fetchone()[0]
 
-    cur.execute("""
-        SELECT COUNT(*) FROM (
-            SELECT url, COUNT(*) as cnt
-            FROM games GROUP BY url HAVING cnt > 1
-        )
-    """)
+    g_cols = _table_cols(conn, "games")
+    if "user_id" in g_cols:
+        cur.execute("""
+            SELECT COUNT(*) FROM (
+                SELECT user_id, url, COUNT(*) as cnt
+                FROM games GROUP BY user_id, url HAVING cnt > 1
+            )
+        """)
+    else:
+        cur.execute("""
+            SELECT COUNT(*) FROM (
+                SELECT url, COUNT(*) as cnt
+                FROM games GROUP BY url HAVING cnt > 1
+            )
+        """)
     dups = cur.fetchone()[0]
 
     if dups == 0:
         chk.ok(f"Уникальность games: {n_games} партий, 0 дубликатов")
     else:
-        chk.fail(f"Найдено {dups} дубликатов url в games")
+        chk.fail(f"Найдено {dups} дубликатов (user_id, url) в games")
 
 
 def check_duplicate_pgn(chk: Checker, conn: sqlite3.Connection):
     cur = conn.cursor()
-    cur.execute("""
-        SELECT COUNT(*) FROM (
-            SELECT pgn, COUNT(*) as cnt
-            FROM games
-            WHERE pgn IS NOT NULL AND pgn != ''
-            GROUP BY pgn HAVING cnt > 1
-        )
-    """)
+    g_cols = _table_cols(conn, "games")
+    if "user_id" in g_cols:
+        cur.execute("""
+            SELECT COUNT(*) FROM (
+                SELECT user_id, pgn, COUNT(*) as cnt
+                FROM games
+                WHERE pgn IS NOT NULL AND pgn != ''
+                GROUP BY user_id, pgn HAVING cnt > 1
+            )
+        """)
+    else:
+        cur.execute("""
+            SELECT COUNT(*) FROM (
+                SELECT pgn, COUNT(*) as cnt
+                FROM games
+                WHERE pgn IS NOT NULL AND pgn != ''
+                GROUP BY pgn HAVING cnt > 1
+            )
+        """)
     dups = cur.fetchone()[0]
     if dups == 0:
         chk.ok("Дубликаты PGN: 0 (все партии уникальны)")
@@ -309,13 +339,14 @@ def check_multiuser_schema(chk: Checker, conn: sqlite3.Connection):
         chk.fail("multiuser: users есть, но нет владельца id=1 provider='local'")
 
     if _table_exists(conn, "schema_migrations"):
-        row = conn.execute(
-            "SELECT 1 FROM schema_migrations WHERE id='001_multiuser_time_class'"
-        ).fetchone()
-        if row:
-            chk.ok("multiuser: миграция 001_multiuser_time_class применена")
-        else:
-            chk.warn("multiuser: миграция 001_multiuser_time_class не отмечена в schema_migrations")
+        for mig in ("001_multiuser_time_class", "002_multiuser_composite_keys"):
+            row = conn.execute(
+                "SELECT 1 FROM schema_migrations WHERE id=?", (mig,)
+            ).fetchone()
+            if row:
+                chk.ok(f"multiuser: миграция {mig} применена")
+            else:
+                chk.warn(f"multiuser: миграция {mig} не отмечена в schema_migrations")
     else:
         chk.warn("multiuser: таблица schema_migrations отсутствует")
 
@@ -327,6 +358,14 @@ def check_multiuser_schema(chk: Checker, conn: sqlite3.Connection):
     else:
         missing = [c for c in ("user_id", "time_class") if c not in g_cols]
         chk.fail(f"multiuser: в games отсутствуют колонки {missing}")
+
+    if _table_exists(conn, "games"):
+        info = conn.execute("PRAGMA table_info(games)").fetchall()
+        pk_cols = [str(r[1]) for r in sorted(info, key=lambda x: x[5]) if int(r[5]) > 0]
+        if pk_cols == ["user_id", "url"]:
+            chk.ok("multiuser: games PK = (user_id, url)")
+        else:
+            chk.warn(f"multiuser: games PK = {pk_cols} (ожидается (user_id, url))")
 
     if has_uid:
         bad_uid = conn.execute(
@@ -395,7 +434,7 @@ def main():
     args = parser.parse_args()
 
     print("=" * 60)
-    print(" 00_data_quality.py — Кросс-проверки целостности (v25.2)")
+    print(" 00_data_quality.py — Кросс-проверки целостности (v25.3)")
     print("=" * 60)
     print()
 
@@ -427,7 +466,7 @@ def main():
     os.makedirs(REPORTS_DIR, exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as f:
         f.write("=" * 60 + "\n")
-        f.write(" DATA QUALITY REPORT (v25.2)\n")
+        f.write(" DATA QUALITY REPORT (v25.3)\n")
         f.write("=" * 60 + "\n\n")
         for m in chk.messages:
             clean = m

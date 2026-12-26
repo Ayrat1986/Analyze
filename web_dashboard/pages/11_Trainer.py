@@ -1,7 +1,10 @@
 # ============================================================
-# web_dashboard/pages/11_Trainer.py (v29.5)
-# FIX: Разделение клика и перетаскивания на телефоне.
-# NEW: Зеленая подсветка поля назначения.
+# web_dashboard/pages/11_Trainer.py (v30.0, multi-user scope)
+# Date: 2026-12-26
+# Изменения:
+#  - SQL в табе «Худшие зевки» → query_df_scoped(alias="g") + composite join.
+#  - trainer_db.* — без изменений (см. trainer_db.py).
+#  - Остальное (JS-движок, вкладки, рендер) — как в v29.5.
 # ============================================================
 import sys
 import os
@@ -13,15 +16,27 @@ import streamlit.components.v1 as components
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC_DIR = os.path.join(BASE_DIR, "src")
-if BASE_DIR not in sys.path: sys.path.insert(0, BASE_DIR)
-if SRC_DIR not in sys.path: sys.path.insert(0, SRC_DIR)
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+if SRC_DIR not in sys.path:
+    sys.path.insert(0, SRC_DIR)
 
-from utils.db import query_df, cutoff_ts
+from utils.db import (
+    query_df,
+    query_df_scoped,
+    cutoff_ts,
+    get_active_user_id,
+    get_active_time_class,
+)
 from utils import trainer_db
 from analysis.trainer.smart_deck import generate_smart_deck
 
 st.set_page_config(page_title="Тренажёр", page_icon="🎯", layout="wide")
 st.title("🎯 Тренажёр (Daily Trainer)")
+
+uid = get_active_user_id()
+tc = get_active_time_class()
+st.caption(f"Активный пользователь: user_id={uid} | time_class={tc}")
 
 trainer_db.ensure_table()
 
@@ -41,9 +56,10 @@ with st.sidebar:
     board_size = st.slider("Размер доски (px)", 250, 800, 320, 10)
     target_moves = st.slider("Ходов для решения задачи", 1, 5, 3)
 
+
 def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max_moves: int = 3, is_endgame: bool = False) -> str:
     fen_json = json.dumps(fen)
-    
+
     valid_best_move = None
     try:
         b = chess.Board(fen)
@@ -52,12 +68,12 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                 valid_best_move = best_move_uci
     except Exception:
         pass
-        
+
     best_move_js = json.dumps(valid_best_move) if valid_best_move else "null"
     turn = fen.split()[1] if len(fen.split()) > 1 else 'w'
     orientation = 'white' if turn == 'w' else 'black'
     is_endgame_js = "true" if is_endgame else "false"
-    
+
     html = f"""
     <!DOCTYPE html>
     <html>
@@ -77,8 +93,6 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
             .controls {{ margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }}
             button {{ padding: 6px 12px; font-size: 14px; cursor: pointer; border-radius: 4px; border: 1px solid #ccc; background: #f8f9fa; }}
             button:hover {{ background: #e2e6ea; }}
-            
-            /* Стили для подсветки */
             .highlight-from {{ box-shadow: inset 0 0 3px 3px rgba(255, 255, 0, 0.8) !important; }}
             .highlight-to {{ box-shadow: inset 0 0 3px 3px rgba(0, 255, 0, 0.8) !important; }}
         </style>
@@ -92,28 +106,25 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
             <button onclick="showBest()" style="background: #d4edda; border-color: #c3e6cb;">✅ Показать лучший</button>
         </div>
         <div class="status" id="status">Загрузка движка...</div>
-        
+
         <script>
             var game = new Chess({fen_json});
             var dbBestMove = {best_move_js};
             var board = null;
             var stockfish = null;
-            
             var originalTurn = game.turn();
             var userMovesCount = 0;
             var targetMoves = {max_moves};
             var isEndgame = {is_endgame_js};
             var taskSolved = false;
-            
             var sfState = 'idle';
             var engineBestMove = null;
             var bestEvalBefore = null;
             var altEvalAfter = null;
-            
             var selectedSquare = null;
             var touchStartX = 0;
             var touchStartY = 0;
-            
+
             $(document).ready(function() {{
                 board = Chessboard('board-container', {{
                     draggable: true,
@@ -123,24 +134,23 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                     onDragStart: function(source, piece, position, orientation) {{
                         if (game.game_over() || sfState === 'bot_reply' || sfState === 'check_alt' || taskSolved) return false;
                         if ((game.turn() === 'w' && piece.search(/^b/) !== -1) || (game.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
-                        clearHighlights(); // Сбрасываем клики при начале перетаскивания
+                        clearHighlights();
                     }},
                     onDrop: function(source, target) {{
                         if (sfState === 'bot_reply' || sfState === 'check_alt' || taskSolved) return 'snapback';
                         var move = game.move({{ from: source, to: target, promotion: 'q' }});
                         if (move === null) return 'snapback';
                         clearHighlights();
-                        $('.square-' + target).addClass('highlight-to'); // Подсветка прибытия
+                        $('.square-' + target).addClass('highlight-to');
                         processMove(move);
                     }},
                     onSnapEnd: function() {{
                         board.position(game.fen());
                     }}
                 }});
-                
-                // --- ЛОГИКА КЛИКА/ТАПА ---
+
                 var touchStartX = 0, touchStartY = 0;
-                
+
                 $('#board-container').on('touchstart mousedown', '.square-55d63', function(e) {{
                     if (e.type === 'mousedown' && e.which !== 1) return;
                     if (e.type === 'touchstart') {{
@@ -154,7 +164,7 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                 $('#board-container').on('touchend mouseup', '.square-55d63', function(e) {{
                     if (e.type === 'mouseup' && e.which !== 1) return;
                     if (sfState === 'bot_reply' || sfState === 'check_alt' || taskSolved) return;
-                    
+
                     var dx = 0, dy = 0;
                     if (e.type === 'touchend') {{
                         var t = e.originalEvent.changedTouches[0];
@@ -163,7 +173,6 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                         dx = e.pageX - touchStartX; dy = e.pageY - touchStartY;
                     }}
 
-                    // Если сдвиг меньше 10 пикселей — это КЛИК, а не перетаскивание
                     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {{
                         var classes = $(this).attr('class').split(' ');
                         var sqClass = classes.find(c => c.startsWith('square-') && c !== 'square-55d63');
@@ -174,7 +183,6 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                         }}
                     }}
                 }});
-                // -------------------------
 
                 fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js')
                     .then(response => response.blob())
@@ -184,19 +192,19 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                         stockfish.onmessage = function(event) {{
                             var msg = event.data;
                             if (typeof msg !== 'string') return;
-                            
+
                             if (msg.indexOf('info depth') !== -1) {{
                                 var scoreCpMatch = msg.match(/score cp (-?\\d+)/);
                                 var scoreMateMatch = msg.match(/score mate (-?\\d+)/);
                                 var pvMatch = msg.match(/ pv (.*)/);
-                                
+
                                 var score = null;
                                 if (scoreCpMatch) score = parseInt(scoreCpMatch[1]);
                                 else if (scoreMateMatch) {{
                                     var m = parseInt(scoreMateMatch[1]);
                                     score = (m > 0 ? 10000 - m : -10000 - m);
                                 }}
-                                
+
                                 if (sfState === 'eval_player_turn') {{
                                     if (score !== null) bestEvalBefore = score;
                                     if (pvMatch) engineBestMove = pvMatch[1].trim().split(' ')[0];
@@ -204,18 +212,18 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                                     if (score !== null) altEvalAfter = score;
                                 }}
                             }}
-                            
+
                             if (msg.indexOf('bestmove') === 0) {{
                                 var bm = msg.split(' ')[1];
-                                
+
                                 if (sfState === 'eval_player_turn') {{
                                     if (!engineBestMove && bm && bm !== '(none)') engineBestMove = bm;
                                     sfState = 'idle';
-                                }} 
+                                }}
                                 else if (sfState === 'check_alt') {{
                                     var playerEvalAfter = (altEvalAfter !== null) ? -altEvalAfter : null;
                                     var isGoodAlt = (bestEvalBefore !== null && playerEvalAfter !== null && (bestEvalBefore - playerEvalAfter) <= 60);
-                                    
+
                                     if (isGoodAlt) {{
                                         acceptPlayerMove('✅ Хороший ход!');
                                     }} else {{
@@ -226,16 +234,15 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                                         clearHighlights();
                                         startPlayerTurnEval();
                                     }}
-                                }} 
+                                }}
                                 else if (sfState === 'bot_reply') {{
                                     if (bm && bm !== '(none)') {{
                                         var botMove = game.move({{ from: bm.substring(0,2), to: bm.substring(2,4), promotion: 'q' }});
                                         board.position(game.fen());
                                         clearHighlights();
-                                        // Подсветка хода бота
-                                        if(botMove) $('.square-' + bm.substring(2,4)).addClass('highlight-to');
+                                        if (botMove) $('.square-' + bm.substring(2,4)).addClass('highlight-to');
                                     }}
-                                    
+
                                     if (game.game_over()) {{
                                         taskSolved = true;
                                         sfState = 'idle';
@@ -260,7 +267,7 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
 
             function handleSquareTap(square) {{
                 var piece = game.get(square);
-                
+
                 if (!selectedSquare) {{
                     if (piece && piece.color === game.turn()) {{
                         selectedSquare = square;
@@ -271,14 +278,14 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
                         clearHighlights();
                         return;
                     }}
-                    
+
                     var move = game.move({{ from: selectedSquare, to: square, promotion: 'q' }});
                     if (move) {{
                         board.position(game.fen());
                         var fromSq = selectedSquare;
                         clearHighlights();
-                        $('.square-' + fromSq).addClass('highlight-from'); // Оставляем подсветку откуда
-                        $('.square-' + square).addClass('highlight-to');   // И куда
+                        $('.square-' + fromSq).addClass('highlight-from');
+                        $('.square-' + square).addClass('highlight-to');
                         processMove(move);
                     }} else {{
                         if (piece && piece.color === game.turn()) {{
@@ -294,14 +301,14 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
 
             function processMove(move) {{
                 var moveUci = move.from + move.to + (move.promotion || '');
-                
+
                 if (isEndgame) {{
                     acceptPlayerMove('Ход сделан.');
                     return;
                 }}
-                
+
                 var activeBest = (userMovesCount === 0 && dbBestMove) ? dbBestMove : engineBestMove;
-                
+
                 if ((activeBest && moveUci === activeBest) || (engineBestMove && moveUci === engineBestMove)) {{
                     acceptPlayerMove('✅ Отлично!');
                 }} else if (stockfish) {{
@@ -329,15 +336,15 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
 
             function acceptPlayerMove(msgText) {{
                 userMovesCount++;
-                dbBestMove = null; 
-                
+                dbBestMove = null;
+
                 if (!isEndgame && (userMovesCount >= targetMoves || game.game_over())) {{
                     taskSolved = true;
                     sfState = 'idle';
                     $('#status').html('<span class="task-complete">🎉 Задача решена (' + userMovesCount + '/' + targetMoves + ')! Жми "Решено" справа.</span>');
                     return;
                 }}
-                
+
                 $('#status').text(msgText + ' Бот отвечает... (' + userMovesCount + '/' + (isEndgame ? '∞' : targetMoves) + ')').removeClass('wrong').addClass('correct');
                 sfState = 'bot_reply';
                 if (stockfish) {{
@@ -350,14 +357,14 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
             function undoMove() {{
                 if (taskSolved) return;
                 if (game.history().length === 0) return;
-                
-                game.undo(); 
+
+                game.undo();
                 if (game.turn() !== originalTurn && game.history().length > 0) {{
                     game.undo();
                 }}
                 if (userMovesCount > 0) userMovesCount--;
                 if (userMovesCount === 0) dbBestMove = {best_move_js};
-                
+
                 board.position(game.fen());
                 clearHighlights();
                 $('#status').text('Сделай ход (' + (userMovesCount + 1) + ' из ' + targetMoves + ')').removeClass('correct wrong task-complete');
@@ -417,11 +424,12 @@ def render_smart_board(fen: str, best_move_uci: str = None, size: int = 320, max
     """
     return html
 
+
 def render_single_task(task_type: str, fen: str, title: str, subtitle: str, best_move: str = None, is_endgame: bool = False):
     h = trainer_db.task_hash(task_type, fen)
     st.markdown(f"### {title}")
     st.caption(subtitle)
-    
+
     c1, c2 = st.columns([1, 1])
     with c1:
         best_uci = None
@@ -434,23 +442,26 @@ def render_single_task(task_type: str, fen: str, title: str, subtitle: str, best
                     if chess.Move.from_uci(str(best_move)) in b.legal_moves:
                         best_uci = str(best_move)
             except Exception:
-                best_uci = None 
-                
-        components.html(render_smart_board(fen, best_uci, size=board_size, max_moves=target_moves, is_endgame=is_endgame), height=board_size + 120)
-        
+                best_uci = None
+
+        components.html(
+            render_smart_board(fen, best_uci, size=board_size, max_moves=target_moves, is_endgame=is_endgame),
+            height=board_size + 120,
+        )
+
     with c2:
         if is_endgame:
             st.info("💡 Режим Эндшпиля: разыграй позицию против движка без ограничения по ходам.")
         else:
             st.info(f"💡 Цель — сделать серию из **{target_moves}** сильных ходов подряд против Stockfish.")
         st.code(fen, language="text")
-        
+
         if st.button("🔬 Открыть позицию в Анализаторе", key=f"open_{h}", use_container_width=True):
             st.session_state["analyze_fen"] = fen
             st.session_state["analyze_pgn"] = None
             st.session_state["input_value"] = fen
             st.switch_page("pages/6_Analysis.py")
-            
+
         st.divider()
         c_solved, c_failed, c_skip = st.columns(3)
         with c_solved:
@@ -466,6 +477,7 @@ def render_single_task(task_type: str, fen: str, title: str, subtitle: str, best
                 trainer_db.mark_skipped(task_type, fen)
                 st.rerun()
 
+
 # --- ВКЛАДКИ ---
 tab1, tab2, tab3, tab4 = st.tabs([
     "📚 Умная Колода", "🔥 Худшие зевки", "🛡️ Эндшпиль", "🗄️ Архив"
@@ -475,30 +487,55 @@ with tab1:
     if not os.path.exists(SMART_DECK_CSV):
         st.warning("Колода ещё не сгенерирована.")
         if st.button("🔄 Сгенерировать колоду сейчас"):
-            with st.spinner("Анализируем базу..."): generate_smart_deck()
+            with st.spinner("Анализируем базу..."):
+                generate_smart_deck()
             st.rerun()
     else:
         df = pd.read_csv(SMART_DECK_CSV)
-        if df.empty: st.success("🎉 Нет грубых зевков.")
+        if df.empty:
+            st.success("🎉 Нет грубых зевков.")
         else:
             visible = df[~df["fen"].isin(trainer_db.get_active_fens("smart_deck"))]
-            if visible.empty: st.success("✅ Все задачи решены!")
+            if visible.empty:
+                st.success("✅ Все задачи решены!")
             else:
                 r = visible.iloc[0]
                 st.markdown(f"**Осталось: {len(visible)} из {len(df)}**")
-                render_single_task("smart_deck", r["fen"], f"{r['white'][:15]} vs {r['black'][:15]}", f"Ход {r['move_num']}, потеря {r['loss_cp']} CP", best_move=r["best_move"])
+                render_single_task(
+                    "smart_deck", r["fen"],
+                    f"{r['white'][:15]} vs {r['black'][:15]}",
+                    f"Ход {r['move_num']}, потеря {r['loss_cp']} CP",
+                    best_move=r["best_move"],
+                )
 
 with tab2:
     ts = cutoff_ts(365)
-    worst = query_df(f"SELECT b.fen_before, b.move_num, b.loss_cp, b.best_move_uci, b.pattern_tag, g.white, g.black FROM blunders b JOIN games g ON g.url = b.game_url WHERE g.is_lag=0 AND g.is_cheater=0 AND b.is_my_blunder=1 AND b.is_berserk=0 AND b.is_instant=0 AND b.fen_before IS NOT NULL AND b.fen_before != '' AND g.end_time >= ? ORDER BY b.loss_cp DESC LIMIT 50", (ts,))
-    if worst.empty: st.info("Нет зевков.")
+    worst = query_df_scoped("""
+        SELECT b.fen_before, b.move_num, b.loss_cp, b.best_move_uci, b.pattern_tag,
+               g.white, g.black
+        FROM blunders b JOIN games g ON g.user_id = b.user_id AND g.url = b.game_url
+        WHERE g.is_lag=0 AND g.is_cheater=0 AND b.is_my_blunder=1
+          AND b.is_berserk=0 AND b.is_instant=0
+          AND b.fen_before IS NOT NULL AND b.fen_before != ''
+          AND g.end_time >= ? AND {scope}
+        ORDER BY b.loss_cp DESC LIMIT 50
+    """, (ts,), alias="g")
+
+    if worst.empty:
+        st.info("Нет зевков.")
     else:
         visible = worst[~worst["fen_before"].isin(trainer_db.get_active_fens("worst"))]
-        if visible.empty: st.success("✅ Все решены!")
+        if visible.empty:
+            st.success("✅ Все решены!")
         else:
             r = visible.iloc[0]
             st.markdown(f"**Осталось: {len(visible)} из {len(worst)}**")
-            render_single_task("worst", r["fen_before"], f"{r['white'][:15]} vs {r['black'][:15]}", f"Ход {r['move_num']}, потеря {r['loss_cp']} CP", best_move=r["best_move_uci"])
+            render_single_task(
+                "worst", r["fen_before"],
+                f"{r['white'][:15]} vs {r['black'][:15]}",
+                f"Ход {r['move_num']}, потеря {r['loss_cp']} CP",
+                best_move=r["best_move_uci"],
+            )
 
 with tab3:
     endgame_path = os.path.join(REPORTS_DIR, "training", "endgame_positions.csv")
@@ -506,14 +543,26 @@ with tab3:
         eg_df = pd.read_csv(endgame_path)
         if not eg_df.empty:
             visible = eg_df[~eg_df["fen"].isin(trainer_db.get_active_fens("endgame"))]
-            if visible.empty: st.success("✅ Все решены!")
+            if visible.empty:
+                st.success("✅ Все решены!")
             else:
                 r = visible.iloc[0]
-                match_names = query_df("SELECT white, black FROM games WHERE url=?", (r['url'],))
-                match_str = f"{match_names.iloc[0]['white']} vs {match_names.iloc[0]['black']}" if not match_names.empty else "Партия"
+                match_names = query_df_scoped(
+                    "SELECT white, black FROM games WHERE url = ? AND {scope}",
+                    (r['url'],),
+                )
+                match_str = (
+                    f"{match_names.iloc[0]['white']} vs {match_names.iloc[0]['black']}"
+                    if not match_names.empty else "Партия"
+                )
                 st.markdown(f"**Осталось: {len(visible)} из {len(eg_df)}**")
-                render_single_task("endgame", r["fen"], match_str, f"ACPL {r['acpl_endgame']:.0f}", best_move=None, is_endgame=True)
-    else: st.warning("Файл эндшпиля не найден.")
+                render_single_task(
+                    "endgame", r["fen"], match_str,
+                    f"ACPL {r['acpl_endgame']:.0f}",
+                    best_move=None, is_endgame=True,
+                )
+    else:
+        st.warning("Файл эндшпиля не найден.")
 
 with tab4:
     st.subheader("🗄️ Архив решённых задач")

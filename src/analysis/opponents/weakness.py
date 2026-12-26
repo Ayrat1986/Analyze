@@ -1,20 +1,43 @@
-# ============================================================
-# analysis/opponents/weakness.py (v25.0)
-# §4 (уточнение): opponent_deep анализирует ТОЛЬКО тех,
-# кто в crushed_by.txt. Ищем паттерны, как они нас ломают.
+# File: src/analysis/opponents/weakness.py
+# Repo: Ayrat1986/Analyze
+# Version: v29.1
+# Date: 2026-12-24
+# Изменения v29.1:
+#  - report_opponent_weakness вызывает _style_csv(user_id, time_class) —
+#    чтобы CSV выбирался под текущего пользователя/контроль, а не всегда владельца.
+#  - Остальное как в v29.0 (report_crushed_by / report_opponent_deep уже с scope).
 # ============================================================
 import os
-from .common import _conn, _style_csv, REPORTS_DIR, PLAYER
+from .common import (
+    _conn,
+    _style_csv,
+    REPORTS_DIR,
+    PLAYER,
+    get_scope,
+    OWNER_USER_ID,
+    DEFAULT_TIME_CLASS,
+    validate_time_class,
+)
 
 
-def report_opponent_weakness():
-    conn = _conn(); cur = conn.cursor()
+def report_opponent_weakness(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "opponent_weakness.txt")
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT acpl_opponent_total, won FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND acpl_opponent_total > 0
-    """)
+        WHERE {clause} AND acpl_opponent_total > 0
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
     groups = {
         "ACPL < 60 (сильный)":       {"n": 0, "w": 0},
@@ -23,20 +46,30 @@ def report_opponent_weakness():
         "ACPL > 90 (очень слабый)":  {"n": 0, "w": 0},
     }
     for acpl, won in rows:
-        if acpl < 60: k = "ACPL < 60 (сильный)"
-        elif acpl < 75: k = "ACPL 60-75 (средний)"
-        elif acpl < 90: k = "ACPL 75-90 (слабый)"
-        else: k = "ACPL > 90 (очень слабый)"
+        if acpl < 60:
+            k = "ACPL < 60 (сильный)"
+        elif acpl < 75:
+            k = "ACPL 60-75 (средний)"
+        elif acpl < 90:
+            k = "ACPL 75-90 (слабый)"
+        else:
+            k = "ACPL > 90 (очень слабый)"
         groups[k]["n"] += 1
         if won:
             groups[k]["w"] += 1
 
-    styles = _style_csv()
+    # v29.1: CSV выбирается под (user_id, time_class)
+    styles = _style_csv(user_id=user_id, time_class=tc)
 
     with open(path, "w", encoding="utf-8") as f:
         def w(line=""):
-            print(line); f.write(line + "\n")
-        w("=" * 60); w(" OPPONENT WEAKNESS"); w("=" * 60)
+            print(line)
+            f.write(line + "\n")
+
+        w("=" * 60)
+        w(" OPPONENT WEAKNESS")
+        w("=" * 60)
+        w(f"user_id={user_id} | time_class={tc}")
         w("📊 ПО ACPL СОПЕРНИКА (чем выше ACPL соперника — тем он слабее):")
         for k, d in groups.items():
             if d["n"] == 0:
@@ -57,14 +90,23 @@ def report_opponent_weakness():
         else:
             w("⚠️ opponent_style.csv не найден. Запусти 04_export_csv.py.")
 
-    conn.close(); print(f"\n✅ {path}")
+    conn.close()
+    print(f"\n✅ {path}")
 
 
-def report_crushed_by():
-    conn = _conn(); cur = conn.cursor()
+def report_crushed_by(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "crushed_by.txt")
 
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT opp_username,
                ROUND(AVG(opp_rating)) as rating,
                COUNT(*) as games,
@@ -73,19 +115,26 @@ def report_crushed_by():
                ROUND(AVG(acpl_opponent_total), 1) as opp_acpl,
                (CAST(SUM(won) AS REAL) + 0.5 * SUM(draw)) / COUNT(*) AS my_score
         FROM games
-        WHERE is_lag=0 AND is_cheater=0
+        WHERE {clause}
           AND opp_username IS NOT NULL AND opp_username != ''
         GROUP BY opp_username
         HAVING games >= 5
            AND (CAST(SUM(won) AS REAL) + 0.5 * SUM(draw)) / games < 0.30
         ORDER BY games DESC
-    """)
+        """,
+        scope_params,
+    )
     rows = cur.fetchall()
 
     with open(path, "w", encoding="utf-8") as f:
         def w(line=""):
-            print(line); f.write(line + "\n")
-        w("=" * 60); w(" 🩸 ТЕ, КТО СИЛЬНЕЕ (score < 30%)"); w("=" * 60)
+            print(line)
+            f.write(line + "\n")
+
+        w("=" * 60)
+        w(" 🩸 ТЕ, КТО СИЛЬНЕЕ (score < 30%)")
+        w("=" * 60)
+        w(f"user_id={user_id} | time_class={tc}")
         w("Критерий: ты набираешь < 30% очков за >= 5 партий.")
         w()
         if not rows:
@@ -108,32 +157,47 @@ def report_crushed_by():
             w("  • Ищи паттерн: один и тот же дебют? один и тот же тип ошибки?")
             w("  • Не пытайся 'победить их в их игре' — меняй дебют или план.")
 
-    conn.close(); print(f"\n✅ {path}")
+    conn.close()
+    print(f"\n✅ {path}")
 
 
-def report_opponent_deep():
+def report_opponent_deep(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
     """
     v25.0 (уточнение §4): анализируем ТОЛЬКО тех, кто в crushed_by.
     Цель — раскрыть, где они видят наши слабые стороны (дебюты, тип позиции).
     """
-    conn = _conn(); cur = conn.cursor()
+    tc = validate_time_class(time_class)
+    clause, scope_params = get_scope(user_id, tc)
+
+    conn = _conn()
+    cur = conn.cursor()
     path = os.path.join(REPORTS_DIR, "opponent_deep.txt")
 
-    # 1. Сначала получаем список тех, кто нас ломает
-    cur.execute("""
+    cur.execute(
+        f"""
         SELECT opp_username, COUNT(*) as g, SUM(won) as w, SUM(draw) as d
         FROM games
-        WHERE is_lag=0 AND is_cheater=0 AND opp_username IS NOT NULL AND opp_username != ''
+        WHERE {clause} AND opp_username IS NOT NULL AND opp_username != ''
         GROUP BY opp_username
         HAVING g >= 5 AND (CAST(SUM(won) AS REAL) + 0.5 * SUM(draw)) / g < 0.30
         ORDER BY g DESC
-    """)
+        """,
+        scope_params,
+    )
     crushed = cur.fetchall()
 
     with open(path, "w", encoding="utf-8") as f:
         def w(line=""):
-            print(line); f.write(line + "\n")
-        w("=" * 60); w(" 🩸 РАЗБОР ТЕХ, КТО РАСКАЛЫВАЕТ"); w("=" * 60)
+            print(line)
+            f.write(line + "\n")
+
+        w("=" * 60)
+        w(" 🩸 РАЗБОР ТЕХ, КТО РАСКАЛЫВАЕТ")
+        w("=" * 60)
+        w(f"user_id={user_id} | time_class={tc}")
         w("Анализ только соперников из crushed_by.txt (score < 30%).")
         w("Ищем паттерн: в каких дебютах они ломают твою игру?\n")
 
@@ -152,16 +216,18 @@ def report_opponent_deep():
             w(f"♟️ {opp} ({g} партий, Score {score:.0f}%)")
             w("  Дебюты, где он тебя ломает:")
 
-            # Ищем дебюты, где score против него < 30%
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT opening, COUNT(*) as g, SUM(won) as w, SUM(draw) as d
                 FROM games
-                WHERE opp_username = ? AND is_lag=0 AND is_cheater=0
+                WHERE {clause} AND opp_username = ?
                   AND opening IS NOT NULL AND opening != ''
                 GROUP BY opening
                 HAVING g >= 2 AND (CAST(SUM(won) AS REAL) + 0.5 * SUM(draw)) / g < 0.30
                 ORDER BY g DESC
-            """, (opp,))
+                """,
+                (*scope_params, opp),
+            )
             bad_openings = cur.fetchall()
 
             if bad_openings:
@@ -171,15 +237,18 @@ def report_opponent_deep():
             else:
                 w("    (нет явно слабых дебютов — проблема в миттельшпиле)")
 
-            # Средний финальный перевес (по eval_final)
-            cur.execute("""
+            cur.execute(
+                f"""
                 SELECT AVG(eval_final) FROM games
-                WHERE opp_username = ? AND is_lag=0 AND is_cheater=0
-            """, (opp,))
+                WHERE {clause} AND opp_username = ?
+                """,
+                (*scope_params, opp),
+            )
             avg_eval = cur.fetchone()[0]
             if avg_eval is not None and avg_eval < -200:
                 w(f"  📉 Средний финальный перевес: {avg_eval/100:.1f} "
                   f"(ты часто доминируешь в начале)")
             w()
 
-    conn.close(); print(f"\n✅ {path}")
+    conn.close()
+    print(f"\n✅ {path}")

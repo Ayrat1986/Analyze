@@ -1,27 +1,33 @@
 # ============================================================
-# web_dashboard/pages/5_Blunders.py (v27.1)
-# FIX: Убраны эмодзи из st.radio (баг исчезновения текста).
-# FIX: Убран текст из шапки файла, вызывавший SyntaxError.
+# web_dashboard/pages/5_Blunders.py (v28.0, multi-user scope)
+# Date: 2026-12-26
+# Изменения:
+#  - Все SQL с JOIN blunders↔games → query_df_scoped(alias="g")
+#    + composite join (g.user_id = b.user_id AND g.url = b.game_url).
+#  - В подзапросы к trainer_progress добавлен фильтр user_id = ?.
+#  - trainer_db.* — без изменений (см. отдельную правку trainer_db.py).
 # ============================================================
 import sys
 import os
 import shutil
 
-# --- ЖЕСТКИЙ СБРОС КЭША PYTHON ---
+
 def clear_pycache(start_path):
     for root, dirs, files in os.walk(start_path):
         for d in dirs:
             if d == '__pycache__':
                 shutil.rmtree(os.path.join(root, d), ignore_errors=True)
 
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC_DIR = os.path.join(BASE_DIR, "src")
 clear_pycache(SRC_DIR)
 clear_pycache(os.path.dirname(os.path.abspath(__file__)))
-# ---------------------------------
 
-if BASE_DIR not in sys.path: sys.path.insert(0, BASE_DIR)
-if SRC_DIR not in sys.path: sys.path.insert(0, SRC_DIR)
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+if SRC_DIR not in sys.path:
+    sys.path.insert(0, SRC_DIR)
 
 import streamlit as st
 import pandas as pd
@@ -33,26 +39,34 @@ import io
 import re
 import streamlit.components.v1 as components
 import plotly.express as px
-from utils.db import query_df, cutoff_ts
+
+from utils.db import (
+    query_df,
+    query_df_scoped,
+    cutoff_ts,
+    get_active_user_id,
+    get_active_time_class,
+)
 from utils import trainer_db
 from utils.chess_vis import render_board_html, fen_before_move, get_best_move_san
 
 st.set_page_config(page_title="Зевки и Колода", page_icon="⚠️", layout="wide")
 st.title("⚠️ Разбор зевков и Тренировка")
 
+uid = get_active_user_id()
+tc = get_active_time_class()
+st.caption(f"Активный пользователь: user_id={uid} | time_class={tc}")
+
 trainer_db.ensure_table()
 
-# ============================================================
-# БОКОВАЯ ПАНЕЛЬ (Навигация + Фильтры)
-# ============================================================
 with st.sidebar:
     st.header("🧭 Навигация")
     view_mode = st.radio(
-        "Раздел:", 
+        "Раздел:",
         ["Разбор зевков", "Колода на сегодня", "Тактические угрозы", "Архив"],
-        label_visibility="collapsed"
+        label_visibility="collapsed",
     )
-    
+
     st.divider()
     st.header("⚙️ Фильтры")
     days = st.slider("Период (дней)", 7, 365, 90, 1)
@@ -60,22 +74,24 @@ with st.sidebar:
     phases = st.selectbox("Фаза", ["Все", "Дебют (1-10)", "Миттельшпиль (11-30)", "Эндшпиль (31+)"])
     only_critical = st.checkbox("Только 'час X' (10-15 ход)", value=False)
     only_missed_threat = st.checkbox("Только пропущенные угрозы", value=False)
-    
+
     st.divider()
     board_size = st.slider("Размер главной доски (px)", 400, 1000, 500, 50)
 
 ts = cutoff_ts(days)
 phase_sql = ""
-if phases == "Дебют (1-10)": phase_sql = " AND b.move_num <= 10"
-elif phases == "Миттельшпиль (11-30)": phase_sql = " AND b.move_num > 10 AND b.move_num <= 30"
-elif phases == "Эндшпиль (31+)": phase_sql = " AND b.move_num > 30"
+if phases == "Дебют (1-10)":
+    phase_sql = " AND b.move_num <= 10"
+elif phases == "Миттельшпиль (11-30)":
+    phase_sql = " AND b.move_num > 10 AND b.move_num <= 30"
+elif phases == "Эндшпиль (31+)":
+    phase_sql = " AND b.move_num > 30"
 
 critical_sql = " AND b.move_num BETWEEN 10 AND 15" if only_critical else ""
 threat_sql = " AND b.missed_threat = 1" if only_missed_threat else ""
 
-# ============================================================
-# JS-ДВИЖОК (Интерактивная доска)
-# ============================================================
+
+# JS-ДВИЖОК (без изменений, как в v27.1)
 def render_interactive_board(fen_str, size=500, uid="default"):
     if not isinstance(fen_str, str) or len(fen_str.split()) < 6:
         return "<div style='color:red; padding:20px;'>Ошибка: Неверный FEN</div>"
@@ -83,12 +99,12 @@ def render_interactive_board(fen_str, size=500, uid="default"):
     fen_json = json.dumps(fen_str)
     turn = fen_str.split()[1] if len(fen_str.split()) > 1 else 'w'
     orientation = 'white' if turn == 'w' else 'black'
-    
+
     id_board = f"board_{uid}"
     id_svg = f"svg_{uid}"
     id_info = f"info_{uid}"
     id_moves = f"moves_{uid}"
-    
+
     html = f"""
     <!DOCTYPE html>
     <html>
@@ -150,7 +166,7 @@ def render_interactive_board(fen_str, size=500, uid="default"):
             $(document).ready(function() {{
                 board = Chessboard('{id_board}', {{
                     draggable: true, position: startFen, orientation: currentOrientation,
-                    size: {size}, 
+                    size: {size},
                     pieceTheme: 'https://lichess1.org/assets/piece/cburnett/{{piece}}.svg',
                     onDragStart: function(source, piece) {{
                         if (game.game_over() || (game.turn() === 'w' && piece.search(/^b/) !== -1) || (game.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
@@ -176,10 +192,10 @@ def render_interactive_board(fen_str, size=500, uid="default"):
                         stockfish.onmessage = function(event) {{
                             var msg = event.data;
                             if (typeof msg === 'string' && msg.indexOf('info depth') !== -1 && msg.indexOf('pv') !== -1) {{
-                                var multipvMatch = msg.match(/multipv (\d+)/);
+                                var multipvMatch = msg.match(/multipv (\\d+)/);
                                 var pvMatch = msg.match(/ pv (.*)/);
-                                var scoreCpMatch = msg.match(/score cp (-?\d+)/);
-                                var scoreMateMatch = msg.match(/score mate (-?\d+)/);
+                                var scoreCpMatch = msg.match(/score cp (-?\\d+)/);
+                                var scoreMateMatch = msg.match(/score mate (-?\\d+)/);
                                 var pvIdx = multipvMatch ? parseInt(multipvMatch[1]) : 1;
                                 if (pvMatch && (scoreCpMatch || scoreMateMatch)) {{
                                     var evalStr = ""; var side = game.turn() === 'w' ? 1 : -1;
@@ -197,7 +213,7 @@ def render_interactive_board(fen_str, size=500, uid="default"):
                             }}
                         }};
                         stockfish.postMessage('uci');
-                        stockfish.postMessage('setoption name MultiPV value 2'); 
+                        stockfish.postMessage('setoption name MultiPV value 2');
                         analyzeCurrent();
                     }});
             }});
@@ -225,7 +241,7 @@ def render_interactive_board(fen_str, size=500, uid="default"):
             }}
 
             function drawArrows(uciMoves) {{
-                var svg = document.getElementById('{id_svg}'); svg.innerHTML = ''; 
+                var svg = document.getElementById('{id_svg}'); svg.innerHTML = '';
                 var colors = ['rgba(50, 205, 50, 0.8)', 'rgba(30, 144, 255, 0.8)'];
                 var defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
                 colors.forEach((color, i) => {{
@@ -265,9 +281,8 @@ def render_interactive_board(fen_str, size=500, uid="default"):
     """
     return html
 
-# ============================================================
-# УНИВЕРСАЛЬНЫЙ РЕНДЕР
-# ============================================================
+
+# УНИВЕРСАЛЬНЫЙ РЕНДЕР (без изменений)
 def render_analysis_ui(df, state_key, task_type):
     if df.empty:
         st.success("🎉 Здесь пока пусто! Все задачи решены или нет данных.")
@@ -277,7 +292,7 @@ def render_analysis_ui(df, state_key, task_type):
 
     if state_key not in st.session_state or st.session_state[state_key] not in df["id"].values:
         st.session_state[state_key] = df["id"].iloc[0]
-        
+
     current_idx = df[df['id'] == st.session_state[state_key]].index[0]
 
     c_prev, c_sel, c_next = st.columns([1, 8, 1])
@@ -289,13 +304,14 @@ def render_analysis_ui(df, state_key, task_type):
         if st.button("Вперед ➡️", key=f"next_{state_key}", use_container_width=True, disabled=(current_idx == len(df) - 1)):
             st.session_state[state_key] = df["id"].iloc[current_idx + 1]
             st.rerun()
-            
+
     def format_row(row_id):
         r = df[df["id"] == row_id].iloc[0]
         label = f"{r.get('dt', '')} | {r['white'][:12]} vs {r['black'][:12]} | Ход {r['move_num']}"
-        if 'loss_cp' in r and pd.notna(r['loss_cp']): label += f" | -{r['loss_cp']} CP"
+        if 'loss_cp' in r and pd.notna(r['loss_cp']):
+            label += f" | -{r['loss_cp']} CP"
         return label
-        
+
     with c_sel:
         selected_id = st.selectbox("Выбери позицию:", df["id"].tolist(), index=current_idx, format_func=format_row, label_visibility="collapsed", key=f"sel_{state_key}")
         if selected_id != st.session_state[state_key]:
@@ -317,12 +333,16 @@ def render_analysis_ui(df, state_key, task_type):
         safe_uid = f"{state_key}_{current_idx}"
         components.html(render_interactive_board(fen, size=board_size, uid=safe_uid), height=board_size + 120)
     with c2:
-        if "dt" in row: st.markdown(f"**Дата:** {row['dt']}")
+        if "dt" in row:
+            st.markdown(f"**Дата:** {row['dt']}")
         st.markdown(f"**Партия:** {row['white']} — {row['black']}")
         st.markdown(f"**Ход:** {row['move_num']} ({row.get('move_uci', '?')})")
-        if "loss_cp" in row: st.markdown(f"**Потеря:** {row['loss_cp']} CP")
-        if "pattern_tag" in row: st.markdown(f"**Паттерн:** {row['pattern_tag']}")
-        if row.get("time_spent"): st.markdown(f"**Время на ход:** {row['time_spent']:.1f} сек")
+        if "loss_cp" in row:
+            st.markdown(f"**Потеря:** {row['loss_cp']} CP")
+        if "pattern_tag" in row:
+            st.markdown(f"**Паттерн:** {row['pattern_tag']}")
+        if row.get("time_spent"):
+            st.markdown(f"**Время на ход:** {row['time_spent']:.1f} сек")
 
         st.code(fen, language="text")
         if st.button("🔬 Открыть в Анализаторе", type="primary", use_container_width=True, key=f"an_{state_key}"):
@@ -333,7 +353,7 @@ def render_analysis_ui(df, state_key, task_type):
 
         st.divider()
         st.markdown("**Тренировка:**")
-        
+
         status_info = trainer_db.get_status(task_type, fen) if fen else None
         if status_info and status_info["status"] == "solved":
             st.success("✅ Эта позиция уже в архиве (Решено).")
@@ -343,55 +363,69 @@ def render_analysis_ui(df, state_key, task_type):
                 if st.button("✅ Решено", key=f"sol_{state_key}", use_container_width=True, type="primary"):
                     if fen:
                         trainer_db.mark_solved(task_type, fen)
-                        if current_idx < len(df) - 1: st.session_state[state_key] = df["id"].iloc[current_idx + 1]
+                        if current_idx < len(df) - 1:
+                            st.session_state[state_key] = df["id"].iloc[current_idx + 1]
                         st.rerun()
             with c_fail:
                 if st.button("❌ Не решил", key=f"fail_{state_key}", use_container_width=True):
                     if fen:
                         trainer_db.mark_failed(task_type, fen, retry_days=3)
-                        if current_idx < len(df) - 1: st.session_state[state_key] = df["id"].iloc[current_idx + 1]
+                        if current_idx < len(df) - 1:
+                            st.session_state[state_key] = df["id"].iloc[current_idx + 1]
                         st.rerun()
             with c_skip:
                 if st.button("⏭ Пропустить", key=f"skip_{state_key}", use_container_width=True):
                     if fen:
                         trainer_db.mark_skipped(task_type, fen)
-                        if current_idx < len(df) - 1: st.session_state[state_key] = df["id"].iloc[current_idx + 1]
+                        if current_idx < len(df) - 1:
+                            st.session_state[state_key] = df["id"].iloc[current_idx + 1]
                         st.rerun()
 
-# ============================================================
-# ЛОГИКА ОТОБРАЖЕНИЯ
-# ============================================================
 
 # --- РАЗДЕЛ 1: РАЗБОР ЗЕВКОВ ---
 if view_mode == "Разбор зевков":
     st.subheader("⚠️ Разбор зевков")
-    df = query_df(f"""
+    df = query_df_scoped(f"""
         SELECT b.id, b.game_url, b.move_num, b.move_uci, b.loss_cp,
                b.pattern_tag, b.time_spent, b.missed_threat,
-               b.fen_before, g.white, g.black, g.pgn, date(g.end_time, 'unixepoch', '+3 hours') AS dt
-        FROM blunders b JOIN games g ON g.url = b.game_url
+               b.fen_before, g.white, g.black, g.pgn,
+               date(g.end_time, 'unixepoch', '+3 hours') AS dt
+        FROM blunders b JOIN games g ON g.user_id = b.user_id AND g.url = b.game_url
         WHERE b.is_my_blunder = 1 AND b.is_berserk = 0 AND b.is_instant = 0
           AND g.is_lag = 0 AND g.is_cheater = 0 AND g.end_time >= ?
           AND b.loss_cp >= ? {phase_sql}{critical_sql}{threat_sql}
-          AND (b.fen_before IS NULL OR b.fen_before NOT IN (SELECT fen FROM trainer_progress WHERE status = 'solved'))
+          AND (b.fen_before IS NULL OR b.fen_before NOT IN (
+              SELECT fen FROM trainer_progress WHERE status = 'solved' AND user_id = ?
+          ))
+          AND {{scope}}
         ORDER BY b.loss_cp DESC LIMIT 300
-    """, (ts, min_loss))
-    
+    """, (ts, min_loss, uid), alias="g")
+
     render_analysis_ui(df, "blunder_idx", "worst")
-    
+
     st.divider()
     with st.expander("📊 Статистика: Первый зевок в партии (Водораздел)", expanded=True):
+        # Первый зевок по партии пользователя — без composite join,
+        # только blunders, отфильтрованные по user_id.
         avg_time_df = query_df("""
-            SELECT AVG(b.time_spent) as avg_time
+            SELECT AVG(b.time_spent) AS avg_time
             FROM blunders b
-            JOIN (SELECT game_url, MIN(move_num) as first_move FROM blunders WHERE is_my_blunder=1 GROUP BY game_url) f
-              ON b.game_url = f.game_url AND b.move_num = f.first_move
-        """)
+            JOIN (
+                SELECT user_id, game_url, MIN(move_num) AS first_move
+                FROM blunders
+                WHERE is_my_blunder = 1 AND user_id = ?
+                GROUP BY user_id, game_url
+            ) f ON b.user_id = f.user_id
+               AND b.game_url = f.game_url
+               AND b.move_num = f.first_move
+            WHERE b.user_id = ?
+        """, (uid, uid))
         avg_first_time = avg_time_df["avg_time"].iloc[0] if not avg_time_df.empty else 0
 
         fb_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "reports", "first_blunder_report.txt"))
         if os.path.exists(fb_path):
-            with open(fb_path, "r", encoding="utf-8") as f: text = f.read()
+            with open(fb_path, "r", encoding="utf-8") as f:
+                text = f.read()
             avg_move_m = re.search(r"Средний ход 1-го зевка:\s+([\d.]+)", text)
             avg_move = float(avg_move_m.group(1)) if avg_move_m else 17.2
             wr_bad_m = re.search(r"Партии С зевком:\s+([\d.]+)%", text)
@@ -411,7 +445,7 @@ if view_mode == "Разбор зевков":
                 df_moves = df_moves.sort_values("Ход").head(15)
                 total_blunders = df_moves["Количество"].sum()
                 df_moves["Процент"] = (df_moves["Количество"] / total_blunders) * 100
-                
+
                 fig = px.bar(df_moves, x="Ход", y="Процент", title="Где чаще всего случается первый зевок (1-15 ход)")
                 fig.update_layout(height=300, margin=dict(l=0, r=0, t=30, b=0), yaxis_title="% от всех первых зевков")
                 st.plotly_chart(fig, use_container_width=True)
@@ -422,7 +456,7 @@ if view_mode == "Разбор зевков":
 elif view_mode == "Колода на сегодня":
     st.subheader("📚 Умная Колода на сегодня")
     st.info("Свежие и случайные зевки. Одна ошибка за раз. Решенные автоматически скрываются.")
-    
+
     deck_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "reports", "training", "smart_deck.csv"))
     if os.path.exists(deck_path):
         df_deck = pd.read_csv(deck_path)
@@ -430,13 +464,13 @@ elif view_mode == "Колода на сегодня":
             df_deck = df_deck.rename(columns={"loss_cp": "loss_cp", "pattern": "pattern_tag", "fen": "fen_before"})
             df_deck["id"] = df_deck.index + 1000000
             df_deck["dt"] = "Из колоды"
-            
+
             df_deck = df_deck.dropna(subset=['fen_before'])
             df_deck["fen_before"] = df_deck["fen_before"].astype(str).str.strip()
-            
+
             solved_fens = trainer_db.get_active_fens("smart_deck")
             df_deck = df_deck[~df_deck['fen_before'].isin(solved_fens)]
-            
+
             render_analysis_ui(df_deck, "deck_idx", "smart_deck")
         else:
             st.success("🎉 Колода пуста!")
@@ -447,25 +481,28 @@ elif view_mode == "Колода на сегодня":
 elif view_mode == "Тактические угрозы":
     st.subheader("🎯 Тактические угрозы (Missed Threats)")
     st.info("Зевки, после которых соперник нанёс тактический удар.")
-    
-    threats = query_df("""
-        SELECT b.id, b.fen_before, b.move_num, b.move_uci, b.loss_cp, b.pattern_tag, 
+
+    threats = query_df_scoped(f"""
+        SELECT b.id, b.fen_before, b.move_num, b.move_uci, b.loss_cp, b.pattern_tag,
                g.white, g.black, g.pgn, date(g.end_time, 'unixepoch', '+3 hours') AS dt,
                1 AS missed_threat
-        FROM blunders b JOIN games g ON g.url = b.game_url
+        FROM blunders b JOIN games g ON g.user_id = b.user_id AND g.url = b.game_url
         WHERE b.is_my_blunder=1 AND b.missed_threat=1
           AND b.fen_before IS NOT NULL AND b.fen_before != ''
-          AND (b.fen_before NOT IN (SELECT fen FROM trainer_progress WHERE status = 'solved'))
+          AND (b.fen_before NOT IN (
+              SELECT fen FROM trainer_progress WHERE status = 'solved' AND user_id = ?
+          ))
+          AND {{scope}}
         ORDER BY b.loss_cp DESC LIMIT 50
-    """)
-    
+    """, (uid,), alias="g")
+
     render_analysis_ui(threats, "threat_idx", "worst")
 
 # --- РАЗДЕЛ 4: АРХИВ ---
 elif view_mode == "Архив":
     st.subheader("🗄️ Архив решенных позиций")
     st.info("Здесь хранятся все зевки, которые ты отметил как 'Решено'.")
-    
+
     archive = trainer_db.get_archive(limit=100)
     if not archive:
         st.info("Архив пуст.")

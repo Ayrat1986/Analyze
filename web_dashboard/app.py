@@ -1,7 +1,12 @@
 # ============================================================
-# web_dashboard/app.py — Главная страница (v20.4)
-# FIX: Вывод 4-факторного CombR v2 (Мышление, Интуиция,
-#      Ощущения, Чувства) и актуальная ссылка на Trainer.
+# web_dashboard/app.py — Главная страница (v27.0, multi-user)
+# Date: 2026-12-26
+# Изменения:
+#  - key_numbers и get_daily_metrics_trend вызываются с user_id/time_class
+#    из активной сессии (utils.db.get_active_user_id / get_active_time_class).
+#  - st.cache_data(ttl=3600) — функции принимают (uid, tc, ...) → кэш
+#    автоматически ключуется по активному пользователю.
+#  - Выводятся user_id и time_class под заголовком.
 # ============================================================
 import json
 import os
@@ -21,7 +26,12 @@ if SRC_DIR not in sys.path:
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
 from analysis.dashboard_helpers import get_daily_metrics_trend, key_numbers
+from utils.db import (
+    get_active_user_id,
+    get_active_time_class,
+)
 from utils.sync_to_turso import sync_if_needed
 
 st.set_page_config(page_title="Дашборд", page_icon="🏆", layout="wide")
@@ -60,20 +70,26 @@ _auto_sync_on_startup()
 
 
 @st.cache_data(ttl=3600)
-def load_key_numbers():
-    return key_numbers()
+def load_key_numbers(uid: int, tc: str):
+    return key_numbers(90, user_id=uid, time_class=tc)
 
 
 @st.cache_data(ttl=3600)
-def load_trend(days=30):
-    return get_daily_metrics_trend(days)
+def load_trend(uid: int, tc: str, days: int = 30):
+    return get_daily_metrics_trend(days, user_id=uid, time_class=tc)
 
+
+uid = get_active_user_id()
+tc = get_active_time_class()
 
 # --- Заголовок ---
 col_title, col_btn = st.columns([4, 1])
 with col_title:
     st.title("🏆 Шахматный дашборд")
-    st.caption("Твой потенциал, скорость и результат в одном месте.")
+    st.caption(
+        f"Твой потенциал, скорость и результат в одном месте. "
+        f"Активный пользователь: user_id={uid} | time_class={tc}"
+    )
 with col_btn:
     if _can_run_local_pipeline():
         if st.button("🔄 Обновить данные (run.py)", use_container_width=True):
@@ -92,13 +108,13 @@ with col_btn:
 st.divider()
 
 # --- Ключевые цифры (90 дней + 4 контура CombR v2) ---
-kn = load_key_numbers()
+kn = load_key_numbers(uid, tc)
 games = kn.get("Партий:", 0)
 winrate = kn.get("Winrate:", "—")
 acpl = kn.get("ACPL:", "—")
 perf = kn.get("Perf (90д):", "—")
 
-trend = load_trend(30)
+trend = load_trend(uid, tc, 30)
 if trend:
     latest = trend[-1]
     gamr_fallback = latest["GameR"]
@@ -111,14 +127,14 @@ else:
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Партий (90д)", games, delta=f"Win: {winrate}")
-col2.metric("GameR (Мышление)", kn.get("  (Мышление):", gamr_fallback), delta=f"ACPL {acpl}")
-col3.metric("SpeedR (Интуиция)", kn.get("  (Интуиция):", speedr_fallback), delta=avg_t_str)
-col4.metric("CombR v2 (Потенциал)", kn.get("CombR v2:", combr_fallback), delta=f"Perf {perf}")
+col2.metric("GameR (Мышление)", kn.get("  (Точность/Мышление):", gamr_fallback), delta=f"ACPL {acpl}")
+col3.metric("SpeedR (Интуиция)", kn.get("  (Скорость/Интуиция):", speedr_fallback), delta=avg_t_str)
+col4.metric("CombR (Потенциал)", kn.get("CombR:", combr_fallback), delta=f"Perf {perf}")
 
 c_state, c_aggr, c_feel, c_mom = st.columns(4)
 c_state.metric("Состояние (90д)", kn.get("Состояние:", "—"))
-c_aggr.metric("AggrR (Ощущения)", kn.get("  (Ощущения):", "—"))
-c_feel.metric("StateR (Чувства)", kn.get("  (Чувства):", "—"))
+c_aggr.metric("AggrR (Ощущения)", kn.get("  (Агрессия/Ощущения):", "—"))
+c_feel.metric("StateR (Чувства)", kn.get("  (Тильт/Чувства):", "—"))
 c_mom.metric("Моментум после зевка", kn.get("Моментум после зевка:", "—"))
 
 st.divider()

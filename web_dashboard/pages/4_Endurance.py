@@ -1,23 +1,36 @@
 # web_dashboard/pages/4_Endurance.py
+# Version: v26.0 (multi-user scope)
+# Date: 2026-12-26
+# Изменения:
+#  - CTE-SQL через query_df_scoped с {scope}.
+#  - Активный user_id/time_class выводятся в подписи.
+# ============================================================
 import streamlit as st
 import plotly.express as px
 import pandas as pd
 import os
 
 st.set_page_config(page_title="Выносливость (Endurance)", page_icon="🏃", layout="wide")
-from utils.db import query_df, cutoff_ts
+from utils.db import (
+    query_df,
+    query_df_scoped,
+    cutoff_ts,
+    get_active_user_id,
+    get_active_time_class,
+)
 
 st.title("🏃 Выносливость (Endurance)")
+st.caption(f"Активный пользователь: user_id={get_active_user_id()} | time_class={get_active_time_class()}")
 
 
 def render_endurance(days):
     ts = cutoff_ts(days)
-    df = query_df("""
+    df = query_df_scoped("""
         WITH ranked AS (
             SELECT url, end_time, acpl, accuracy, won,
                    LAG(end_time) OVER (ORDER BY end_time) as prev_time
             FROM games WHERE is_lag=0 AND is_cheater=0 AND acpl > 0
-              AND end_time >= ?
+              AND end_time >= ? AND {scope}
         ),
         sessions AS (
             SELECT *,
@@ -72,7 +85,6 @@ def render_endurance(days):
         annotation_text=f"База: {base_acpl:.0f} CP",
     )
 
-    # Визуальная линия предела выносливости (18-я партия)
     if "11-20" in df["bucket"].values and days >= 30:
         fig.add_vline(
             x=3.5, line_dash="dot", line_color="red",
@@ -114,7 +126,7 @@ cascade_path = os.path.abspath(os.path.join(
 if os.path.exists(cascade_path):
     with open(cascade_path, "r", encoding="utf-8") as f:
         cascade_text = f.read()
-    
+
     with st.expander("📊 Показать отчёт cascade_tilt.txt", expanded=True):
         st.code(cascade_text, language="text")
 else:

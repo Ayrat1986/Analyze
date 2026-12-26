@@ -1,7 +1,13 @@
-# ============================================================
-# analysis/dashboard.py — v25.0 (§24)
-# Единый источник отчётов: REPORTS из dashboards/*.py.
-# Удалён дублирующий список groups.
+# File: src/analysis/dashboard.py
+# Repo: Ayrat1986/Analyze
+# Version: v26.0
+# Date: 2026-12-25
+# Изменения v26.0:
+#  - Мультипользовательский режим: build_all(user_id, time_class).
+#  - write_index(user_id, time_class) делегирует в index.write_index.
+#  - build_endgame / build_psych_rating получают user_id и time_class.
+#  - Остальные сборщики читают report-файлы (уже с scope), поэтому вызываются
+#    без дополнительных аргументов.
 # ============================================================
 import os
 
@@ -17,59 +23,69 @@ from analysis.dashboards.psych_rating import build_psych_rating, REPORTS as PSYC
 from analysis.dashboards.opponents import build_opponents, REPORTS as OPPONENTS_REPORTS
 from analysis.dashboards.coach import build_coach, REPORTS as COACH_REPORTS
 
+try:
+    from core.user_scope import OWNER_USER_ID, DEFAULT_TIME_CLASS, validate_time_class
+except Exception:
+    OWNER_USER_ID = 1
+    DEFAULT_TIME_CLASS = "bullet"
+
+    def validate_time_class(tc: str) -> str:
+        s = str(tc or DEFAULT_TIME_CLASS).strip().lower()
+        return s or DEFAULT_TIME_CLASS
+
 DASHBOARDS_DIR = os.path.join(REPORTS_DIR, "dashboards")
 
 
-def write_index():
-    """Делегирует в index.py."""
-    write_index_v20()
+def write_index(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    """Делегирует в index.py с пробросом user_id/time_class."""
+    write_index_v20(user_id=user_id, time_class=time_class)
 
 
-def build_all():
+def build_all(
+    user_id: int = OWNER_USER_ID,
+    time_class: str = DEFAULT_TIME_CLASS,
+):
+    tc = validate_time_class(time_class)
+
     os.makedirs(DASHBOARDS_DIR, exist_ok=True)
     print("=" * 60)
-    print(" СБОРКА ДАШБОРДОВ — v25.0 (REPORTS)")
+    print(f" СБОРКА ДАШБОРДОВ — v26.0 (user_id={user_id}, time_class={tc})")
     print("=" * 60)
 
     print("\n── 00_INDEX.txt (корень) ──")
-    write_index()
+    write_index(user_id=user_id, time_class=tc)
 
-    # 01_openings.txt
     print("\n── 01_openings.txt ──")
     with report_context("01_openings", subdir="dashboards") as w:
         build_openings(w)
 
-    # 02_middlegame.txt
     print("\n── 02_middlegame.txt ──")
     with report_context("02_middlegame", subdir="dashboards") as w:
         build_middlegame(w)
 
-    # 03_endgame.txt
     print("\n── 03_endgame.txt ──")
     with report_context("03_endgame", subdir="dashboards") as w:
-        build_endgame(w)
+        build_endgame(w, user_id=user_id, time_class=tc)
 
-    # 04_psych_focus.txt
     print("\n── 04_psych_focus.txt ──")
     with report_context("04_psych_focus", subdir="dashboards") as w:
         build_psych_focus(w)
 
-    # 05_psych_state.txt
     print("\n── 05_psych_state.txt ──")
     with report_context("05_psych_state", subdir="dashboards") as w:
         build_psych_state(w)
 
-    # 06_psych_rating.txt
     print("\n── 06_psych_rating.txt ──")
     with report_context("06_psych_rating", subdir="dashboards") as w:
-        build_psych_rating(w)
+        build_psych_rating(w, user_id=user_id, time_class=tc)
 
-    # 07_opponents.txt
     print("\n── 07_opponents.txt ──")
     with report_context("07_opponents", subdir="dashboards") as w:
         build_opponents(w)
 
-    # 08_coach.txt
     print("\n── 08_coach.txt ──")
     with report_context("08_coach", subdir="dashboards") as w:
         build_coach(w)

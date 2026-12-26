@@ -1,0 +1,131 @@
+{
+  "scope": {
+    "user_id": 2,
+    "time_class": "blitz"
+  },
+  "by_rating": {
+    "< 2400": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "2400-2499": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "2500-2599": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "2600-2699": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "2700-2799": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "2800+": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    }
+  },
+  "by_opening": {},
+  "by_phase": {
+    "opening": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "middlegame": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "endgame": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    }
+  },
+  "by_moves": {
+    "11-15": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "16-20": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "21-25": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    },
+    "26-30": {
+      "n": 0,
+      "w": 0,
+      "d": 0,
+      "agg": 0,
+      "moves": 0,
+      "time_sum": 0,
+      "time_cnt": 0
+    }
+  },
+  "_cached_at": 1798185819.8884165
+}

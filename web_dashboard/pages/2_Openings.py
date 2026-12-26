@@ -1,7 +1,9 @@
 # ============================================================
-# web_dashboard/pages/2_Openings.py (v25.2)
-# NEW: Добавлен ползунок размера доски и drag-and-drop 
-#      (взято из 6_Analysis.py и 11_Trainer.py).
+# web_dashboard/pages/2_Openings.py (v26.0, multi-user scope)
+# Date: 2026-12-26
+# Изменения:
+#  - SQL через query_df_scoped с {scope}.
+#  - Игрок берётся через _player_for(active_user_id).
 # ============================================================
 import streamlit as st
 import plotly.express as px
@@ -11,26 +13,48 @@ import chess.pgn
 import re
 import streamlit.components.v1 as components
 import _common
-from utils.db import query_df, cutoff_ts
+from utils.db import (
+    query_df,
+    query_df_scoped,
+    cutoff_ts,
+    get_active_user_id,
+    get_active_time_class,
+)
+
+
+def _player_for(uid: int) -> str:
+    try:
+        u = _common.get_user_by_id(int(uid))
+        if u and u.get("username"):
+            return str(u["username"])
+    except Exception:
+        pass
+    return _common.CONFIG.get("player", "") or ""
+
 
 st.set_page_config(page_title="Дебюты (Openings)", page_icon="♟️", layout="wide")
 st.title("♟️ Дебюты (Openings)")
 
-PLAYER = _common.CONFIG.get("player", "unknown").lower()
+uid = get_active_user_id()
+tc = get_active_time_class()
+PLAYER = _player_for(uid).lower() or "unknown"
+st.caption(f"Активный пользователь: user_id={uid} ({PLAYER}) | time_class={tc}")
 
 with st.sidebar:
     days = st.slider("Период (дней)", 7, 365, 90, 1)
-    board_size = st.slider("Размер доски (px)", 400, 1000, 480, 50) # Добавлен ползунок
+    board_size = st.slider("Размер доски (px)", 400, 1000, 480, 50)
 
 ts = cutoff_ts(days)
 
 # ============================================================
 # 1. ПОЛУЧАЕМ ДАННЫЕ ИЗ БД
 # ============================================================
-df = query_df("""
+df = query_df_scoped("""
     SELECT opening, eco, CASE WHEN LOWER(white) = LOWER(?) THEN 'Белые' ELSE 'Чёрные' END AS color,
            MAX(opening_line) AS opening_line, COUNT(*) AS games, SUM(won) AS wins, AVG(acpl) AS acpl
-    FROM games WHERE end_time >= ? AND is_lag=0 AND is_cheater=0 AND opening IS NOT NULL AND opening != ''
+    FROM games
+    WHERE end_time >= ? AND is_lag=0 AND is_cheater=0
+      AND opening IS NOT NULL AND opening != '' AND {scope}
     GROUP BY opening, eco, color ORDER BY games DESC
 """, (PLAYER, ts))
 
@@ -42,9 +66,7 @@ df["win_rate"] = (df["wins"] / df["games"] * 100).round(1)
 df["acpl"] = df["acpl"].round(0)
 df_reliable = df[df["games"] >= 5]
 
-# ============================================================
-# 2. ГРАФИКИ ТОП-10 (Белые / Чёрные)
-# ============================================================
+
 def draw_top_10(data, title_prefix):
     if data.empty:
         st.info("Мало данных (нужно минимум 5 партий на дебют).")
@@ -69,6 +91,7 @@ def draw_top_10(data, title_prefix):
         fig2.update_traces(texttemplate='%{text}%<br>(%{customdata[0]} игр)', customdata=worst[["games"]])
         st.plotly_chart(fig2, use_container_width=True)
 
+
 tab_w, tab_b = st.tabs(["♔ За белых", "♚ За чёрных"])
 with tab_w:
     draw_top_10(df_reliable[df_reliable["color"] == "Белые"], "Белые")
@@ -78,15 +101,15 @@ with tab_b:
 st.divider()
 
 # ============================================================
-# 3. JS-ДВИЖОК ДЛЯ ИНТЕРАКТИВНОЙ ДОСКИ (с drag-and-drop)
+# 3. JS-ДВИЖОК (без изменений, как в v25.2)
 # ============================================================
 def render_interactive_board(pgn_str, size=480):
     game = chess.pgn.read_game(io.StringIO(pgn_str))
     moves_uci = [m.move.uci() for m in game.mainline()] if game else []
-    
+
     moves_json = json.dumps(moves_uci)
     start_fen_json = json.dumps(chess.STARTING_FEN)
-    
+
     html = f"""
     <!DOCTYPE html>
     <html>
@@ -163,13 +186,11 @@ def render_interactive_board(pgn_str, size=480):
                     onDrop: function(source, target) {{
                         var move = game.move({{ from: source, to: target, promotion: 'q' }});
                         if (move === null) return 'snapback';
-                        
                         positions = positions.slice(0, currentIdx + 1);
                         historySan = historySan.slice(0, currentIdx);
                         positions.push(game.fen());
                         historySan.push(move.san);
                         currentIdx++;
-                        
                         renderMoves();
                         $('.move-san').removeClass('active');
                         if (currentIdx > 0) $('#move-' + (currentIdx - 1)).addClass('active');
@@ -208,21 +229,17 @@ def render_interactive_board(pgn_str, size=480):
                     .then(blob => {{
                         const blobUrl = URL.createObjectURL(blob);
                         stockfish = new Worker(blobUrl);
-                        
                         stockfish.onmessage = function(event) {{
                             var msg = event.data;
                             if (typeof msg === 'string' && msg.indexOf('info depth') !== -1 && msg.indexOf('pv') !== -1) {{
-                                var multipvMatch = msg.match(/multipv (\d+)/);
+                                var multipvMatch = msg.match(/multipv (\\d+)/);
                                 var pvMatch = msg.match(/ pv (.*)/);
-                                var scoreCpMatch = msg.match(/score cp (-?\d+)/);
-                                var scoreMateMatch = msg.match(/score mate (-?\d+)/);
-                                
+                                var scoreCpMatch = msg.match(/score cp (-?\\d+)/);
+                                var scoreMateMatch = msg.match(/score mate (-?\\d+)/);
                                 var pvIdx = multipvMatch ? parseInt(multipvMatch[1]) : 1;
-                                
                                 if (pvMatch && (scoreCpMatch || scoreMateMatch)) {{
                                     var evalStr = "";
                                     var side = game.turn() === 'w' ? 1 : -1;
-                                    
                                     if (scoreCpMatch) {{
                                         var sc = parseInt(scoreCpMatch[1]) * side;
                                         evalStr = (sc > 0 ? "+" : "") + (sc / 100).toFixed(2);
@@ -230,30 +247,25 @@ def render_interactive_board(pgn_str, size=480):
                                         var mate = parseInt(scoreMateMatch[1]) * side;
                                         evalStr = "M" + Math.abs(mate);
                                     }}
-                                    
                                     var pvMovesUci = pvMatch[1].trim().split(' ');
                                     var firstMoveUci = pvMovesUci[0];
-                                    
                                     var tempGame = new Chess(game.fen());
                                     var sanMoves = [];
                                     for (var i = 0; i < Math.min(pvMovesUci.length, 4); i++) {{
                                         var m = tempGame.move(pvMovesUci[i], {{sloppy: true}});
                                         if (m) sanMoves.push(m.san);
                                     }}
-                                    
                                     engineLines[pvIdx] = {{
                                         evalStr: evalStr,
                                         pvStr: sanMoves.join(' '),
                                         firstUci: firstMoveUci
                                     }};
-                                    
                                     updateEngineUI();
                                 }}
                             }}
                         }};
                         stockfish.postMessage('uci');
-                        stockfish.postMessage('setoption name MultiPV value 2'); 
-                        
+                        stockfish.postMessage('setoption name MultiPV value 2');
                         if (positions.length > 1) jumpToMove(positions.length - 1);
                     }}).catch(e => {{
                         document.getElementById('engine-info').innerHTML = '<div style="color:red; text-align:center;">Ошибка загрузки движка</div>';
@@ -263,17 +275,15 @@ def render_interactive_board(pgn_str, size=480):
             function updateEngineUI() {{
                 var html = "";
                 var bestUcis = [];
-                
                 for (var i = 1; i <= 2; i++) {{
                     if (engineLines[i]) {{
                         html += `<div class="engine-line">
-                                    <span class="eval-score">${{engineLines[i].evalStr}}</span> 
+                                    <span class="eval-score">${{engineLines[i].evalStr}}</span>
                                     <span class="pv-moves">${{engineLines[i].pvStr}}</span>
                                  </div>`;
                         bestUcis.push({{uci: engineLines[i].firstUci, idx: i}});
                     }}
                 }}
-                
                 if (html) {{
                     document.getElementById('engine-info').innerHTML = html;
                     drawArrows(bestUcis);
@@ -282,9 +292,8 @@ def render_interactive_board(pgn_str, size=480):
 
             function drawArrows(uciMoves) {{
                 var svg = document.getElementById('svg-overlay');
-                svg.innerHTML = ''; 
+                svg.innerHTML = '';
                 var colors = ['rgba(50, 205, 50, 0.8)', 'rgba(30, 144, 255, 0.8)'];
-                
                 var defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
                 colors.forEach((color, i) => {{
                     defs.innerHTML += `<marker id="arrowhead-${{i+1}}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
@@ -297,12 +306,11 @@ def render_interactive_board(pgn_str, size=480):
                     if (!item.uci || item.uci.length < 4) return;
                     var fromSq = item.uci.substring(0, 2);
                     var toSq = item.uci.substring(2, 4);
-                    
+
                     function getCenter(sq) {{
-                        var file = sq.charCodeAt(0) - 97; 
-                        var rank = parseInt(sq[1]) - 1;   
+                        var file = sq.charCodeAt(0) - 97;
+                        var rank = parseInt(sq[1]) - 1;
                         var sqSize = {size} / 8;
-                        
                         var x, y;
                         if (currentOrientation === 'white') {{
                             x = file * sqSize + sqSize / 2;
@@ -313,11 +321,11 @@ def render_interactive_board(pgn_str, size=480):
                         }}
                         return {{x: x, y: y}};
                     }}
-                    
+
                     var p1 = getCenter(fromSq);
                     var p2 = getCenter(toSq);
-                    var colorIndex = item.idx === 1 ? 0 : 1; 
-                    
+                    var colorIndex = item.idx === 1 ? 0 : 1;
+
                     var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
                     line.setAttribute("x1", p1.x);
                     line.setAttribute("y1", p1.y);
@@ -331,10 +339,9 @@ def render_interactive_board(pgn_str, size=480):
             }}
 
             function analyzeCurrent() {{
-                engineLines = {{}}; 
+                engineLines = {{}};
                 document.getElementById('engine-info').innerHTML = '<div style="color: #666; text-align: center;">Анализ...</div>';
                 document.getElementById('svg-overlay').innerHTML = '';
-                
                 if (stockfish) {{
                     stockfish.postMessage('stop');
                     stockfish.postMessage('position fen ' + positions[currentIdx]);
@@ -350,19 +357,18 @@ def render_interactive_board(pgn_str, size=480):
                 if (currentIdx > 0) $('#move-' + (currentIdx - 1)).addClass('active');
                 analyzeCurrent();
             }}
-
             window.stepMove = function(dir) {{ jumpToMove(currentIdx + dir); }}
-            
-            window.flipBoard = function() {{ 
-                board.flip(); 
+            window.flipBoard = function() {{
+                board.flip();
                 currentOrientation = board.orientation();
-                analyzeCurrent(); 
+                analyzeCurrent();
             }}
         </script>
     </body>
     </html>
     """
     return html
+
 
 # ============================================================
 # 4. РАЗБОР КОНКРЕТНОЙ ЛИНИИ
@@ -385,29 +391,29 @@ selected_opt = st.selectbox("Выбери проблемный или сильн
 if selected_opt != "—":
     row = option_map[selected_opt]
     line_uci = row["opening_line"]
-    
+
     board = chess.Board()
     for move in line_uci.split():
         try:
             board.push_uci(move)
         except Exception:
             break
-            
+
     game = chess.pgn.Game()
     game.add_line(board.move_stack)
     exporter = chess.pgn.StringExporter(headers=False, variations=False, comments=False)
     pgn_str = game.accept(exporter)
 
     c_board, c_info = st.columns([1.5, 1])
-    
+
     with c_board:
         components.html(render_interactive_board(pgn_str, size=board_size), height=board_size + 120)
-        
+
     with c_info:
         st.markdown(f"**Дебют:** {row['eco']} — {row['opening']}")
         st.markdown(f"**Партий:** {row['games']} | **Винрейт:** {row['win_rate']}% | **ACPL:** {row['acpl']}")
         st.code(line_uci, language="text")
-        
+
         if st.button("🔬 Открыть в полном Анализаторе", type="primary", use_container_width=True):
             st.session_state["analyze_pgn"] = pgn_str
             st.session_state["analyze_fen"] = None

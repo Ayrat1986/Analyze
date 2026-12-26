@@ -1,4 +1,11 @@
 # web_dashboard/pages/1_Overview.py
+# Version: v26.0 (multi-user scope)
+# Date: 2026-12-26
+# Изменения:
+#  - Все SELECT к games → query_df_scoped с {scope}.
+#  - Игрок берётся через _player_for(active_user_id), а не config.player.
+#  - _is_player_white(white, player) — второй аргумент явно.
+# ============================================================
 import os
 import re
 import streamlit as st
@@ -7,10 +14,32 @@ import pandas as pd
 from datetime import datetime, timedelta, timezone
 
 st.set_page_config(page_title="Обзор", page_icon="📊", layout="wide")
-from utils.db import query_df, cutoff_ts
+from utils.db import (
+    query_df,
+    query_df_scoped,
+    cutoff_ts,
+    get_active_user_id,
+    get_active_time_class,
+)
 from core.метрики import game_rating
+import _common
+
+
+def _player_for(uid: int) -> str:
+    try:
+        u = _common.get_user_by_id(int(uid))
+        if u and u.get("username"):
+            return str(u["username"])
+    except Exception:
+        pass
+    return _common.CONFIG.get("player", "") or ""
+
 
 st.title("📊 Обзор (Overview)")
+uid = get_active_user_id()
+tc = get_active_time_class()
+player = _player_for(uid)
+st.caption(f"Активный пользователь: user_id={uid} ({player or '—'}) | time_class={tc}")
 
 # ---- БОКОВАЯ ПАНЕЛЬ ----
 with st.sidebar:
@@ -26,9 +55,9 @@ where_extra = " AND is_lag=0 AND is_cheater=0" if hide_cheaters else ""
 # ============================================================
 st.subheader("🎯 Дно и потолок (P10 / P50 / P90 / StdDev)")
 
-df_90 = query_df("""
+df_90 = query_df_scoped("""
     SELECT acpl FROM games
-    WHERE acpl > 0 AND end_time >= ? AND is_lag=0 AND is_cheater=0
+    WHERE acpl > 0 AND end_time >= ? AND is_lag=0 AND is_cheater=0 AND {scope}
 """, (cutoff_ts(90),))
 
 if not df_90.empty and len(df_90) >= 10:
@@ -38,13 +67,13 @@ if not df_90.empty and len(df_90) >= 10:
     p50 = vals[int(n * 0.5)]
     p90 = vals[int(n * 0.9)]
     stddev = df_90["acpl"].std()
-    
+
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("P10 (потолок)", f"{p10:.1f}", f"GameR {game_rating(p10):.0f}", delta_color="off")
     c2.metric("P50 (медиана)", f"{p50:.1f}", f"GameR {game_rating(p50):.0f}", delta_color="off")
     c3.metric("P90 (дно)", f"{p90:.1f}", f"GameR {game_rating(p90):.0f}", delta_color="off")
     c4.metric("StdDev (разброс)", f"{stddev:.1f}", "Цель: <15", delta_color="inverse")
-    
+
     if stddev > 25:
         st.error(f"⚠️ **Нестабильно (StdDev {stddev:.1f})**. Главная цель — поднять P90 (дно) с {p90:.0f} до 70.")
     elif stddev < 15:
@@ -69,29 +98,29 @@ try:
     windows_data = []
     for w in [1, 2, 7, 30, 90]:
         ts_w = cutoff_ts(w)
-        df_w = query_df("""
+        df_w = query_df_scoped("""
             SELECT AVG(acpl) AS avg_acpl, AVG(my_rating) AS avg_r, COUNT(*) AS n
             FROM games
             WHERE end_time >= ? AND is_lag=0 AND is_cheater=0
-              AND my_rating > 0 AND acpl > 0
+              AND my_rating > 0 AND acpl > 0 AND {scope}
         """, (ts_w,))
         if not df_w.empty and df_w["n"].iloc[0] > 0:
             avg_acpl = df_w["avg_acpl"].iloc[0]
             avg_r = df_w["avg_r"].iloc[0]
 
-            # avg_time через clocks
-            df_time = query_df("""
+            df_time = query_df_scoped("""
                 SELECT clocks, eval_history, white, time_control
                 FROM games
                 WHERE end_time >= ? AND is_lag=0 AND is_cheater=0
                   AND my_rating > 0 AND acpl > 0
                   AND clocks IS NOT NULL AND clocks != '[]'
                   AND eval_history IS NOT NULL AND eval_history != '[]'
+                  AND {scope}
             """, (ts_w,))
             avg_times = []
             if not df_time.empty:
                 for _, row in df_time.iterrows():
-                    piw = _is_player_white(row["white"])
+                    piw = _is_player_white(row["white"], player)
                     t = _compute_avg_time(row["clocks"], row["eval_history"], piw, row["time_control"])
                     if t:
                         avg_times.append(t["avg"])
@@ -128,11 +157,11 @@ st.subheader("📈 Динамика по окнам (Рейтинг, GameR, P10,
 windows = [1, 2, 7, 30, 90]
 trend_data = []
 
-base_df = query_df("""
+base_df = query_df_scoped("""
     SELECT AVG(my_rating) AS avg_r, AVG(acpl) AS acpl, AVG(opp_rating) AS opp,
            SUM(won) AS wins, SUM(draw) AS draws, COUNT(*) AS n
     FROM games
-    WHERE my_rating > 0 AND end_time >= ? AND is_lag=0 AND is_cheater=0
+    WHERE my_rating > 0 AND end_time >= ? AND is_lag=0 AND is_cheater=0 AND {scope}
 """, (cutoff_ts(90),))
 
 if not base_df.empty and pd.notna(base_df["avg_r"].iloc[0]):
@@ -145,8 +174,9 @@ else:
     base_90 = base_gamr = base_perf = 0
 
 for w in windows:
-    df_w = query_df("""
-        SELECT * FROM games WHERE end_time >= ? AND is_lag=0 AND is_cheater=0
+    df_w = query_df_scoped("""
+        SELECT * FROM games
+        WHERE end_time >= ? AND is_lag=0 AND is_cheater=0 AND {scope}
     """, (cutoff_ts(w),))
 
     if df_w.empty:
@@ -198,12 +228,12 @@ st.divider()
 # БЛОК 4: ГРАФИК РЕЙТИНГА
 # ============================================================
 st.subheader("📈 Динамика рейтинга, GameR и Перформанса")
-daily_df = query_df(f"""
-    SELECT date(end_time, 'unixepoch', '+3 hours') AS day, 
+daily_df = query_df_scoped(f"""
+    SELECT date(end_time, 'unixepoch', '+3 hours') AS day,
            AVG(my_rating) AS rating, AVG(acpl) AS acpl,
            AVG(opp_rating) AS avg_opp, AVG(won) AS win_rate, AVG(draw) AS draw_rate
-    FROM games 
-    WHERE end_time >= ?{where_extra} AND my_rating > 0
+    FROM games
+    WHERE end_time >= ?{where_extra} AND my_rating > 0 AND {{scope}}
     GROUP BY day ORDER BY day
 """, (ts,))
 
@@ -225,7 +255,7 @@ if not daily_df.empty:
 st.divider()
 
 # ============================================================
-# БЛОК 5: ТРЕНЕР И ПОТЕНЦИАЛ
+# БЛОК 5: ТРЕНЕР И ПОТЕНЦИАЛ (без SQL — файлы reports)
 # ============================================================
 col1, col2 = st.columns(2)
 
