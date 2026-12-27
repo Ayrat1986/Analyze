@@ -1,13 +1,14 @@
 # File: src/run.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.7
-# Date: 2026-12-26
-# Изменения v26.7:
-#  - 03a/03b теперь вызываются ДО шага 3 (и независимо от его успеха),
-#    чтобы схема всегда была мультиюзерной перед чтением данных.
-#  - Убран дублирующий вызов 03a/03b после шага 3 (оставлен только один,
-#    до шага 3).
-#  - При --force шаг 3 получает --force (совместимость с 03_migrate_sqlite).
+# Version: v26.8
+# Date: 2026-12-27
+# Изменения v26.8:
+#  - Убрана передача --force в дочерние скрипты. --force в run.py теперь
+#    только сбрасывает build_cache (is_up_to_date), но не заставляет
+#    Stockfish пересчитывать все партии.
+#  - В 01_fetch_chess_api.py передаётся --no-auto-run, чтобы не запускать
+#    02/03 дважды внутри одного конвейера.
+#  - Сохранены исправления v26.7 (03a/03b до шага 3).
 # ============================================================
 import os
 import sys
@@ -152,8 +153,8 @@ def _run_step(step_key, name, filename, fast_mode, force=False):
     script_path = os.path.join(SRC_DIR, filename)
 
     cmd = [sys.executable, script_path]
-    if force:
-        cmd.append("--force")
+    if filename == "01_fetch_chess_api.py":
+        cmd.append("--no-auto-run")
 
     try:
         subprocess.run(cmd, check=True, capture_output=False, text=True)
@@ -212,8 +213,8 @@ def main():
             skip_fast = " (--fast)" if args.fast and is_heavy else ""
             skip_cache = " (нет изменений)" if not args.force and not always_run and is_up_to_date(name, deps) else ""
             print(f"  {s:>2}. {name:<25} {filename}{skip_fast}{skip_cache}")
-        print("      🧬 Перед шагом 3: 03a_migrate_multiuser.py (user_id + time_class)")
-        print("      🧬 Перед шагом 3: 03b_migrate_multiuser_keys.py (составные PK/FK)")
+        print("      🧬 Перед шагом 3: 03a_migrate_multiuser.py")
+        print("      🧬 Перед шагом 3: 03b_migrate_multiuser_keys.py")
         return
 
     if not check_lock():
@@ -223,7 +224,7 @@ def main():
 
     try:
         print("=" * 60)
-        print(" ЗАПУСК КОНВЕЙЕРА (v26.7)")
+        print(" ЗАПУСК КОНВЕЙЕРА (v26.8)")
         print("=" * 60)
         print(f"Игрок: {_common.CONFIG.get('player', '?')}")
         print(f"Время: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -231,8 +232,6 @@ def main():
         print(f"Флаг --force: {'ВКЛ' if args.force else 'ВЫКЛ'}")
         print(f"Шагов: {len(steps_to_run)}")
 
-        # ВСЕГДА приводим схему к мультиюзеру ДО любых шагов,
-        # которые читают user_id/time_class.
         if os.path.exists(DB_FILE):
             if not _ensure_multiuser_migration(no_backup=no_backup):
                 print("🛑 СТОП: не удалось выполнить мультиюзер-миграцию")
@@ -248,8 +247,6 @@ def main():
         for s in steps_to_run:
             name, filename, _, _, _ = STEPS[s]
             ok, elapsed = _run_step(s, name, filename, args.fast, force=args.force)
-
-            # После шага 3 миграции уже не нужны — они выполнены до цикла.
             total_time += elapsed
             if ok:
                 success_count += 1
