@@ -1,10 +1,11 @@
 # File: src/02_analyze_stockfish.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.9
-# Date: 2026-12-26
-# Изменения v25.9:
-#  - Добавлен --force (принимается из run.py --force, совместимость CLI).
-#  - Остальное без изменений (v25.8).
+# Version: v26.0
+# Date: 2026-12-27
+# Изменения v26.0:
+#  - --force больше не вызывает полный пересчёт (только совместимость CLI).
+#  - Полный пересчёт теперь только через --recalc-all.
+#  - Кэш Stockfish снова инкрементальный.
 # ============================================================
 import argparse
 import json
@@ -125,11 +126,14 @@ def main():
     parser.add_argument("--time-class", type=str, default=os.environ.get("ANALYZE_TIME_CLASS", "bullet"))
     parser.add_argument("--days", type=int, default=fetch_api.DAYS_TO_FETCH)
     parser.add_argument("--max-base", type=int, default=None)
-    parser.add_argument("--force", action="store_true", help="Игнорировать кэш (совместимость с run.py)")
+    parser.add_argument("--force", action="store_true",
+                        help="Совместимость с run.py; не вызывает полный пересчёт")
+    parser.add_argument("--recalc-all", action="store_true",
+                        help="Пересчитать все партии, игнорируя кэш Stockfish")
     args = parser.parse_args()
 
     print("=" * 60)
-    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v25.9, tc={args.time_class})")
+    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v26.0, tc={args.time_class})")
     print("=" * 60)
 
     if not os.path.exists(STOCKFISH_PATH):
@@ -144,12 +148,12 @@ def main():
     cache = load_cache(STOCKFISH_CACHE_FILE)
     print(f"📂 В кэше Stockfish уже: {len([k for k in cache if not str(k).startswith('_')])} записей")
 
-    force_recalc = bool(args.force) or cache_needs_recalc(cache)
+    force_recalc = bool(args.recalc_all) or cache_needs_recalc(cache)
     if cache.get("_schema_version") != CACHE_SCHEMA_VERSION:
         force_recalc = True
         print(f"🔄 Версия схемы кэша изменилась ({cache.get('_schema_version')} -> {CACHE_SCHEMA_VERSION}).")
     if force_recalc:
-        print("🔄 Кэш требует пересчёта — будут пересчитаны ВСЕ партии выбранных пользователей.")
+        print("🔄 Запрошен полный пересчёт Stockfish.")
 
     users = _select_users(args.user_id)
     if not users:
