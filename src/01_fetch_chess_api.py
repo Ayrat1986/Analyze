@@ -1,10 +1,11 @@
 # File: src/01_fetch_chess_api.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.1
-# Date: 2026-12-26
-# Изменения v26.1:
-#  - Добавлен --force (принимается из run.py --force, совместимость CLI).
-#  - Остальное без изменений (v26.0).
+# Version: v26.2
+# Date: 2026-12-27
+# Изменения v26.2:
+#  - Добавлен --no-auto-run (используется run.py, чтобы не запускать
+#    02/03 повторно внутри конвейера).
+#  - Остальное без изменений (v26.1).
 # ============================================================
 from curl_cffi import requests
 import argparse
@@ -44,7 +45,6 @@ _STATS = {"http_ok": 0, "http_err": 0, "http_429": 0, "http_404": 0}
 
 
 def _resolve_ca_bundle():
-    """ASCII-путь к cacert.pem (обход curl(77) на Windows). Без verify=False (§18)."""
     try:
         if certifi is not None:
             src_pem = certifi.where()
@@ -97,7 +97,6 @@ def get_db_game_urls() -> set:
 
 
 def get_db_urls_for_user(user_id: int) -> set:
-    """URL партий конкретного пользователя (если есть user_id), иначе все URL."""
     if not os.path.exists(DB_FILE):
         return set()
     try:
@@ -522,7 +521,10 @@ def main():
     parser.add_argument("--time-class", type=str, default=os.environ.get("ANALYZE_TIME_CLASS", "bullet"))
     parser.add_argument("--days", type=int, default=DAYS_TO_FETCH)
     parser.add_argument("--max-base", type=int, default=None)
-    parser.add_argument("--force", action="store_true", help="Игнорировать кэш (совместимость с run.py)")
+    parser.add_argument("--force", action="store_true",
+                        help="Совместимость с run.py; игнорируется")
+    parser.add_argument("--no-auto-run", action="store_true",
+                        help="Не запускать 02_analyze и 03_migrate автоматически")
     args = parser.parse_args()
 
     tc_wanted = str(args.time_class or "bullet").strip().lower()
@@ -531,7 +533,7 @@ def main():
     max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
     print("=" * 60)
-    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v26.1, tc={tc_wanted})")
+    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v26.2, tc={tc_wanted})")
     print("=" * 60)
 
     if args.user_id > 0:
@@ -628,7 +630,7 @@ def main():
     print(f"   HTTP: ok={_STATS['http_ok']}, err={_STATS['http_err']}, "
           f"429={_STATS['http_429']}, 404={_STATS['http_404']}")
 
-    if total_missing:
+    if total_missing and not args.no_auto_run:
         print(f"\n🚀 Найдено {total_missing} партий, которых ещё нет в БД! Запускаю анализ и миграцию...")
         src_dir = os.path.dirname(os.path.abspath(__file__))
         analyze_script = os.path.join(src_dir, "02_analyze_stockfish.py")
@@ -646,6 +648,8 @@ def main():
             subprocess.run([sys.executable, migrate_script], check=False)
         else:
             print(f"⚠️ Файл {migrate_script} не найден. Запусти его вручную.")
+    elif total_missing and args.no_auto_run:
+        print(f"\n⏭️ Найдено {total_missing} партий, которых ещё нет в БД. Автозапуск анализа и миграции пропущен (--no-auto-run).")
     else:
         print("\n✅ Все скачанные партии уже проанализированы и находятся в БД chess.db!")
 
