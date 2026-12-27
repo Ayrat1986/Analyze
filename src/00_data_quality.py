@@ -1,12 +1,10 @@
 # File: src/00_data_quality.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.3
-# Date: 2026-12-26
-# Изменения v25.3:
-#  - FK-проверка blunders→games теперь composite: (user_id, game_url) → (user_id, url).
-#  - Дубликаты games и PGN считаются в разрезе user_id (если колонка есть).
-#  - check_multiuser_schema проверяет миграцию 002_multiuser_composite_keys и PK games=(user_id,url).
-#  - Остальное без изменений (v25.2).
+# Version: v25.4
+# Date: 2026-12-27
+# Изменения v25.4:
+#  - Добавлен --force (совместимость с run.py, игнорируется).
+#  - Остальное без изменений (v25.3).
 # ============================================================
 import argparse
 import json
@@ -325,7 +323,6 @@ def check_stockfish_cache(chk: Checker):
 
 
 def check_multiuser_schema(chk: Checker, conn: sqlite3.Connection):
-    """Проверки мультипользовательской схемы (users, user_id, time_class, monitoring PK)."""
     if not _table_exists(conn, "users"):
         chk.warn("multiuser: таблица users отсутствует (запусти 03a_migrate_multiuser.py)")
         return
@@ -395,7 +392,6 @@ def check_multiuser_schema(chk: Checker, conn: sqlite3.Connection):
 
 
 def check_scope_breakdown(chk: Checker, conn: sqlite3.Connection, user_id: int = 0, time_class: str = "all"):
-    """Информационное распределение партий по user_id / time_class."""
     if not _table_exists(conn, "games"):
         return
     g_cols = _table_cols(conn, "games")
@@ -431,10 +427,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-id", type=int, default=0, help="0 = все пользователи (только для info/breakdown)")
     parser.add_argument("--time-class", type=str, default="all", help="bullet/blitz/rapid/all")
+    parser.add_argument("--force", action="store_true", help="Совместимость с run.py; игнорируется")
     args = parser.parse_args()
 
     print("=" * 60)
-    print(" 00_data_quality.py — Кросс-проверки целостности (v25.3)")
+    print(" 00_data_quality.py — Кросс-проверки целостности (v25.4)")
     print("=" * 60)
     print()
 
@@ -466,7 +463,7 @@ def main():
     os.makedirs(REPORTS_DIR, exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as f:
         f.write("=" * 60 + "\n")
-        f.write(" DATA QUALITY REPORT (v25.3)\n")
+        f.write(" DATA QUALITY REPORT (v25.4)\n")
         f.write("=" * 60 + "\n\n")
         for m in chk.messages:
             clean = m
