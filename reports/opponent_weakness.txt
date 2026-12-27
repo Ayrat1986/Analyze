@@ -9,10 +9,10 @@ user_id=1 | time_class=bullet
   ACPL > 90 (очень слабый)   407п, 41.3%
 
 📊 ПО СТИЛЮ (из opponent_style.csv):
-  universal       216п, 48.1%, ACPL 62
-  positional       82п, 72.0%, ACPL 49
+  universal       211п, 47.9%, ACPL 62
+  positional       81п, 71.6%, ACPL 49
   aggressive       50п, 32.0%, ACPL 79
-  tactical         15п, 40.0%, ACPL 52
+  tactical         14п, 42.9%, ACPL 53
 
 🎯 ВЕРДИКТ:
   Лучше всего: positional (72%)
