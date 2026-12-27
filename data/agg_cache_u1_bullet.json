@@ -14,31 +14,31 @@
       "time_cnt": 2250
     },
     "2400-2499": {
-      "n": 792,
-      "w": 494,
-      "d": 41,
-      "agg": 9726,
-      "moves": 32465,
-      "time_sum": 37193.09999999837,
-      "time_cnt": 32465
+      "n": 810,
+      "w": 503,
+      "d": 43,
+      "agg": 9932,
+      "moves": 33214,
+      "time_sum": 38071.79999999828,
+      "time_cnt": 33214
     },
     "2500-2599": {
-      "n": 1603,
-      "w": 719,
+      "n": 1632,
+      "w": 735,
       "d": 75,
-      "agg": 18876,
-      "moves": 67367,
-      "time_sum": 77468.6999999959,
-      "time_cnt": 67367
+      "agg": 19206,
+      "moves": 68506,
+      "time_sum": 78901.19999999632,
+      "time_cnt": 68506
     },
     "2600-2699": {
-      "n": 534,
+      "n": 535,
       "w": 167,
       "d": 21,
-      "agg": 5980,
-      "moves": 22660,
-      "time_sum": 26112.09999999957,
-      "time_cnt": 22660
+      "agg": 5990,
+      "moves": 22692,
+      "time_sum": 26166.399999999565,
+      "time_cnt": 22692
     },
     "2700-2799": {
       "n": 81,
@@ -71,24 +71,24 @@
       "opening": "A00 Grob Opening Grob Gambit Declined Spike Attack"
     },
     "D15": {
-      "n": 66,
-      "w": 35,
+      "n": 67,
+      "w": 36,
       "d": 7,
-      "agg": 768,
-      "moves": 2840,
-      "time_sum": 3270.5999999999867,
-      "time_cnt": 2840,
-      "opening": "D15 Slav Defense Modern Two Knights Attack"
+      "agg": 786,
+      "moves": 2875,
+      "time_sum": 3315.6999999999866,
+      "time_cnt": 2875,
+      "opening": "D15 Slav Defense Modern Three Knights Variation"
     },
     "E61": {
-      "n": 125,
+      "n": 127,
       "w": 58,
       "d": 6,
-      "agg": 1449,
-      "moves": 5412,
-      "time_sum": 5924.19999999999,
-      "time_cnt": 5412,
-      "opening": "E61 Kings Indian Defense Semi Classical Hollywood Variation"
+      "agg": 1481,
+      "moves": 5542,
+      "time_sum": 6041.099999999993,
+      "time_cnt": 5542,
+      "opening": "E61 Kings Indian Defense Semi Classical Variation 6...Nbd7 7.O O e5"
     },
     "B15": {
       "n": 32,
@@ -111,24 +111,24 @@
       "opening": "A11 English Opening Caro Kann Defensive System...3.Bg2 d5 4.Nf3 Bf5 5.O O"
     },
     "D02": {
-      "n": 123,
-      "w": 55,
+      "n": 127,
+      "w": 58,
       "d": 6,
-      "agg": 1417,
-      "moves": 5235,
-      "time_sum": 6138.299999999995,
-      "time_cnt": 5235,
-      "opening": "D02 Queens Pawn Opening Krause Variation...4.b3 Nc6 5.Bb2 Bg4"
+      "agg": 1472,
+      "moves": 5426,
+      "time_sum": 6355.7,
+      "time_cnt": 5426,
+      "opening": "D02 Queens Pawn Opening Symmetrical Variation 3.c3 c6"
     },
     "A40": {
-      "n": 185,
-      "w": 98,
+      "n": 188,
+      "w": 100,
       "d": 9,
-      "agg": 2339,
-      "moves": 8133,
-      "time_sum": 9054.20000000013,
-      "time_cnt": 8133,
-      "opening": "A40 Englund Gambit"
+      "agg": 2360,
+      "moves": 8202,
+      "time_sum": 9168.700000000134,
+      "time_cnt": 8202,
+      "opening": "A40 Queens Pawn Opening"
     },
     "A01": {
       "n": 43,
@@ -171,14 +171,14 @@
       "opening": "B18 Caro Kann Defense Classical Variation 5.Ng3 Bg6 6.N1e2"
     },
     "B13": {
-      "n": 40,
+      "n": 41,
       "w": 18,
       "d": 2,
-      "agg": 472,
-      "moves": 1769,
-      "time_sum": 1933.7999999999965,
-      "time_cnt": 1769,
-      "opening": "B13 Caro Kann Defense Panov Attack 4...Nf6 5.Nf3 Nc6 6.Nc3"
+      "agg": 483,
+      "moves": 1808,
+      "time_sum": 1990.599999999997,
+      "time_cnt": 1808,
+      "opening": "B13 Caro Kann Defense Panov Modern Mieses Line 7.cxd5 Nxd5 8.Be2 e6"
     },
     "D53": {
       "n": 11,
@@ -241,34 +241,34 @@
       "opening": "E21 Nimzo Indian Defense Three Knights Variation 4...O O 5.Bg5 d5 6.e3"
     },
     "D20": {
-      "n": 25,
+      "n": 27,
       "w": 14,
       "d": 1,
-      "agg": 301,
-      "moves": 942,
-      "time_sum": 1142.800000000001,
-      "time_cnt": 942,
-      "opening": "D20 Queens Gambit Accepted 3.Nc3 Nf6 4.e3"
+      "agg": 325,
+      "moves": 1042,
+      "time_sum": 1261.8000000000009,
+      "time_cnt": 1042,
+      "opening": "D20 Queens Gambit Accepted 3.Nc3"
     },
     "D00": {
-      "n": 82,
-      "w": 30,
+      "n": 85,
+      "w": 32,
       "d": 4,
-      "agg": 956,
-      "moves": 3378,
-      "time_sum": 4161.199999999968,
-      "time_cnt": 3378,
-      "opening": "D00 Queens Pawn Opening Chigorin Irish Gambit"
+      "agg": 994,
+      "moves": 3472,
+      "time_sum": 4305.899999999969,
+      "time_cnt": 3472,
+      "opening": "D00 Queens Pawn Opening Levitsky Attack 2...c6"
     },
     "D11": {
-      "n": 76,
-      "w": 32,
+      "n": 77,
+      "w": 33,
       "d": 1,
-      "agg": 884,
-      "moves": 3350,
-      "time_sum": 3754.599999999975,
-      "time_cnt": 3350,
-      "opening": "D11 Slav Defense Modern Quiet Pin Defense 5.Nc3"
+      "agg": 888,
+      "moves": 3366,
+      "time_sum": 3770.1999999999744,
+      "time_cnt": 3366,
+      "opening": "D11 Slav Defense Modern Line 3...dxc4 4.Nc3"
     },
     "D55": {
       "n": 11,
@@ -281,24 +281,24 @@
       "opening": "D55 Queens Gambit Declined Modern Variation...5.e3 O O 6.Nf3 c6"
     },
     "B14": {
-      "n": 54,
-      "w": 27,
+      "n": 57,
+      "w": 30,
       "d": 2,
-      "agg": 636,
-      "moves": 2379,
-      "time_sum": 2566.199999999983,
-      "time_cnt": 2379,
-      "opening": "B14 Caro Kann Defense Panov Attack...5.Nc3 e6 6.Nf3 Nc6 7.cxd5"
+      "agg": 669,
+      "moves": 2507,
+      "time_sum": 2711.99999999998,
+      "time_cnt": 2507,
+      "opening": "B14 Caro Kann Defense Panov Fianchetto Defense 6.Nf3 Bg7"
     },
     "D40": {
-      "n": 8,
-      "w": 5,
+      "n": 9,
+      "w": 6,
       "d": 0,
-      "agg": 94,
-      "moves": 358,
-      "time_sum": 386.89999999999986,
-      "time_cnt": 358,
-      "opening": "D40 Tarrasch Defense Symmetrical Variation...9.Bxc4 O O 10.O O a6"
+      "agg": 107,
+      "moves": 399,
+      "time_sum": 427.50000000000006,
+      "time_cnt": 399,
+      "opening": "D40 Queens Gambit Declined Three Knights Semi Tarrasch Defense 5.e3 cxd4"
     },
     "A46": {
       "n": 10,
@@ -341,24 +341,24 @@
       "opening": "B19 Caro Kann Defense Classical Variation...9.Qxd3 Qc7 10.Bd2 Ngf6 11.O O O"
     },
     "B10": {
-      "n": 89,
+      "n": 90,
       "w": 36,
       "d": 2,
-      "agg": 1004,
-      "moves": 3642,
-      "time_sum": 4280.899999999974,
-      "time_cnt": 3642,
-      "opening": "B10 Caro Kann Defense Breyer Variation 2...d5 3.Nd2 Nf6 4.Ngf3"
+      "agg": 1009,
+      "moves": 3669,
+      "time_sum": 4315.899999999975,
+      "time_cnt": 3669,
+      "opening": "B10 Caro Kann Defense Two Knights Attack...7.Bc4 Nf6 8.Ne5 e6 9.Qe2"
     },
     "D13": {
-      "n": 29,
-      "w": 9,
+      "n": 30,
+      "w": 10,
       "d": 0,
-      "agg": 338,
-      "moves": 1201,
-      "time_sum": 1427.0999999999985,
-      "time_cnt": 1201,
-      "opening": "D13 Slav Defense Modern Exchange Variation 4...cxd5 5.Nc3 Nc6"
+      "agg": 346,
+      "moves": 1233,
+      "time_sum": 1460.4999999999986,
+      "time_cnt": 1233,
+      "opening": "D13 Slav Defense Modern Exchange Variation 4...cxd5 5.Nc3 Nc6 6.g3"
     },
     "D63": {
       "n": 3,
@@ -391,14 +391,14 @@
       "opening": "D51 Queens Gambit Declined Modern Knight Defense Capablancas Anti Cambridge Springs Variation 6...Be7 7.Nf3 O O"
     },
     "D37": {
-      "n": 60,
-      "w": 31,
+      "n": 64,
+      "w": 33,
       "d": 2,
-      "agg": 742,
-      "moves": 2612,
-      "time_sum": 2875.399999999983,
-      "time_cnt": 2612,
-      "opening": "D37 Queens Gambit Declined Three Knights Barmen Variation 5.e3 a6"
+      "agg": 783,
+      "moves": 2759,
+      "time_sum": 3040.6999999999803,
+      "time_cnt": 2759,
+      "opening": "D37 Queens Gambit Declined Three Knights Variation 4...Be7 5.e3 O O"
     },
     "E23": {
       "n": 1,
@@ -421,13 +421,13 @@
       "opening": "E00 Indian Game East Indian Defense 3.Nc3"
     },
     "D04": {
-      "n": 28,
+      "n": 29,
       "w": 8,
       "d": 2,
-      "agg": 293,
-      "moves": 1175,
-      "time_sum": 1337.7000000000032,
-      "time_cnt": 1175,
+      "agg": 301,
+      "moves": 1213,
+      "time_sum": 1397.2000000000032,
+      "time_cnt": 1213,
       "opening": "D04 Colle System 3...c6 4.Bd3 Bg4"
     },
     "B36": {
@@ -461,24 +461,24 @@
       "opening": "D17 Slav Defense Modern Alapin Variation Czech Krause Carlsbad Variation 9.dxe5 Nxe5 10.Bf4 Nfd7 11.Bg2"
     },
     "B01": {
-      "n": 436,
-      "w": 231,
-      "d": 17,
-      "agg": 5258,
-      "moves": 16843,
-      "time_sum": 20125.2000000003,
-      "time_cnt": 16843,
-      "opening": "B01 Scandinavian Defense Mieses Kotrc Main Line 4.d4 Nf6 5.Nf3 Bg4"
+      "n": 445,
+      "w": 234,
+      "d": 19,
+      "agg": 5374,
+      "moves": 17241,
+      "time_sum": 20624.000000000226,
+      "time_cnt": 17241,
+      "opening": "B01 Scandinavian Defense Mieses Kotrc Main Line Lasker Variation 6...Bh5 7.g4 Bg6 8.Ne5"
     },
     "A08": {
-      "n": 34,
-      "w": 13,
+      "n": 35,
+      "w": 14,
       "d": 3,
-      "agg": 374,
-      "moves": 1371,
-      "time_sum": 1617.5999999999967,
-      "time_cnt": 1371,
-      "opening": "A08 Kings Indian Attack Sicilian Variation 3.Bg2 Nf6 4.O O Nc6"
+      "agg": 388,
+      "moves": 1424,
+      "time_sum": 1675.6999999999962,
+      "time_cnt": 1424,
+      "opening": "A08 Kings Indian Attack Sicilian Variation...4.O O Nc6 5.d3 Bg4"
     },
     "D52": {
       "n": 5,
@@ -501,14 +501,14 @@
       "opening": "D45 Semi Slav Defense Main Line Normal Variation 6.Be2 Bd6 7.O O"
     },
     "D94": {
-      "n": 42,
-      "w": 17,
+      "n": 43,
+      "w": 18,
       "d": 2,
-      "agg": 493,
-      "moves": 1838,
-      "time_sum": 2021.8999999999985,
-      "time_cnt": 1838,
-      "opening": "D94 Grunfeld Defense Burille Variation...6.Be2 O O 7.O O dxc4"
+      "agg": 508,
+      "moves": 1888,
+      "time_sum": 2080.699999999999,
+      "time_cnt": 1888,
+      "opening": "D94 Grunfeld Defense Burille Variation 5...c6 6.Be2 O O 7.O O"
     },
     "D57": {
       "n": 1,
@@ -521,14 +521,14 @@
       "opening": "D57 Queens Gambit Declined Lasker Defense 8.Bxe7 Qxe7"
     },
     "A07": {
-      "n": 28,
+      "n": 29,
       "w": 13,
       "d": 1,
-      "agg": 286,
-      "moves": 1105,
-      "time_sum": 1228.100000000001,
-      "time_cnt": 1105,
-      "opening": "A07 Kings Indian Attack"
+      "agg": 302,
+      "moves": 1157,
+      "time_sum": 1287.6000000000004,
+      "time_cnt": 1157,
+      "opening": "A07 Kings Indian Attack Yugoslav Variation...4.O O Bf5 5.d3 Nbd7 6.Nbd2"
     },
     "A85": {
       "n": 4,
@@ -541,14 +541,14 @@
       "opening": "A85 Dutch Defense Queens Knight Variation 3...e6 4.g3 Bb4"
     },
     "A56": {
-      "n": 57,
-      "w": 29,
+      "n": 58,
+      "w": 30,
       "d": 4,
-      "agg": 687,
-      "moves": 2419,
-      "time_sum": 2745.399999999986,
-      "time_cnt": 2419,
-      "opening": "A56 Benoni Defense"
+      "agg": 697,
+      "moves": 2467,
+      "time_sum": 2804.799999999985,
+      "time_cnt": 2467,
+      "opening": "A56 Benoni Defense...5.Nc3 Bg7 6.Nf3 O O"
     },
     "E72": {
       "n": 1,
@@ -631,14 +631,14 @@
       "opening": "B12 Caro Kann Defense 2.d4 d5"
     },
     "D43": {
-      "n": 25,
-      "w": 12,
+      "n": 26,
+      "w": 13,
       "d": 1,
-      "agg": 284,
-      "moves": 1020,
-      "time_sum": 1174.8000000000002,
-      "time_cnt": 1020,
-      "opening": "D43 Semi Slav Defense Anti Meran Anti Moscow Gambit 6...Be7 7.e3 O O"
+      "agg": 295,
+      "moves": 1049,
+      "time_sum": 1206.2999999999995,
+      "time_cnt": 1049,
+      "opening": "D43 Semi Slav Defense...8.a4 Bb7 9.O O Nd5"
     },
     "D82": {
       "n": 2,
@@ -681,14 +681,14 @@
       "opening": "B07 Pirc Defense Modern Defense Geller System 2...Nf6"
     },
     "D10": {
-      "n": 75,
-      "w": 26,
+      "n": 76,
+      "w": 27,
       "d": 4,
-      "agg": 947,
-      "moves": 3155,
-      "time_sum": 3817.2999999999797,
-      "time_cnt": 3155,
-      "opening": "D10 Slav Defense Slav Gambit Alekhine Attack"
+      "agg": 954,
+      "moves": 3191,
+      "time_sum": 3862.899999999979,
+      "time_cnt": 3191,
+      "opening": "D10 Semi Slav Defense Main Line Stoltz Variation 6...Bd6 7.Bd3 O O 8.O O"
     },
     "A41": {
       "n": 35,
@@ -951,14 +951,14 @@
       "opening": "E41 Nimzo Indian Defense Hubner Variation 5.Nf3 Nc6"
     },
     "D07": {
-      "n": 12,
-      "w": 5,
+      "n": 13,
+      "w": 6,
       "d": 0,
-      "agg": 141,
-      "moves": 459,
-      "time_sum": 564.9999999999998,
-      "time_cnt": 459,
-      "opening": "D07 Queens Gambit Declined Chigorin Defense...5.Bg5 Be7 6.e3 O O"
+      "agg": 147,
+      "moves": 475,
+      "time_sum": 578.9999999999998,
+      "time_cnt": 475,
+      "opening": "D07 Queens Gambit Declined Chigorin Defense 3.Nf3"
     },
     "D60": {
       "n": 5,
@@ -1011,14 +1011,14 @@
       "opening": "E22 Nimzo Indian Defense Spielmann Variation"
     },
     "A31": {
-      "n": 3,
+      "n": 4,
       "w": 2,
       "d": 0,
-      "agg": 30,
-      "moves": 98,
-      "time_sum": 122.00000000000003,
-      "time_cnt": 98,
-      "opening": "A31 English Opening Symmetrical Anti Benoni Variation 3...cxd4 4.Nxd4"
+      "agg": 40,
+      "moves": 134,
+      "time_sum": 181.90000000000003,
+      "time_cnt": 134,
+      "opening": "A31 English Opening Symmetrical Anti Benoni Variation 3...cxd4 4.Nxd4 Nc6 5.Nc3"
     },
     "E07": {
       "n": 5,
@@ -1041,14 +1041,14 @@
       "opening": "A03 Birds Opening Dutch Variation 2.Nf3"
     },
     "D24": {
-      "n": 6,
+      "n": 7,
       "w": 3,
       "d": 0,
-      "agg": 75,
-      "moves": 330,
-      "time_sum": 347.9999999999998,
-      "time_cnt": 330,
-      "opening": "D24 Queens Gambit Accepted Showalter Variation 4...c5"
+      "agg": 83,
+      "moves": 368,
+      "time_sum": 404.2999999999997,
+      "time_cnt": 368,
+      "opening": "D24 Queens Gambit Accepted Showalter Variation"
     },
     "D80": {
       "n": 1,
@@ -1071,13 +1071,13 @@
       "opening": "A10 English Opening Anglo Scandinavian Malvinas Variation"
     },
     "E43": {
-      "n": 14,
+      "n": 15,
       "w": 6,
       "d": 0,
-      "agg": 134,
-      "moves": 545,
-      "time_sum": 596.7000000000006,
-      "time_cnt": 545,
+      "agg": 146,
+      "moves": 590,
+      "time_sum": 656.4000000000007,
+      "time_cnt": 590,
       "opening": "E43 Nimzo Indian Defense St Petersburg Variation 5.Nf3 Bb7"
     },
     "A51": {
@@ -1521,14 +1521,14 @@
       "opening": "C28 Vienna Game Falkbeer Vienna Gambit 3...d6"
     },
     "A58": {
-      "n": 2,
+      "n": 3,
       "w": 0,
       "d": 0,
-      "agg": 14,
-      "moves": 60,
-      "time_sum": 88.9,
-      "time_cnt": 60,
-      "opening": "A58 Benko Gambit Fully Accepted 5...e6 6.Nc3"
+      "agg": 24,
+      "moves": 92,
+      "time_sum": 143.19999999999996,
+      "time_cnt": 92,
+      "opening": "A58 Benko Gambit Fully Accepted 5...Bxa6 6.Nc3"
     },
     "E20": {
       "n": 1,
@@ -1953,70 +1953,70 @@
   },
   "by_phase": {
     "opening": {
-      "n": 3088,
-      "w": 1446,
-      "d": 143,
-      "agg": 4468,
-      "moves": 30810,
-      "time_sum": 18664.30000000093,
-      "time_cnt": 30810
+      "n": 3136,
+      "w": 1471,
+      "d": 145,
+      "agg": 4542,
+      "moves": 31284,
+      "time_sum": 18986.800000000836,
+      "time_cnt": 31284
     },
     "middlegame": {
-      "n": 3061,
-      "w": 1432,
-      "d": 141,
-      "agg": 17938,
-      "moves": 57356,
-      "time_sum": 91588.80000000041,
-      "time_cnt": 57356
+      "n": 3108,
+      "w": 1456,
+      "d": 143,
+      "agg": 18223,
+      "moves": 58246,
+      "time_sum": 93102.80000000058,
+      "time_cnt": 58246
     },
     "endgame": {
-      "n": 2418,
-      "w": 1096,
-      "d": 133,
-      "agg": 13947,
-      "moves": 40893,
-      "time_sum": 38190.89999999592,
-      "time_cnt": 40893
+      "n": 2456,
+      "w": 1115,
+      "d": 135,
+      "agg": 14134,
+      "moves": 41449,
+      "time_sum": 38719.89999999584,
+      "time_cnt": 41449
     }
   },
   "by_moves": {
     "11-15": {
-      "n": 3061,
-      "w": 1432,
-      "d": 141,
-      "agg": 4085,
-      "moves": 15237,
-      "time_sum": 19380.900000000107,
-      "time_cnt": 15237
+      "n": 3108,
+      "w": 1456,
+      "d": 143,
+      "agg": 4158,
+      "moves": 15472,
+      "time_sum": 19698.400000000078,
+      "time_cnt": 15472
     },
     "16-20": {
-      "n": 3027,
-      "w": 1417,
-      "d": 140,
-      "agg": 4636,
-      "moves": 14948,
-      "time_sum": 25029.799999999854,
-      "time_cnt": 14948
+      "n": 3074,
+      "w": 1441,
+      "d": 142,
+      "agg": 4699,
+      "moves": 15175,
+      "time_sum": 25425.499999999844,
+      "time_cnt": 15175
     },
     "21-25": {
-      "n": 2904,
-      "w": 1346,
-      "d": 140,
-      "agg": 4742,
-      "moves": 14179,
-      "time_sum": 25599.799999999843,
-      "time_cnt": 14179
+      "n": 2949,
+      "w": 1368,
+      "d": 142,
+      "agg": 4812,
+      "moves": 14400,
+      "time_sum": 26023.199999999837,
+      "time_cnt": 14400
     },
     "26-30": {
-      "n": 2699,
-      "w": 1240,
-      "d": 137,
-      "agg": 4475,
-      "moves": 12992,
-      "time_sum": 21578.300000000054,
-      "time_cnt": 12992
+      "n": 2742,
+      "w": 1261,
+      "d": 139,
+      "agg": 4554,
+      "moves": 13199,
+      "time_sum": 21955.700000000055,
+      "time_cnt": 13199
     }
   },
-  "_cached_at": 1798275332.163634
+  "_cached_at": 1798345755.5651855
 }
