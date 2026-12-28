@@ -12,26 +12,26 @@
 ============================================================
 user_id=1 | time_class=bullet
 
-Всего зевков (без берсерка): 11544
+Всего зевков (без берсерка): 11618
 Средняя потеря: 328 CP
 
   Категория времени         N      %       Ср. потеря   Фаза (топ)
   ----------------------------------------------------------------------
-  < 0.5 сек (паника)        1469   12.7    387          endgame
-  0.5 – 1 сек (спешка)      2326   20.1    327          endgame
-  1 – 3 сек (норма)         6095   52.8    313          middlegame
-  3 – 10 сек (обдуманно)    1633   14.1    334          middlegame
+  < 0.5 сек (паника)        1476   12.7    387          endgame
+  0.5 – 1 сек (спешка)      2340   20.1    327          endgame
+  1 – 3 сек (норма)         6132   52.8    313          middlegame
+  3 – 10 сек (обдуманно)    1649   14.2    334          middlegame
   > 10 сек (глубоко)        21     0.2     344          middlegame
 
 🎯 КЛАСТЕРИЗАЦИЯ ОШИБОК (A/B/C/D1/D2):
   Тип ошибки                                         N      %       Ср.потеря
   ----------------------------------------------------------------------
-  A: Мисклик / Срыв премува (<0.35с)                 613    5.3     576
-  C: Каскадный тильт (паника после ошибки)           1472   12.8    326
-  D1: Импульсивный ход (интуитивная слепота, 0.35-1с) 1380   12.0    312
-  B: Тактический расчёт (сбой чеклиста, 1-4с)        6971   60.4    315
-  D2: Зависание / Перегруз тайм-банка (>4с)          778    6.7     335
-  E: Прочее                                          330    2.9     203
+  A: Мисклик / Срыв премува (<0.35с)                 614    5.3     576
+  C: Каскадный тильт (паника после ошибки)           1483   12.8    327
+  D1: Импульсивный ход (интуитивная слепота, 0.35-1с) 1388   11.9    311
+  B: Тактический расчёт (сбой чеклиста, 1-4с)        7021   60.4    316
+  D2: Зависание / Перегруз тайм-банка (>4с)          781    6.7     335
+  E: Прочее                                          331    2.8     203
 
 🎯 ВЕРДИКТ:
   ⚠️ Главный враг — СБОЙ ЧЕКЛИСТА (60%).
@@ -40,14 +40,14 @@ user_id=1 | time_class=bullet
 ============================================================
  РАСПРЕДЕЛЕНИЕ ПО ПАТТЕРНАМ (Глобально)
 ============================================================
- Всего зевков: 11544
+ Всего зевков: 11618
  Средняя потеря: 328 CP
 
-  Общий зевок                6645 (57.6%)  Средний урон: 206 CP
-  Позиционная ошибка         2404 (20.8%)  Средний урон: 469 CP
-  Потеря фигуры              1168 (10.1%)  Средний урон: 483 CP
-  Допущен мат соперника       705 ( 6.1%)  Средний урон: 552 CP
-  Упущен свой мат             449 ( 3.9%)  Средний урон: 507 CP
+  Общий зевок                6685 (57.5%)  Средний урон: 206 CP
+  Позиционная ошибка         2428 (20.9%)  Средний урон: 469 CP
+  Потеря фигуры              1172 (10.1%)  Средний урон: 483 CP
+  Допущен мат соперника       709 ( 6.1%)  Средний урон: 554 CP
+  Упущен свой мат             451 ( 3.9%)  Средний урон: 506 CP
   Потеря ферзя                173 ( 1.5%)  Средний урон: 643 CP
 
 ============================================================
@@ -57,37 +57,37 @@ user_id=1 | time_class=bullet
  ПЕРВЫЙ ЗЕВОК В ПАРТИИ (водораздел)
 ============================================================
 user_id=1 | time_class=bullet
-Всего партий: 3136
-  С зевками >150 CP: 2873
-  Без зевков:           263
+Всего партий: 3154
+  С зевками >150 CP: 2889
+  Без зевков:           265
   Средний ход 1-го зевка:   19.0
   Медианный ход 1-го зевка: 18
 
 📊 ПО ФАЗЕ ПЕРВОГО ЗЕВКА:
   Фаза                     Партий   Win%    Ср.потеря    Ср.ход
   -----------------------------------------------------------------
-  Дебют (1–10)             439      44.8    256          7.8
-  Миттельшпиль (11–30)     2138     45.4    278          18.8
+  Дебют (1–10)             441      44.8    256          7.8
+  Миттельшпиль (11–30)     2152     45.4    278          18.8
   Эндшпиль (31+)           296      49.5    313          36.9
 
 📊 ТОП-10 ХОДОВ, ГДЕ ЧАЩЕ ВСЕГО ПЕРВЫЙ ЗЕВОК:
   Ход    Партий  
   --------------------
+  19     158     
   17     158     
-  19     157     
+  15     144     
   18     143     
-  15     141     
+  21     140     
   12     139     
-  21     139     
   14     138     
   16     135     
   13     134     
-  20     122     
+  20     123     
 
 📊 СРАВНЕНИЕ WINRATE:
-  Партии БЕЗ зевков: 87.5% (263 партий)
-  Партии С зевком:   45.7% (2873 партий)
-  Δ:                 +41.7%
+  Партии БЕЗ зевков: 87.2% (265 партий)
+  Партии С зевком:   45.7% (2889 партий)
+  Δ:                 +41.4%
 
 🎯 ВЕРДИКТ:
   Больше всего первых зевков в фазе: Миттельшпиль (11–30).
@@ -104,7 +104,23 @@ user_id=1 | time_class=bullet
 
 💡 Здесь ты мог поставить мат, но сыграл иначе. Тренируй эти позиции:
 
-#1. Tigreton16 vs Ayrat_1986 (Ход 30)
+#1. Mr_leviathan_gambit vs Ayrat_1986 (Ход 38)
+    Что случилось: упущен свой мат
+    FEN: 5b2/2k3p1/p5P1/2P1pb2/8/3p4/1KP2q2/2R5 b - - 0 38
+    Сыграно: Qxc5 (UCI f2c5)
+    💡 Лучший ход: dxc2 (UCI d3c2)
+    Тренируй: https://lichess.org/analysis/standard/5b2/2k3p1/p5P1/2P1pb2/8/3p4/1KP2q2/2R5_b_-_-_0_38
+    Ссылка: https://www.chess.com/game/live/190962239534
+
+#2. SloysMan vs Ayrat_1986 (Ход 45)
+    Что случилось: упущен свой мат
+    FEN: 1qbr4/p4p2/1p3Nk1/8/5R2/2N4r/1P1p2K1/6R1 b - - 1 45
+    Сыграно: Qb7+ (UCI b8b7)
+    💡 Лучший ход: Qxf4 (UCI b8f4)
+    Тренируй: https://lichess.org/analysis/standard/1qbr4/p4p2/1p3Nk1/8/5R2/2N4r/1P1p2K1/6R1_b_-_-_1_45
+    Ссылка: https://www.chess.com/game/live/190961057684
+
+#3. Tigreton16 vs Ayrat_1986 (Ход 30)
     Что случилось: упущен свой мат
     FEN: 8/2k2p2/2p5/1p3pNp/2p4P/2Q1q3/PP4PK/5r2 b - - 1 30
     Сыграно: Qf4+ (UCI e3f4)
@@ -112,7 +128,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/8/2k2p2/2p5/1p3pNp/2p4P/2Q1q3/PP4PK/5r2_b_-_-_1_30
     Ссылка: https://www.chess.com/game/live/190892390032
 
-#2. Asadbekchessorg vs Ayrat_1986 (Ход 26)
+#4. Asadbekchessorg vs Ayrat_1986 (Ход 26)
     Что случилось: упущен свой мат
     FEN: 3r3r/p1k1bp1p/5p2/RPp1p3/2N1Bn2/2P2P2/1B3P1P/6K1 b - - 0 26
     Сыграно: Kb8 (UCI c7b8)
@@ -120,7 +136,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/3r3r/p1k1bp1p/5p2/RPp1p3/2N1Bn2/2P2P2/1B3P1P/6K1_b_-_-_0_26
     Ссылка: https://www.chess.com/game/live/190849758732
 
-#3. Ayrat_1986 vs GMSwe1ll (Ход 10)
+#5. Ayrat_1986 vs GMSwe1ll (Ход 10)
     Что случилось: упущен свой мат
     FEN: rnbqk2r/p3pp1p/2p3pb/1p2N3/P1pPP3/2P2Q2/5PPP/R1B1KB1R w KQkq - 2 10
     Сыграно: Bxh6 (UCI c1h6)
@@ -128,7 +144,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/rnbqk2r/p3pp1p/2p3pb/1p2N3/P1pPP3/2P2Q2/5PPP/R1B1KB1R_w_KQkq_-_2_10
     Ссылка: https://www.chess.com/game/live/190835038944
 
-#4. allexo vs Ayrat_1986 (Ход 39)
+#6. allexo vs Ayrat_1986 (Ход 39)
     Что случилось: упущен свой мат
     FEN: 8/pp6/k1r5/q7/2n5/3Q4/5P2/1K1R4 b - - 9 39
     Сыграно: b5 (UCI b7b5)
@@ -136,7 +152,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/8/pp6/k1r5/q7/2n5/3Q4/5P2/1K1R4_b_-_-_9_39
     Ссылка: https://www.chess.com/game/live/190369225954
 
-#5. Ayrat_1986 vs Campoos00 (Ход 37)
+#7. Ayrat_1986 vs Campoos00 (Ход 37)
     Что случилось: упущен свой мат
     FEN: 4rb2/p2q4/k2pN1Q1/1ppP4/2P2P1P/1P2P3/P2B4/1K6 w - - 1 37
     Сыграно: Qd3 (UCI g6d3)
@@ -144,7 +160,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/4rb2/p2q4/k2pN1Q1/1ppP4/2P2P1P/1P2P3/P2B4/1K6_w_-_-_1_37
     Ссылка: https://www.chess.com/game/live/190368018894
 
-#6. SacriFisch vs Ayrat_1986 (Ход 41)
+#8. SacriFisch vs Ayrat_1986 (Ход 41)
     Что случилось: упущен свой мат
     FEN: 8/p5p1/1p4k1/2p3P1/P1P4K/1P1r2rP/8/8 b - - 0 41
     Сыграно: Rxh3+ (UCI g3h3)
@@ -152,7 +168,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/8/p5p1/1p4k1/2p3P1/P1P4K/1P1r2rP/8/8_b_-_-_0_41
     Ссылка: https://www.chess.com/game/live/190117994068
 
-#7. Ayrat_1986 vs Umidjonbek (Ход 31)
+#9. Ayrat_1986 vs Umidjonbek (Ход 31)
     Что случилось: упущен свой мат
     FEN: 3R4/2p1kp1p/p1B1p1pP/2n1P3/2P2P2/r7/6P1/6K1 w - - 3 31
     Сыграно: Rc8 (UCI d8c8)
@@ -160,7 +176,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/3R4/2p1kp1p/p1B1p1pP/2n1P3/2P2P2/r7/6P1/6K1_w_-_-_3_31
     Ссылка: https://www.chess.com/game/live/190117630406
 
-#8. Ayrat_1986 vs elseres (Ход 44)
+#10. Ayrat_1986 vs elseres (Ход 44)
     Что случилось: упущен свой мат
     FEN: 6k1/7p/p5p1/1p1PBp1q/8/2Q3P1/5KB1/8 w - - 1 44
     Сыграно: Qc7 (UCI c3c7)
@@ -168,7 +184,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/6k1/7p/p5p1/1p1PBp1q/8/2Q3P1/5KB1/8_w_-_-_1_44
     Ссылка: https://www.chess.com/game/live/190109363494
 
-#9. Ayrat_1986 vs Carlo_KK (Ход 33)
+#11. Ayrat_1986 vs Carlo_KK (Ход 33)
     Что случилось: упущен свой мат
     FEN: 3b2k1/1q3ppp/p3p3/3n4/Q2P4/4B3/5PPP/R5K1 w - - 0 33
     Сыграно: Qxa6 (UCI a4a6)
@@ -176,7 +192,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/3b2k1/1q3ppp/p3p3/3n4/Q2P4/4B3/5PPP/R5K1_w_-_-_0_33
     Ссылка: https://www.chess.com/game/live/189964739364
 
-#10. TASTISH vs Ayrat_1986 (Ход 20)
+#12. TASTISH vs Ayrat_1986 (Ход 20)
     Что случилось: упущен свой мат
     FEN: 2r2rk1/5ppp/pq2p3/1pn1n3/5P2/Pp5P/4B1PN/1R1Q1RK1 b - - 0 20
     Сыграно: Nc4 (UCI e5c4)
@@ -184,7 +200,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/2r2rk1/5ppp/pq2p3/1pn1n3/5P2/Pp5P/4B1PN/1R1Q1RK1_b_-_-_0_20
     Ссылка: https://www.chess.com/game/live/189962675486
 
-#11. Ayrat_1986 vs borispast (Ход 29)
+#13. Ayrat_1986 vs borispast (Ход 29)
     Что случилось: упущен свой мат
     FEN: 6k1/5qpp/5p2/2Pp4/3P4/r1rN1PP1/4Q1P1/1R2R1K1 w - - 1 29
     Сыграно: Nf4 (UCI d3f4)
@@ -192,7 +208,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/6k1/5qpp/5p2/2Pp4/3P4/r1rN1PP1/4Q1P1/1R2R1K1_w_-_-_1_29
     Ссылка: https://www.chess.com/game/live/189858578996
 
-#12. GianfrancoObsranco84 vs Ayrat_1986 (Ход 45)
+#14. GianfrancoObsranco84 vs Ayrat_1986 (Ход 45)
     Что случилось: упущен свой мат
     FEN: 8/5rpk/6qp/2P5/3B4/2P1N1PP/5P1K/8 b - - 2 45
     Сыграно: Qe4 (UCI g6e4)
@@ -200,7 +216,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/8/5rpk/6qp/2P5/3B4/2P1N1PP/5P1K/8_b_-_-_2_45
     Ссылка: https://www.chess.com/game/live/189652899090
 
-#13. Albino_Albanio_sad vs Ayrat_1986 (Ход 45)
+#15. Albino_Albanio_sad vs Ayrat_1986 (Ход 45)
     Что случилось: упущен свой мат [берсерк]
     FEN: 1k2r3/8/p1QK4/N4q1p/2Pp1P2/3P4/4PP1P/8 b - - 4 45
     Сыграно: Rd8+ (UCI e8d8)
@@ -208,7 +224,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/1k2r3/8/p1QK4/N4q1p/2Pp1P2/3P4/4PP1P/8_b_-_-_4_45
     Ссылка: https://www.chess.com/game/live/189651724398
 
-#14. mismaly vs Ayrat_1986 (Ход 25)
+#16. mismaly vs Ayrat_1986 (Ход 25)
     Что случилось: упущен свой мат
     FEN: 3r1Bk1/1bp2p1p/pb2pp2/1p2qn2/4B3/P4P2/6PP/1QR2R1K b - - 0 25
     Сыграно: Bxe4 (UCI b7e4)
@@ -216,7 +232,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/3r1Bk1/1bp2p1p/pb2pp2/1p2qn2/4B3/P4P2/6PP/1QR2R1K_b_-_-_0_25
     Ссылка: https://www.chess.com/game/live/189650660966
 
-#15. Rogan90 vs Ayrat_1986 (Ход 27)
+#17. Rogan90 vs Ayrat_1986 (Ход 27)
     Что случилось: упущен свой мат
     FEN: 3b1rk1/1Q1R1p2/2p3p1/q1r2p2/6P1/pP2P2P/P4PB1/1K1R4 b - - 1 27
     Сыграно: fxg4 (UCI f5g4)
@@ -224,7 +240,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/3b1rk1/1Q1R1p2/2p3p1/q1r2p2/6P1/pP2P2P/P4PB1/1K1R4_b_-_-_1_27
     Ссылка: https://www.chess.com/game/live/189453165608
 
-#16. benkimim53 vs Ayrat_1986 (Ход 34)
+#18. benkimim53 vs Ayrat_1986 (Ход 34)
     Что случилось: упущен свой мат
     FEN: 7r/p2Q2p1/1kp5/4P3/2KPq2p/P6P/1P6/8 b - - 0 34
     Сыграно: Qd5+ (UCI e4d5)
@@ -232,7 +248,7 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/7r/p2Q2p1/1kp5/4P3/2KPq2p/P6P/1P6/8_b_-_-_0_34
     Ссылка: https://www.chess.com/game/live/189402126876
 
-#17. Shilochess2000 vs Ayrat_1986 (Ход 34)
+#19. Shilochess2000 vs Ayrat_1986 (Ход 34)
     Что случилось: упущен свой мат
     FEN: 3r4/2k2pp1/6b1/2p3p1/6P1/1R5P/2PqBP1b/5K2 b - - 9 34
     Сыграно: Qxc2 (UCI d2c2)
@@ -240,29 +256,13 @@ user_id=1 | time_class=bullet
     Тренируй: https://lichess.org/analysis/standard/3r4/2k2pp1/6b1/2p3p1/6P1/1R5P/2PqBP1b/5K2_b_-_-_9_34
     Ссылка: https://www.chess.com/game/live/189399255220
 
-#18. Ayrat_1986 vs PhDnhAnn (Ход 45)
+#20. Ayrat_1986 vs PhDnhAnn (Ход 45)
     Что случилось: упущен свой мат [мгновенный ход]
     FEN: 3k4/pp2b3/4QB2/3P4/2P1q1p1/1p4P1/P5NP/7K w - - 10 45
     Сыграно: Qxe4 (UCI e6e4)
     💡 Лучший ход: Bxe7+ (UCI f6e7)
     Тренируй: https://lichess.org/analysis/standard/3k4/pp2b3/4QB2/3P4/2P1q1p1/1p4P1/P5NP/7K_w_-_-_10_45
     Ссылка: https://www.chess.com/game/live/189398969256
-
-#19. Ayrat_1986 vs Nurahmad2021 (Ход 27)
-    Что случилось: упущен свой мат
-    FEN: r4rk1/pp3p1p/2p3p1/5nq1/P1B1b3/4n1P1/1B3P1P/R1QR2K1 w - - 0 27
-    Сыграно: fxe3 (UCI f2e3)
-    💡 Лучший ход: Qc3 (UCI c1c3)
-    Тренируй: https://lichess.org/analysis/standard/r4rk1/pp3p1p/2p3p1/5nq1/P1B1b3/4n1P1/1B3P1P/R1QR2K1_w_-_-_0_27
-    Ссылка: https://www.chess.com/game/live/189398748852
-
-#20. Ayrat_1986 vs Nurahmad2021 (Ход 41)
-    Что случилось: упущен свой мат
-    FEN: 8/3k3p/2R5/p3Pp2/5Pp1/BP2K1P1/8/8 w - - 1 41
-    Сыграно: Ra6 (UCI c6a6)
-    💡 Лучший ход: Rf6 (UCI c6f6)
-    Тренируй: https://lichess.org/analysis/standard/8/3k3p/2R5/p3Pp2/5Pp1/BP2K1P1/8/8_w_-_-_1_41
-    Ссылка: https://www.chess.com/game/live/189398251562
 
 ============================================================
  🎯 ПРОПУЩЕННЫЕ УГРОЗЫ (из missed_threats.txt)
