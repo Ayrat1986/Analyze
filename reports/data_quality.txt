@@ -5,12 +5,12 @@
 ✅ OK  БД найдена: 36.1 МБ
 ✅ OK  PRAGMA integrity_check: ok (файл БД цел)
 ✅ OK  PRAGMA foreign_key_check: 0 нарушений (FK работают)
-✅ OK  FK целостность: 12370 зевков, 0 orphans
-✅ OK  Уникальность games: 3242 партий, 0 дубликатов
+✅ OK  FK целостность: 12444 зевков, 0 orphans
+✅ OK  Уникальность games: 3260 партий, 0 дубликатов
 ✅ OK  Дубликаты PGN: 0 (все партии уникальны)
-✅ OK  next_move_time: 11537/12370 (93.3%) заполнено
+✅ OK  next_move_time: 11609/12444 (93.3%) заполнено
 ⚠️  WARN ACPL sanity: min=4.8 (слишком мало); max=1461.0 (выброс >300 CP, старые партии с матами)
-✅ OK  opening_line: 3137/3137 (100.0%) заполнено
+✅ OK  opening_line: 3155/3155 (100.0%) заполнено
 ✅ OK  multiuser: users есть, владелец id=1 (provider=local, username='Ayrat_1986')
 ✅ OK  multiuser: миграция 001_multiuser_time_class применена
 ✅ OK  multiuser: миграция 002_multiuser_composite_keys применена
@@ -19,7 +19,7 @@
 ✅ OK  multiuser: games.user_id заполнен у всех партий
 ✅ OK  multiuser: games.time_class заполнен у всех партий
 ✅ OK  multiuser: monitoring_log PK = (user_id, date)
-ℹ️  INFO scope: всего 3242 партий (u1/bullet=3241, u1/rapid=1)
-✅ OK  stockfish_cache: 3242 партий (21.3 МБ)
+ℹ️  INFO scope: всего 3260 партий (u1/bullet=3259, u1/rapid=1)
+✅ OK  stockfish_cache: 3260 партий (21.4 МБ)
 
 Итог: passed=17, warnings=1, failed=0
