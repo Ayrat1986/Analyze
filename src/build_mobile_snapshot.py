@@ -1,14 +1,13 @@
 # File: src/build_mobile_snapshot.py
 # Repo: Ayrat1986/Analyze
-# Version: v1.0
-# Date: 2026-12-28
-# Назначение: компактный снапшот для мобильного приложения по конкретному
-# user_id + time_class, без необходимости скачивать всю chess.db.
-#
-# Формулы — только из core/метрики.py (§17).
-# Запуск:
-#   python src/build_mobile_snapshot.py --user-id 2 --time-class bullet
-#   python src/build_mobile_snapshot.py --user-id 0 --time-class bullet  # все users
+# Version: v1.1
+# Date: 2026-12-30
+# Изменения v1.1:
+#  - Дополнительно пишет предсказуемый файл по нику:
+#    data/mobile_snapshots/<provider>_<clean_username>_<tc>.json
+#    (чтобы новый пользователь мог получить снапшот без знания user_id).
+#  - Сохранены per-user пути: data/mobile_snapshot_<tc>.json (u1)
+#    и data/cache/u<id>/mobile_snapshot_<tc>.json (u2+).
 # ============================================================
 from __future__ import annotations
 
@@ -16,6 +15,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -67,10 +67,12 @@ def _stddev(vals: list[float]) -> float | None:
     return math.sqrt(var)
 
 
+def _clean_name(name: str) -> str:
+    s = re.sub(r"[^a-zA-Z0-9_.-]+", "_", (name or "").strip().lower())
+    return s[:64] or "unknown"
+
+
 def _estimate_avg_time(rows, my_username: str) -> float | None:
-    """Грубая оценка среднего времени на ход по clocks/time_control.
-    Если данных нет — возвращает None (без ложных формул).
-    """
     if not my_username:
         return None
     total_used = 0.0
@@ -128,6 +130,7 @@ def _estimate_avg_time(rows, my_username: str) -> float | None:
 def _build_for_user(conn: sqlite3.Connection, user: dict, tc: str) -> dict:
     uid = int(user["id"])
     username = str(user.get("username") or "")
+    provider = str(user.get("provider") or "").lower()
     since_ts = int(time.time()) - WINDOW_DAYS * 86400
 
     rows = conn.execute(
@@ -158,7 +161,7 @@ def _build_for_user(conn: sqlite3.Connection, user: dict, tc: str) -> dict:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "user_id": uid,
             "username": username,
-            "provider": user.get("provider"),
+            "provider": provider,
             "time_class": tc,
             "window_days": WINDOW_DAYS,
             "metrics": None,
@@ -199,7 +202,6 @@ def _build_for_user(conn: sqlite3.Connection, user: dict, tc: str) -> dict:
     )
     dropped_adv_pct = dropped_adv / total * 100.0
 
-    # Каскады: % партий с зевком, где >=2 зевка в пределах 5 ходов
     blunder_rows = conn.execute(
         """
         SELECT b.game_url, b.move_num
@@ -223,16 +225,15 @@ def _build_for_user(conn: sqlite3.Connection, user: dict, tc: str) -> dict:
             cascade_games += 1
     cascade_pct = (cascade_games / len(per_game_moves) * 100.0) if per_game_moves else 0.0
 
-    # Формулы — только из core/метрики.py (§17)
     game_r = game_rating(avg_acpl) if avg_acpl is not None else None
-
     avg_time = _estimate_avg_time(games, username)
     speed_r = speed_rating(avg_time) if avg_time and avg_time > 0 else None
-
     state_r = state_rating(dropped_adv_pct, cascade_pct)
 
     aggr_r = None
-    # Если агрессия недоступна в быстром расчёте — не выдумываем локальную формулу.
+    if aggression_rating is not None:
+        # Если в будущем появится быстрый расчёт агрессии, можно подставить.
+        pass
 
     perf = perf_rating(avg_opp, wins, draws, total)
 
@@ -255,6 +256,7 @@ def _build_for_user(conn: sqlite3.Connection, user: dict, tc: str) -> dict:
         "stddev_acpl": round(std, 1) if std is not None else None,
         "accuracy_rating": round(game_r, 1) if game_r is not None else None,
         "pace_rating": round(speed_r, 1) if speed_r is not None else None,
+        "initiative_rating": round(aggr_r, 1) if aggr_r is not None else None,
         "stability_rating": round(state_r, 1) if state_r is not None else None,
         "overall_rating": round(combined_r, 1) if combined_r is not None else None,
         "perf_rating": round(perf, 1) if perf is not None else None,
@@ -270,12 +272,20 @@ def _build_for_user(conn: sqlite3.Connection, user: dict, tc: str) -> dict:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "user_id": uid,
         "username": username,
-        "provider": user.get("provider"),
+        "provider": provider,
         "time_class": tc,
         "window_days": WINDOW_DAYS,
         "metrics": metrics,
         "public_labels": build_public_glossary("ru"),
     }
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = str(path) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, str(path))
 
 
 def main():
@@ -307,14 +317,21 @@ def main():
 
         for u in users:
             uid = int(u["id"])
+            username = str(u.get("username") or "").strip()
+            provider = str(u.get("provider") or "chesscom").strip().lower()
             snap = _build_for_user(conn, u, tc)
+
+            # 1) Основной per-user путь
             out_path = Path(_common.cache_path(uid, f"mobile_snapshot_{tc}.json"))
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = str(out_path) + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(snap, f, ensure_ascii=False, indent=2)
-            os.replace(tmp, str(out_path))
-            print(f"✅ user_id={uid} tc={tc} → {out_path}")
+            _write_json(out_path, snap)
+
+            # 2) Предсказуемый путь по нику (для новых пользователей из приложения)
+            if username:
+                clean = _clean_name(username)
+                named_path = _common.BASE_DIR / "data" / "mobile_snapshots" / f"{provider}_{clean}_{tc}.json"
+                _write_json(named_path, snap)
+
+            print(f"✅ user_id={uid} ({provider}/{username}) tc={tc} → {out_path}")
     finally:
         conn.close()
 
