@@ -1,11 +1,12 @@
 # File: src/01_fetch_chess_api.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.2
+# Version: v26.3
 # Date: 2026-12-27
-# Изменения v26.2:
-#  - Добавлен --no-auto-run (используется run.py, чтобы не запускать
-#    02/03 повторно внутри конвейера).
-#  - Остальное без изменений (v26.1).
+# Изменения v26.3:
+#  - Per-user кэш через _common.cache_path(uid, "chess_api_cache.json").
+#  - Для OWNER_USER_ID=1 путь остаётся старым (data/chess_api_cache.json).
+#  - get_games_from_cache читает кэш конкретного user_id.
+#  - Сохранение --force и --no-auto-run.
 # ============================================================
 from curl_cffi import requests
 import argparse
@@ -25,7 +26,7 @@ try:
 except ImportError:
     certifi = None
 
-CACHE_FILE = str(_common.BASE_DIR / "data" / "chess_api_cache.json")
+CACHE_FILE_LEGACY = str(_common.BASE_DIR / "data" / "chess_api_cache.json")
 CA_BUNDLE_FILE = str(_common.BASE_DIR / "data" / "cacert.pem")
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 PLAYER_RAW = _common.CONFIG.get("player", "").strip()
@@ -62,23 +63,25 @@ def _resolve_ca_bundle():
     return True
 
 
-def load_cache() -> dict:
-    if os.path.exists(CACHE_FILE):
+def load_cache(cache_file: str | None = None) -> dict:
+    path = cache_file or CACHE_FILE_LEGACY
+    if os.path.exists(path):
         try:
-            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
-            print(f"⚠️ Кэш повреждён, начинаем с нуля: {e}")
+            print(f"⚠️ Кэш повреждён ({path}), начинаем с нуля: {e}")
             return {}
     return {}
 
 
-def save_cache(cache: dict) -> None:
-    os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-    tmp = CACHE_FILE + ".tmp"
+def save_cache(cache: dict, cache_file: str | None = None) -> None:
+    path = cache_file or CACHE_FILE_LEGACY
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cache, f, ensure_ascii=False)
-    os.replace(tmp, CACHE_FILE)
+    os.replace(tmp, path)
 
 
 def get_db_game_urls() -> set:
@@ -333,18 +336,19 @@ def get_games_from_cache(
     require_pgn: bool = True,
     user_id: int = 1,
 ) -> list:
-    if not os.path.exists(CACHE_FILE):
-        print(f"⚠️ Нет {CACHE_FILE}. Сначала запусти 01_fetch_chess_api.py.")
+    cache_file = str(_common.cache_path(int(user_id), "chess_api_cache.json"))
+    if not os.path.exists(cache_file):
+        print(f"⚠️ Нет {cache_file}. Сначала запусти 01_fetch_chess_api.py для user_id={user_id}.")
         return []
 
     try:
-        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+        with open(cache_file, "r", encoding="utf-8") as f:
             cache = json.load(f)
     except json.JSONDecodeError as e:
-        print(f"❌ Битый JSON в {CACHE_FILE}: {e}. Запусти 01_fetch_chess_api.py.")
+        print(f"❌ Битый JSON в {cache_file}: {e}. Запусти 01_fetch_chess_api.py.")
         return []
     except Exception as e:
-        print(f"❌ Не удалось прочитать {CACHE_FILE}: {e}.")
+        print(f"❌ Не удалось прочитать {cache_file}: {e}.")
         return []
 
     player_lower = player.lower()
@@ -533,7 +537,7 @@ def main():
     max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
     print("=" * 60)
-    print(f" FETCH CHESS.COM API → data/chess_api_cache.json (v26.2, tc={tc_wanted})")
+    print(f" FETCH CHESS.COM API → per-user кэш (v26.3, tc={tc_wanted})")
     print("=" * 60)
 
     if args.user_id > 0:
@@ -545,19 +549,6 @@ def main():
     if not users:
         print("❌ Нет активных пользователей (users / config.player).")
         raise SystemExit(1)
-
-    cache = load_cache()
-    print(f"📂 В кэше уже: {len(cache)} URL")
-
-    old_cache_urls = set()
-    for url, data in cache.items():
-        if not isinstance(data, dict):
-            continue
-        for g in data.get("games", []):
-            g_url = g.get("url")
-            if g_url:
-                old_cache_urls.add(g_url)
-    print(f"📂 Партий в JSON-кэше до запроса: {len(old_cache_urls)}")
 
     total_missing = 0
     total_new = 0
@@ -576,7 +567,21 @@ def main():
             print(f"⏭️ user_id={uid}: нет username/поддерживаемого провайдера — пропуск.")
             continue
 
+        cache_file = str(_common.cache_path(uid, "chess_api_cache.json"))
+        cache = load_cache(cache_file)
         print(f"\n👤 user_id={uid} provider={provider} username={username} tc={tc_wanted}")
+        print(f"📂 Кэш: {cache_file} ({len(cache)} URL)")
+
+        old_cache_urls = set()
+        for url, data in cache.items():
+            if not isinstance(data, dict):
+                continue
+            for g in data.get("games", []):
+                g_url = g.get("url")
+                if g_url:
+                    old_cache_urls.add(g_url)
+        print(f"📂 Партий в JSON-кэше до запроса: {len(old_cache_urls)}")
+
         try:
             all_games = fetch_all_games(
                 username, cache, time_class=tc_wanted, max_base=max_base,
@@ -589,6 +594,7 @@ def main():
 
         if not all_games:
             print(f"⚠️ {username}: 0 партий в окне {tc_wanted}.")
+            save_cache(cache, cache_file)
             continue
 
         db_urls = get_db_urls_for_user(uid)
@@ -612,21 +618,18 @@ def main():
             "missing_in_db": len(missing_in_db),
             "fetched_at": datetime.now(timezone.utc).isoformat(),
         }
-        for g in all_games:
-            if g.get("url"):
-                old_cache_urls.add(g["url"])
 
-    print(f"\n🧹 Ротация кэша (> {CACHE_ROTATION_DAYS} дней)...")
-    old_size = len(cache)
-    cache = rotate_cache(cache)
-    cache["_last_fetch"] = datetime.now(timezone.utc).isoformat()
-    cache["_last_new_count"] = total_new
-    cache["_last_pending_db_count"] = total_missing
-    cache["_last_runs"] = last_runs
-    save_cache(cache)
-    print(f"🧹 Кэш: {old_size} → {len(cache)} URL (включая _meta)")
+        print(f"🧹 Ротация кэша (> {CACHE_ROTATION_DAYS} дней)...")
+        old_size = len(cache)
+        cache = rotate_cache(cache)
+        cache["_last_fetch"] = datetime.now(timezone.utc).isoformat()
+        cache["_last_new_count"] = len(new_in_cache)
+        cache["_last_pending_db_count"] = len(missing_in_db)
+        cache["_last_runs"] = {f"{uid}:{tc_wanted}": last_runs[f"{uid}:{tc_wanted}"]}
+        save_cache(cache, cache_file)
+        print(f"🧹 Кэш: {old_size} → {len(cache)} URL (включая _meta)")
 
-    print(f"\n✅ Готово. Кэш: {CACHE_FILE}")
+    print(f"\n✅ Готово. Кэши сохранены.")
     print(f"   HTTP: ok={_STATS['http_ok']}, err={_STATS['http_err']}, "
           f"429={_STATS['http_429']}, 404={_STATS['http_404']}")
 
@@ -649,7 +652,7 @@ def main():
         else:
             print(f"⚠️ Файл {migrate_script} не найден. Запусти его вручную.")
     elif total_missing and args.no_auto_run:
-        print(f"\n⏭️ Найдено {total_missing} партий, которых ещё нет в БД. Автозапуск анализа и миграции пропущен (--no-auto-run).")
+        print(f"\n⏭️ Найдено {total_missing} партий, которых ещё нет в БД. Автозапуск пропущен (--no-auto-run).")
     else:
         print("\n✅ Все скачанные партии уже проанализированы и находятся в БД chess.db!")
 

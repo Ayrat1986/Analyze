@@ -1,15 +1,16 @@
 # File: src/_common.py
 # Repo: Ayrat1986/Analyze
-# Version: v1.1
-# Date: 2026-12-24
-# Изменения v1.1:
-#  - Мультипользовательские helpers: active user_id / time_class, users из chess.db,
-#    username для user_id, список активных пользователей и контролей.
-#  - Сохранена обратная совместимость: CONFIG, BASE_DIR, CONFIG_FILE, REPORTS_DIR.
+# Version: v1.2
+# Date: 2026-12-27
+# Изменения v1.2:
+#  - Добавлены cache_path(user_id, name) и resolve_user_id(username, provider).
+#  - Для OWNER_USER_ID (1) пути кэшей остаются старыми (data/...).
+#  - Для остальных пользователей — data/cache/u<id>/...
 # ============================================================
 import json
 import os
 import sqlite3
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -17,7 +18,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = BASE_DIR / "data" / "config.json"
 DB_FILE = BASE_DIR / "data" / "chess.db"
 REPORTS_DIR = BASE_DIR / "reports"
-
+CACHE_DIR = BASE_DIR / "data" / "cache"
 OWNER_USER_ID = 1
 DEFAULT_TIME_CLASS = "bullet"
 VALID_TIME_CLASSES = ("bullet", "blitz", "rapid", "correspondence")
@@ -45,11 +46,71 @@ def log_start(script_name):
 
 def log_end(script_name, status="OK"):
     with open(REPORTS_DIR / "run_log.txt", "a", encoding="utf-8") as f:
-        f.write(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] END   {script_name} — {status}\n")
+        f.write(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] END {script_name} — {status}\n")
 
 
 def get_owner_username() -> str:
     return str(CONFIG.get("player", "") or "").strip()
+
+
+def cache_path(user_id: int, name: str) -> Path:
+    """Путь к кэш-файлу пользователя.
+
+    Для OWNER_USER_ID (1) — старые пути data/<name>, чтобы не ломать u1.
+    Для остальных — data/cache/u<id>/<name>.
+    """
+    uid = int(user_id)
+    if uid == OWNER_USER_ID:
+        return BASE_DIR / "data" / name
+    return CACHE_DIR / f"u{uid}" / name
+
+
+def resolve_user_id(username: str, provider: str = "chesscom") -> int:
+    """Возвращает user_id по (provider, username); при отсутствии создаёт запись.
+
+    Если username пустой — возвращает OWNER_USER_ID.
+    """
+    if not username:
+        return int(OWNER_USER_ID)
+
+    provider = (provider or "chesscom").strip().lower()
+    if provider not in ("local", "chesscom", "lichess"):
+        provider = "chesscom"
+    username = username.strip()
+    if not username:
+        return int(OWNER_USER_ID)
+
+    if not DB_FILE.exists():
+        return int(OWNER_USER_ID)
+
+    conn = sqlite3.connect(str(DB_FILE))
+    try:
+        row = conn.execute(
+            "SELECT id FROM users WHERE provider=? AND username=? COLLATE NOCASE",
+            (provider, username),
+        ).fetchone()
+        if row:
+            return int(row[0])
+
+        now = int(time.time())
+        conn.execute(
+            """
+            INSERT INTO users (provider, provider_user_id, username, created_at, last_seen_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(provider, provider_user_id) DO UPDATE SET
+                username = excluded.username,
+                last_seen_at = excluded.last_seen_at
+            """,
+            (provider, username.lower(), username, now, now),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT id FROM users WHERE provider=? AND provider_user_id=?",
+            (provider, username.lower()),
+        ).fetchone()
+        return int(row[0]) if row else int(OWNER_USER_ID)
+    finally:
+        conn.close()
 
 
 def normalize_time_class(time_control: str | None, fallback: str | None = None) -> str:
@@ -102,174 +163,74 @@ def parse_time_control(time_control: str | None) -> tuple[int | None, int]:
             return int(float(s[:-1])), 0
         except ValueError:
             return None, 0
-    parts = s.split("+", 1)
-    base_part = parts[0]
-    inc_part = parts[1] if len(parts) > 1 else "0"
+    if "+" in s:
+        base, inc = s.split("+", 1)
+        try:
+            return int(float(base)), int(float(inc))
+        except ValueError:
+            return None, 0
     try:
-        b, i = float(base_part), float(inc_part or 0)
+        return int(float(s)), 0
     except ValueError:
         return None, 0
-    base = int(b * 60) if b < 60 else int(b)
-    return base, int(i)
 
 
-def max_base_for_time_class(time_class: str | None) -> int:
-    """Максимальная база (сек) для фильтра Chess.com API по time_class."""
-    tc = str(time_class or DEFAULT_TIME_CLASS).strip().lower()
+def get_user_by_id(user_id: int) -> dict | None:
+    if not DB_FILE.exists():
+        return None
+    conn = sqlite3.connect(str(DB_FILE))
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute(
+            "SELECT id, provider, provider_user_id, username FROM users WHERE id=?",
+            (int(user_id),),
+        ).fetchone()
+        return dict(row) if row else None
+    except sqlite3.Error:
+        return None
+    finally:
+        conn.close()
+
+
+def get_active_users() -> list[dict]:
+    if not DB_FILE.exists():
+        return []
+    conn = sqlite3.connect(str(DB_FILE))
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT id, provider, provider_user_id, username FROM users ORDER BY id"
+        ).fetchall()
+        return [dict(r) for r in rows]
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+
+
+def get_time_classes_for_user(user_id: int) -> list[str]:
+    if not DB_FILE.exists():
+        return [DEFAULT_TIME_CLASS]
+    conn = sqlite3.connect(str(DB_FILE))
+    try:
+        rows = conn.execute(
+            "SELECT DISTINCT time_class FROM games WHERE user_id=? AND time_class IS NOT NULL",
+            (int(user_id),),
+        ).fetchall()
+        vals = [str(r[0]) for r in rows if r[0]]
+        return vals or [DEFAULT_TIME_CLASS]
+    except sqlite3.Error:
+        return [DEFAULT_TIME_CLASS]
+    finally:
+        conn.close()
+
+
+def max_base_for_time_class(time_class: str) -> int:
+    tc = (time_class or DEFAULT_TIME_CLASS).strip().lower()
     if tc == "bullet":
         return 120
     if tc == "blitz":
         return 600
     if tc == "rapid":
         return 1800
-    if tc == "correspondence":
-        return 86400 * 30
-    return 120
-
-
-def get_active_user_id() -> int:
-    raw = os.environ.get("ANALYZE_USER_ID", "").strip()
-    try:
-        uid = int(raw)
-        if uid > 0:
-            return uid
-    except ValueError:
-        pass
-    return OWNER_USER_ID
-
-
-def get_active_time_class() -> str:
-    raw = str(os.environ.get("ANALYZE_TIME_CLASS", "") or "").strip().lower()
-    if raw in VALID_TIME_CLASSES:
-        return raw
-    return DEFAULT_TIME_CLASS
-
-
-def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
-    return bool(conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
-    ).fetchone())
-
-
-def _table_cols(conn: sqlite3.Connection, table: str) -> set[str]:
-    if not _table_exists(conn, table):
-        return set()
-    return {str(r[1]) for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
-
-
-def get_user_by_id(user_id: int) -> dict | None:
-    uid = int(user_id)
-    if uid <= 0:
-        uid = OWNER_USER_ID
-    if DB_FILE.exists():
-        try:
-            conn = sqlite3.connect(str(DB_FILE), timeout=10)
-            if _table_exists(conn, "users"):
-                row = conn.execute(
-                    "SELECT id, provider, provider_user_id, username FROM users WHERE id=?",
-                    (uid,),
-                ).fetchone()
-                if row:
-                    username = row[3] or ""
-                    if row[1] == "local" and get_owner_username():
-                        username = get_owner_username()
-                    conn.close()
-                    return {
-                        "id": int(row[0]),
-                        "provider": str(row[1]),
-                        "provider_user_id": str(row[2]),
-                        "username": str(username),
-                    }
-            conn.close()
-        except Exception:
-            pass
-    if uid == OWNER_USER_ID:
-        return {
-            "id": OWNER_USER_ID,
-            "provider": "local",
-            "provider_user_id": "owner",
-            "username": get_owner_username(),
-        }
-    return None
-
-
-def get_user_username(user_id: int) -> str:
-    user = get_user_by_id(user_id)
-    if user and user.get("username"):
-        return str(user["username"])
-    if int(user_id) == OWNER_USER_ID:
-        return get_owner_username()
-    return ""
-
-
-def get_active_users() -> list[dict]:
-    """Список активных пользователей из users (fallback — владелец из config.json)."""
-    users: list[dict] = []
-    if DB_FILE.exists():
-        try:
-            conn = sqlite3.connect(str(DB_FILE), timeout=10)
-            if _table_exists(conn, "users"):
-                rows = conn.execute(
-                    "SELECT id, provider, provider_user_id, username FROM users ORDER BY id"
-                ).fetchall()
-                for row in rows:
-                    provider = str(row[1])
-                    username = str(row[3] or "")
-                    if provider == "local" and get_owner_username():
-                        username = get_owner_username()
-                    users.append({
-                        "id": int(row[0]),
-                        "provider": provider,
-                        "provider_user_id": str(row[2]),
-                        "username": username,
-                    })
-            conn.close()
-        except Exception:
-            pass
-    if not users:
-        users.append({
-            "id": OWNER_USER_ID,
-            "provider": "local",
-            "provider_user_id": "owner",
-            "username": get_owner_username(),
-        })
-    return users
-
-
-def get_time_classes_for_user(
-    user_id: int,
-    conn: sqlite3.Connection | None = None,
-    days: int | None = None,
-) -> list[str]:
-    """Список time_class, встречающихся у пользователя (fallback: bullet)."""
-    close = False
-    if conn is None:
-        if not DB_FILE.exists():
-            return [DEFAULT_TIME_CLASS]
-        conn = sqlite3.connect(str(DB_FILE), timeout=10)
-        close = True
-    try:
-        if not _table_exists(conn, "games"):
-            return [DEFAULT_TIME_CLASS]
-        cols = _table_cols(conn, "games")
-        if "time_class" not in cols:
-            return [DEFAULT_TIME_CLASS]
-        where = []
-        params: list = []
-        if "user_id" in cols:
-            where.append("user_id = ?")
-            params.append(int(user_id))
-        if days is not None and "end_time" in cols:
-            import time as _t
-            where.append("end_time >= ?")
-            params.append(int(_t.time()) - int(days) * 86400)
-        where_sql = (" WHERE " + " AND ".join(where)) if where else ""
-        rows = conn.execute(
-            f"SELECT DISTINCT time_class FROM games{where_sql} ORDER BY time_class",
-            params,
-        ).fetchall()
-        tcs = [str(r[0]) for r in rows if r[0]]
-        return tcs or [DEFAULT_TIME_CLASS]
-    finally:
-        if close:
-            conn.close()
+    return 86400

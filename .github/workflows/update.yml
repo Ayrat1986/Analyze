@@ -2,6 +2,19 @@ name: Full Update Pipeline
 
 on:
   workflow_dispatch:
+    inputs:
+      username:
+        description: 'Username на Chess.com/Lichess (пусто = владелец u1)'
+        required: false
+        default: ''
+      provider:
+        description: 'Провайдер: local / chesscom / lichess'
+        required: false
+        default: 'local'
+      time_class:
+        description: 'Контроль: bullet / blitz / rapid'
+        required: false
+        default: 'bullet'
   schedule:
     - cron: '0 3,6,9 * * *'
 
@@ -37,8 +50,10 @@ jobs:
 
       - name: Run Full Pipeline
         run: |
-          # Запускаем ВСЕ шаги конвейера (от сбора API до дашбордов)
-          python run.py --keep-going --force
+          python run.py --keep-going --force \
+            --username "${{ github.event.inputs.username }}" \
+            --provider "${{ github.event.inputs.provider || 'local' }}" \
+            --time-class "${{ github.event.inputs.time_class || 'bullet' }}"
         env:
           STOCKFISH_PATH: /usr/games/stockfish
 

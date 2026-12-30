@@ -1,11 +1,11 @@
 # File: src/02_analyze_stockfish.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.0
-# Date: 2026-12-27
-# Изменения v26.0:
-#  - --force больше не вызывает полный пересчёт (только совместимость CLI).
-#  - Полный пересчёт теперь только через --recalc-all.
-#  - Кэш Stockfish снова инкрементальный.
+# Version: v26.2
+# Date: 2026-12-28
+# Изменения v26.2:
+#  - Per-user Lichess-кэш: _common.cache_path(uid, "lichess_pgn_cache.json").
+#  - Убрана глобальная загрузка Lichess-кэша.
+#  - Сохранены per-user Stockfish-кэш, --force (совместимость) и --recalc-all.
 # ============================================================
 import argparse
 import json
@@ -30,8 +30,6 @@ from analysis.engine_pool import EnginePool
 
 fetch_api = import_module("01_fetch_chess_api")
 
-STOCKFISH_CACHE_FILE = str(_common.BASE_DIR / "data" / "stockfish_cache.json")
-LICHESS_CACHE_FILE = str(_common.BASE_DIR / "data" / "lichess_pgn_cache.json")
 STOCKFISH_PATH = _common.CONFIG.get("stockfish_path", "")
 
 NUM_ENGINES = 4
@@ -88,15 +86,20 @@ def _select_users(user_id_arg: int) -> list[dict]:
     return _common.get_active_users()
 
 
-def _load_lichess_cache() -> dict:
-    if not os.path.exists(LICHESS_CACHE_FILE):
+def _lichess_cache_file_for_user(uid: int) -> str:
+    return str(_common.cache_path(int(uid), "lichess_pgn_cache.json"))
+
+
+def _load_lichess_cache_for_user(uid: int) -> dict:
+    path = _lichess_cache_file_for_user(uid)
+    if not os.path.exists(path):
         return {}
     try:
-        with open(LICHESS_CACHE_FILE, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except Exception as e:
-        print(f"⚠️ Lichess-кэш не прочитан: {e}")
+        print(f"⚠️ Lichess-кэш user_id={uid} не прочитан ({path}): {e}")
         return {}
 
 
@@ -120,6 +123,17 @@ def _lichess_games_for_user(
     return out
 
 
+def _save_caches(caches: dict[int, dict], cache_files: dict[int, str], dirty_uids: set[int] | None = None):
+    uids = dirty_uids if dirty_uids is not None else set(caches.keys())
+    for uid in uids:
+        cache = caches.get(uid)
+        cache_file = cache_files.get(uid)
+        if cache is None or not cache_file:
+            continue
+        cache["_schema_version"] = CACHE_SCHEMA_VERSION
+        save_cache(cache_file, cache)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-id", type=int, default=int(os.environ.get("ANALYZE_USER_ID", "0") or 0))
@@ -133,7 +147,7 @@ def main():
     args = parser.parse_args()
 
     print("=" * 60)
-    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v26.0, tc={args.time_class})")
+    print(f" 02_analyze_stockfish.py — Stockfish-анализ (v26.2, tc={args.time_class})")
     print("=" * 60)
 
     if not os.path.exists(STOCKFISH_PATH):
@@ -145,22 +159,13 @@ def main():
         tc_wanted = "bullet"
     max_base = args.max_base if args.max_base is not None else _common.max_base_for_time_class(tc_wanted)
 
-    cache = load_cache(STOCKFISH_CACHE_FILE)
-    print(f"📂 В кэше Stockfish уже: {len([k for k in cache if not str(k).startswith('_')])} записей")
-
-    force_recalc = bool(args.recalc_all) or cache_needs_recalc(cache)
-    if cache.get("_schema_version") != CACHE_SCHEMA_VERSION:
-        force_recalc = True
-        print(f"🔄 Версия схемы кэша изменилась ({cache.get('_schema_version')} -> {CACHE_SCHEMA_VERSION}).")
-    if force_recalc:
-        print("🔄 Запрошен полный пересчёт Stockfish.")
-
     users = _select_users(args.user_id)
     if not users:
         print("❌ Нет пользователей для анализа.")
         return
 
-    lcache = _load_lichess_cache()
+    caches: dict[int, dict] = {}
+    cache_files: dict[int, str] = {}
 
     tasks = []
     skipped_total = 0
@@ -174,7 +179,25 @@ def main():
             print(f"⏭️ user_id={uid}: пустой username — пропуск.")
             continue
 
+        cache_file = str(_common.cache_path(uid, "stockfish_cache.json"))
+        cache = load_cache(cache_file)
+        caches[uid] = cache
+        cache_files[uid] = cache_file
+
+        print(f"\n👤 user_id={uid} ({provider}, {username})")
+        print(f"📂 Кэш Stockfish: {cache_file} "
+              f"({len([k for k in cache if not str(k).startswith('_')])} записей)")
+
+        force_recalc = bool(args.recalc_all) or cache_needs_recalc(cache)
+        if cache.get("_schema_version") != CACHE_SCHEMA_VERSION:
+            force_recalc = True
+            print(f"🔄 user_id={uid}: версия схемы кэша изменилась "
+                  f"({cache.get('_schema_version')} -> {CACHE_SCHEMA_VERSION}).")
+        if force_recalc:
+            print(f"🔄 user_id={uid}: кэш требует пересчёта — будут пересчитаны ВСЕ партии.")
+
         if provider == "lichess":
+            lcache = _load_lichess_cache_for_user(uid)
             games_all = _lichess_games_for_user(
                 lcache, username, tc_wanted, uid, require_pgn=False
             )
@@ -196,7 +219,7 @@ def main():
         no_pgn_total += len(games_no_pgn)
 
         print(
-            f"👤 user_id={uid} ({provider}, {username}): загружено {len(games_all)}, "
+            f"👤 user_id={uid}: загружено {len(games_all)}, "
             f"с PGN {len(games_with_pgn)}, без PGN {len(games_no_pgn)}"
         )
 
@@ -219,6 +242,7 @@ def main():
     print(f"\n🎯 Итого к анализу: {len(tasks)} | пропущено (в кэше): {skipped_total} | без PGN: {no_pgn_total}")
 
     if not tasks:
+        _save_caches(caches, cache_files)
         print("✅ Все партии с PGN уже в кэше Stockfish. Нечего делать.")
         return
 
@@ -232,6 +256,7 @@ def main():
         )
     except RuntimeError as e:
         print(f"❌ {e}")
+        _save_caches(caches, cache_files)
         return
 
     new_count = 0
@@ -239,6 +264,7 @@ def main():
     total = len(tasks)
     start_time = time.time()
     last_save = 0
+    dirty_uids: set[int] = set()
 
     try:
         with ThreadPoolExecutor(max_workers=NUM_ENGINES) as executor:
@@ -255,7 +281,8 @@ def main():
                     print(f"  {i}/{total}: ❌ user={uid} {url[-30:]} — {error}")
                     continue
 
-                cache[key] = result
+                caches[uid][key] = result
+                dirty_uids.add(uid)
                 new_count += 1
 
                 acpl_val = result.get('acpl', 0)
@@ -268,19 +295,18 @@ def main():
                 )
 
                 if i - last_save >= SAVE_EVERY:
-                    cache["_schema_version"] = CACHE_SCHEMA_VERSION
-                    save_cache(STOCKFISH_CACHE_FILE, cache)
+                    _save_caches(caches, cache_files, dirty_uids=dirty_uids)
+                    dirty_uids.clear()
                     last_save = i
 
     except KeyboardInterrupt:
         print("\n⚠️ Прервано пользователем. Сохраняю что есть...")
     finally:
-        cache["_schema_version"] = CACHE_SCHEMA_VERSION
-        save_cache(STOCKFISH_CACHE_FILE, cache)
+        _save_caches(caches, cache_files, dirty_uids=dirty_uids if dirty_uids else None)
         pool.close()
 
     elapsed_total = time.time() - start_time
-    print(f"\n✅ Готово за {elapsed_total/60:.1f} мин. Кэш: {STOCKFISH_CACHE_FILE}")
+    print(f"\n✅ Готово за {elapsed_total/60:.1f} мин.")
     print(f"   Новых проанализировано: {new_count}, ошибок: {errors}")
     if tasks:
         print(f"   Средняя скорость: {elapsed_total/len(tasks):.2f} сек/партия")

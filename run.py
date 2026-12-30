@@ -1,14 +1,13 @@
 # File: src/run.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.8
-# Date: 2026-12-27
-# Изменения v26.8:
-#  - Убрана передача --force в дочерние скрипты. --force в run.py теперь
-#    только сбрасывает build_cache (is_up_to_date), но не заставляет
-#    Stockfish пересчитывать все партии.
-#  - В 01_fetch_chess_api.py передаётся --no-auto-run, чтобы не запускать
-#    02/03 дважды внутри одного конвейера.
-#  - Сохранены исправления v26.7 (03a/03b до шага 3).
+# Version: v26.12
+# Date: 2026-12-28
+# Изменения v26.12:
+#  - Для не-владельца (username != '') запускаются только шаги 1,2,3,14:
+#    Fetch API -> Stockfish -> Migrate SQLite -> Mobile Snapshot.
+#  - Отчёты/дашборды (4-13) и 00_INDEX.txt для не-владельца не трогаются.
+#  - build_cache (is_up_to_date/mark_completed) используется только для владельца.
+#  - Шаг 3 получает --user-id и (при необходимости) --no-backup.
 # ============================================================
 import os
 import sys
@@ -53,7 +52,9 @@ STEPS = {
     11: ("Opponents",      "11_psych_opponents.py",    False, [DB_FILE, CONFIG_FILE], False),
     12: ("Coach",          "12_coach.py",              False, [DB_FILE, RULES_FILE, CONFIG_FILE], False),
     13: ("Dashboard",      "13_dashboard_final.py",    False, [DB_FILE, CONFIG_FILE], True),
+    14: ("Mobile Snapshot","build_mobile_snapshot.py", False, [DB_FILE, CONFIG_FILE], True),
 }
+
 
 def check_lock():
     if os.path.exists(LOCK_FILE):
@@ -64,9 +65,11 @@ def check_lock():
         f.write(str(os.getpid()))
     return True
 
+
 def release_lock():
     if os.path.exists(LOCK_FILE):
         os.remove(LOCK_FILE)
+
 
 def _ensure_multiuser_migration(no_backup: bool = False) -> bool:
     if not os.path.exists(MULTIUSER_SCRIPT):
@@ -88,6 +91,7 @@ def _ensure_multiuser_migration(no_backup: bool = False) -> bool:
         print(f"  ❌ Ошибка мультиюзер-миграции: {e}")
         return False
 
+
 def _ensure_multiuser_keys(no_backup: bool = False) -> bool:
     if not os.path.exists(MULTIUSER_KEYS_SCRIPT):
         print("  ⚠️ 03b_migrate_multiuser_keys.py не найден — пропуск")
@@ -108,6 +112,7 @@ def _ensure_multiuser_keys(no_backup: bool = False) -> bool:
         print(f"  ❌ Ошибка миграции ключей: {e}")
         return False
 
+
 def run_smoke_test():
     dash_dir = os.path.join(str(_common.REPORTS_DIR), "dashboards")
     expected_files = [f for f in os.listdir(dash_dir) if f.endswith(".txt")] if os.path.exists(dash_dir) else []
@@ -121,6 +126,7 @@ def run_smoke_test():
             return
     print("✅ SMOKE-TEST OK: Все дашборды сгенерированы и не пусты.")
 
+
 def _auto_sync_turso():
     try:
         if BASE_DIR not in sys.path:
@@ -130,7 +136,9 @@ def _auto_sync_turso():
     except Exception as e:
         print(f"⚠️ Автосинхронизация с Turso не выполнена: {e}")
 
-def _run_step(step_key, name, filename, fast_mode, force=False):
+
+def _run_step(step_key, name, filename, fast_mode, force=False,
+              user_id=None, time_class=None, use_cache=True, extra_args=None):
     step_info = STEPS[step_key]
     is_heavy = step_info[2]
     deps = step_info[3]
@@ -140,7 +148,7 @@ def _run_step(step_key, name, filename, fast_mode, force=False):
         print(f"  ⏩ Пропущен (--fast): {name}")
         return True, 0.0
 
-    if not force and not always_run and is_up_to_date(name, deps):
+    if use_cache and not force and not always_run and is_up_to_date(name, deps):
         print(f"  ⏩ Пропущен (нет изменений): {name}")
         return True, 0.0
 
@@ -155,13 +163,21 @@ def _run_step(step_key, name, filename, fast_mode, force=False):
     cmd = [sys.executable, script_path]
     if filename == "01_fetch_chess_api.py":
         cmd.append("--no-auto-run")
+    if extra_args:
+        cmd.extend(extra_args)
+
+    env = os.environ.copy()
+    if user_id is not None:
+        env["ANALYZE_USER_ID"] = str(user_id)
+    if time_class:
+        env["ANALYZE_TIME_CLASS"] = str(time_class)
 
     try:
-        subprocess.run(cmd, check=True, capture_output=False, text=True)
+        subprocess.run(cmd, check=True, capture_output=False, text=True, env=env)
         elapsed = time.time() - start_time
         print(f"\n✅ ШАГ {step_key} завершен за {elapsed:.1f} сек")
         _common.log_end(filename, "OK")
-        if not always_run:
+        if use_cache and not always_run:
             mark_completed(name, deps)
         return True, elapsed
     except subprocess.CalledProcessError as e:
@@ -175,6 +191,25 @@ def _run_step(step_key, name, filename, fast_mode, force=False):
         _common.log_end(filename, f"ERROR: {e}")
         return False, elapsed
 
+
+def _parse_steps_arg(steps_arg: str):
+    if steps_arg == "all":
+        return None
+    out = []
+    for s in steps_arg.split(","):
+        s = s.strip()
+        try:
+            key = int(s)
+        except ValueError:
+            print(f"⚠️ Неизвестный шаг: {s!r} (пропущен)")
+            continue
+        if key in STEPS:
+            out.append(key)
+        else:
+            print(f"⚠️ Неизвестный шаг: {s!r} (пропущен)")
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--steps", type=str, default="all")
@@ -182,55 +217,47 @@ def main():
     parser.add_argument("--fast", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--username", type=str, default="")
+    parser.add_argument("--provider", type=str, default="local")
+    parser.add_argument("--time-class", type=str, default="bullet")
     args = parser.parse_args()
 
-    if args.steps == "all":
-        steps_to_run = sorted(STEPS.keys())
-    else:
-        steps_to_run = []
-        for s in args.steps.split(","):
-            s = s.strip()
-            try:
-                key = int(s)
-            except ValueError:
-                print(f"⚠️ Неизвестный шаг: {s!r} (пропущен)")
-                continue
-            if key in STEPS:
-                steps_to_run.append(key)
-            else:
-                print(f"⚠️ Неизвестный шаг: {s!r} (пропущен)")
+    steps_arg_list = _parse_steps_arg(args.steps)
 
     deleted = cleanup_old_cache(days=30)
     if deleted > 0:
         print(f"🧹 Очищено устаревших хэшей: {deleted}")
 
     if args.dry_run:
+        is_owner_preview = not bool(args.username)
+        if steps_arg_list is None:
+            steps_preview = sorted(STEPS.keys()) if is_owner_preview else [1, 2, 3, 14]
+        else:
+            steps_preview = steps_arg_list
         print("\n" + "=" * 60)
         print(" ПЛАН ЗАПУСКА (--dry-run)")
         print("=" * 60)
-        for s in steps_to_run:
+        print(f"Целевой режим: {'владелец' if is_owner_preview else 'внешний пользователь'}")
+        for s in steps_preview:
             name, filename, is_heavy, deps, always_run = STEPS[s]
             skip_fast = " (--fast)" if args.fast and is_heavy else ""
-            skip_cache = " (нет изменений)" if not args.force and not always_run and is_up_to_date(name, deps) else ""
+            skip_cache = " (нет изменений)" if is_owner_preview and not args.force and not always_run and is_up_to_date(name, deps) else ""
             print(f"  {s:>2}. {name:<25} {filename}{skip_fast}{skip_cache}")
-        print("      🧬 Перед шагом 3: 03a_migrate_multiuser.py")
-        print("      🧬 Перед шагом 3: 03b_migrate_multiuser_keys.py")
         return
 
     if not check_lock():
         return
 
-    no_backup = bool(os.environ.get("GITHUB_ACTIONS")) or bool(args.fast)
+    no_backup = bool(os.environ.get("GITHUB_ACTIONS")) or bool(args.fast) or bool(args.username)
 
     try:
         print("=" * 60)
-        print(" ЗАПУСК КОНВЕЙЕРА (v26.8)")
+        print(" ЗАПУСК КОНВЕЙЕРА (v26.12)")
         print("=" * 60)
         print(f"Игрок: {_common.CONFIG.get('player', '?')}")
         print(f"Время: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print(f"Режим: {'--fast' if args.fast else 'полный'}")
         print(f"Флаг --force: {'ВКЛ' if args.force else 'ВЫКЛ'}")
-        print(f"Шагов: {len(steps_to_run)}")
 
         if os.path.exists(DB_FILE):
             if not _ensure_multiuser_migration(no_backup=no_backup):
@@ -240,13 +267,41 @@ def main():
                 print("🛑 СТОП: не удалось выполнить миграцию составных ключей")
                 return
 
+        target_tc = (args.time_class or "bullet").strip().lower()
+        if args.username:
+            target_user_id = _common.resolve_user_id(args.username, args.provider)
+            print(f"🎯 Целевой пользователь: user_id={target_user_id}, tc={target_tc}")
+        else:
+            target_user_id = int(_common.OWNER_USER_ID)
+            print(f"🎯 Целевой пользователь: владелец (user_id={target_user_id}), tc={target_tc}")
+
+        is_owner = (target_user_id == _common.OWNER_USER_ID)
+        if steps_arg_list is None:
+            steps_to_run = sorted(STEPS.keys()) if is_owner else [1, 2, 3, 14]
+        else:
+            steps_to_run = steps_arg_list
+
+        print(f"Шагов: {len(steps_to_run)}")
+
         total_time = 0.0
         success_count = 0
         fail_count = 0
 
         for s in steps_to_run:
             name, filename, _, _, _ = STEPS[s]
-            ok, elapsed = _run_step(s, name, filename, args.fast, force=args.force)
+            extra_args = None
+            if s == 3:
+                extra_args = ["--user-id", str(target_user_id)]
+                if no_backup or not is_owner:
+                    extra_args.append("--no-backup")
+            ok, elapsed = _run_step(
+                s, name, filename, args.fast,
+                force=args.force,
+                user_id=target_user_id,
+                time_class=target_tc,
+                use_cache=is_owner,
+                extra_args=extra_args,
+            )
             total_time += elapsed
             if ok:
                 success_count += 1
@@ -264,10 +319,10 @@ def main():
         print(f"  ⏱️  Время:  {total_time:.1f} сек")
         print("=" * 60)
 
-        if 13 in steps_to_run and fail_count == 0:
+        if is_owner and 13 in steps_to_run and fail_count == 0:
             run_smoke_test()
 
-        if success_count > 0:
+        if is_owner and success_count > 0:
             _auto_sync_turso()
 
         if fail_count > 0:
@@ -275,6 +330,7 @@ def main():
 
     finally:
         release_lock()
+
 
 if __name__ == "__main__":
     main()

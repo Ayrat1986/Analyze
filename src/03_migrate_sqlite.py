@@ -1,13 +1,15 @@
 # File: src/03_migrate_sqlite.py
 # Repo: Ayrat1986/Analyze
-# Version: v25.5
-# Date: 2026-12-24
-# Изменения v25.5:
-#  - В SCHEMA добавлен idx_games_url ON games(url).
-#    После 03b PK games = (user_id, url), и старый JOIN по одному g.url
-#    терял индекс → полный скан. Этот standalone индекс — safety net,
-#    пока не все модули переведены на composite join.
+# Version: v25.7
+# Date: 2026-12-28
+# Изменения v25.7:
+#  - Добавлены --user-id и --no-backup.
+#  - При --user-id > 0 читается только кэш этого пользователя:
+#    u1 -> data/stockfish_cache.json (legacy), u>=2 -> data/cache/u<id>/stockfish_cache.json.
+#  - При --user-id 0 читаются все кэши (legacy + все u*).
+#  - Бэкап БД не делается при --no-backup.
 # ============================================================
+import argparse
 import json
 import os
 import sqlite3
@@ -26,7 +28,6 @@ from analysis.constants import (
     TRUE_BERSERK_MIN_MOVES, TIME_THRESHOLDS_VERSION
 )
 
-CACHE_FILE = str(_common.BASE_DIR / "data" / "stockfish_cache.json")
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 BACKUP_DIR = str(_common.BASE_DIR / "data" / "backup")
 
@@ -112,6 +113,63 @@ CREATE INDEX IF NOT EXISTS idx_trainer_next_review ON trainer_progress(next_revi
 CREATE INDEX IF NOT EXISTS idx_trainer_user_hash ON trainer_progress(user_id, task_hash);
 CREATE INDEX IF NOT EXISTS idx_monitoring_user_date ON monitoring_log(user_id, date);
 """
+
+
+def _load_stockfish_caches_for_user(user_id: int) -> dict:
+    """Загружает кэш Stockfish для конкретного пользователя или все (user_id=0)."""
+    paths = []
+    if int(user_id) > 0:
+        p = _common.cache_path(int(user_id), "stockfish_cache.json")
+        if p.exists():
+            paths.append(str(p))
+    else:
+        legacy = _common.BASE_DIR / "data" / "stockfish_cache.json"
+        if legacy.exists():
+            paths.append(str(legacy))
+        cache_dir = _common.BASE_DIR / "data" / "cache"
+        if cache_dir.exists():
+            paths.extend(sorted(glob.glob(str(cache_dir / "u*" / "stockfish_cache.json"))))
+
+    merged = {}
+    for p in paths:
+        try:
+            with open(p, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                continue
+            for k, v in data.items():
+                if str(k).startswith("_"):
+                    continue
+                merged[k] = v
+        except Exception as e:
+            print(f"⚠️ Не удалось прочитать {p}: {e}")
+    return merged
+
+
+def _resolve_actual_url(key, record: dict) -> str | None:
+    url = record.get("url") if isinstance(record, dict) else None
+    if url:
+        return str(url)
+    skey = str(key)
+    if "::" in skey:
+        return skey.split("::", 1)[1]
+    return skey
+
+
+def _resolve_user_id(key, record: dict) -> int:
+    uid = record.get("user_id") if isinstance(record, dict) else None
+    if uid:
+        try:
+            return int(uid)
+        except (TypeError, ValueError):
+            pass
+    skey = str(key)
+    if "::" in skey:
+        try:
+            return int(skey.split("::", 1)[0][1:])
+        except (TypeError, ValueError):
+            pass
+    return int(OWNER_USER_ID)
 
 
 def migrate_schema(conn):
@@ -211,23 +269,26 @@ def check_fk(conn):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--user-id", type=int, default=0,
+                        help="0 = все кэши; >0 = только кэш этого пользователя")
+    parser.add_argument("--no-backup", action="store_true",
+                        help="Не делать бэкап chess.db")
+    args = parser.parse_args()
+
     print("=" * 60)
-    print(" 03_migrate_sqlite.py — v25.5 (ON CONFLICT(user_id,url), +idx_games_url)")
+    print(" 03_migrate_sqlite.py — v25.7 (per-user cache, ON CONFLICT(user_id,url))")
     print("=" * 60)
 
-    if not os.path.exists(CACHE_FILE):
-        print(f"❌ Не найден {CACHE_FILE}.")
-        return
-
-    with open(CACHE_FILE, "r", encoding="utf-8") as f:
-        cache = json.load(f)
-
+    cache = _load_stockfish_caches_for_user(args.user_id)
     if not cache:
-        print(f"❌ {CACHE_FILE} пуст.")
+        print(f"❌ Не найдено Stockfish-кэшей для user_id={args.user_id}.")
         return
 
-    print(f"📂 Загружено из кэша: {len([k for k in cache if not str(k).startswith('_')])} партий")
-    make_backup()
+    print(f"📂 Загружено из кэша: {len(cache)} партий (user_id={args.user_id})")
+
+    if not args.no_backup:
+        make_backup()
 
     conn = sqlite3.connect(DB_FILE)
     conn.execute("PRAGMA foreign_keys = ON")
@@ -326,13 +387,17 @@ def main():
         VALUES ({blunder_placeholders})
     """
 
-    for url, r in cache.items():
-        if str(url).startswith("_") or not isinstance(r, dict):
+    for key, r in cache.items():
+        if str(key).startswith("_") or not isinstance(r, dict):
             continue
+
+        url = _resolve_actual_url(key, r)
+        if not url:
+            continue
+        user_id = _resolve_user_id(key, r)
 
         tc_raw = r.get("time_control", "unknown")
         tc_class = normalize_time_class(tc_raw)
-        user_id = int(r.get("user_id") or OWNER_USER_ID)
 
         conn.execute(
             "DELETE FROM blunders WHERE game_url = ? AND user_id = ?",

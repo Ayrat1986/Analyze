@@ -1,4 +1,11 @@
 # app.py
+# Version: v2.0 (2026-12-30)
+# Изменения v2.0:
+#  - Добавлен мультипользовательский профиль (src/user_profile.py).
+#  - Методы get_user_profile / set_user_profile.
+#  - Запуск workflow_dispatch через GitHub API (trigger_user_pipeline).
+#  - Загрузка mobile_snapshot_<tc>.json (refresh_mobile_snapshot / get_mobile_snapshot).
+#  - Локальный запуск run.py с --username/--provider/--time-class.
 import atexit
 import datetime as dt
 import hashlib
@@ -40,6 +47,10 @@ DB_PATH = BASE_DIR / "data" / "chess.db"
 CONFIG_PATH = BASE_DIR / "data" / "config.json"
 UI_PATH = BUNDLE_DIR / "ui" / "index.html"
 MY_USERNAME = "ayrat_1986"
+
+if str(BASE_DIR / "src") not in sys.path:
+    sys.path.insert(0, str(BASE_DIR / "src"))
+import user_profile as _user_profile
 
 WINDOW_DAYS_MAP: dict[str, int | None] = {
     "1d": 1,
@@ -149,7 +160,6 @@ class PersistentStockfish:
                 for s in lines:
                     if s.startswith("info ") and " pv " in s:
                         tokens = s.split()
-                        # Предпочитаем точные оценки без upperbound/lowerbound
                         is_bound = "upperbound" in tokens or "lowerbound" in tokens
                         if "cp" in tokens and (not is_bound or stm_cp is None):
                             stm_cp = int(tokens[tokens.index("cp") + 1])
@@ -193,7 +203,15 @@ class DesktopAPI:
         self._pipeline_lock = Lock()
         self._pipeline_running = False
         self._engine = PersistentStockfish()
+        self._profile = _user_profile
         atexit.register(self._engine.close)
+
+    def _my_username(self) -> str:
+        try:
+            u = self._profile.get_profile().get("username") or ""
+            return u.strip() or MY_USERNAME
+        except Exception:
+            return MY_USERNAME
 
     def _connect(self) -> sqlite3.Connection:
         if not DB_PATH.exists():
@@ -468,8 +486,9 @@ class DesktopAPI:
 
         w_name = str(row.get(g_cols["white"]) or "").strip() if g_cols["white"] else ""
         b_name = str(row.get(g_cols["black"]) or "").strip() if g_cols["black"] else ""
+        my_name = self._my_username().lower()
         if not opp and (w_name or b_name):
-            if w_name.lower() == MY_USERNAME:
+            if w_name.lower() == my_name:
                 opp = b_name
                 my_color = my_color or "white"
                 if opp_rating is None and g_cols["black_rating"]:
@@ -741,7 +760,6 @@ class DesktopAPI:
 
             matched_games.sort(key=lambda g: g["ts"] or 0, reverse=True)
 
-            # Подсчитываем зевки по каждой найденной партии
             if b_table_cols and b_cols["url"]:
                 my_b = "AND is_my_blunder = 1" if "is_my_blunder" in b_table_cols else ""
                 b_counts = {
@@ -1092,7 +1110,6 @@ class DesktopAPI:
                 "eval_bar_pct": sf.get("eval_bar_pct", 50),
             }
 
-        # Сильнейший ответ соперника (глубина 16)
         opp_uci: str | None = None
         next_best_uci: str | None = None
         if user_uci == best_uci and len(pv) >= 2:
@@ -1236,6 +1253,100 @@ class DesktopAPI:
 
                 res = subprocess.run(
                     [py_exe, str(run_script)],
+                    cwd=str(BASE_DIR),
+                    capture_output=True,
+                    text=True,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                ok = res.returncode == 0
+                msg = (res.stdout or res.stderr)[-700:]
+            except Exception as exc:
+                msg = str(exc)
+            finally:
+                with self._pipeline_lock:
+                    self._pipeline_running = False
+                if webview.windows:
+                    payload = json.dumps({"ok": ok, "log": msg}, ensure_ascii=False)
+                    webview.windows[0].evaluate_js(f"window.onPipelineFinished && window.onPipelineFinished({payload});")
+
+        Thread(target=_worker, daemon=True).start()
+        return {"started": True}
+
+    # --- МУЛЬТИПОЛЬЗОВАТЕЛЬСКИЙ ПРОФИЛЬ И УДАЛЁННЫЙ ЗАПУСК ---
+
+    def get_user_profile(self) -> dict[str, Any]:
+        return self._profile.get_profile()
+
+    def set_user_profile(self, username: str, provider: str, time_class: str, token: str = "") -> dict[str, Any]:
+        self._profile.set_profile(username, provider, time_class, token)
+        return {"ok": True, "profile": self._profile.get_profile()}
+
+    def trigger_user_pipeline(self) -> dict[str, Any]:
+        prof = self._profile.get_profile()
+        if not prof.get("username"):
+            return {"ok": False, "error": "Сначала укажите username."}
+        token = prof.get("github_token") or ""
+        if not token:
+            return {"ok": False, "error": "Нужен GitHub token с правом workflow."}
+        ok, msg = self._profile.trigger_workflow(token, prof["username"], prof["provider"], prof["time_class"])
+        return {"ok": ok, "message": msg}
+
+    def refresh_mobile_snapshot(self) -> dict[str, Any]:
+        prof = self._profile.get_profile()
+        username = prof.get("username")
+        provider = prof.get("provider", "chesscom")
+        tc = prof.get("time_class", "bullet")
+        if not username:
+            return {"ok": False, "error": "Профиль не задан."}
+        uid = self._profile.resolve_user_id(username, provider)
+        if not uid:
+            return {"ok": False, "error": "Пользователь ещё не создан в БД. Запустите конвейер."}
+        try:
+            snap = self._profile.download_mobile_snapshot_from_github(uid, tc)
+            return {"ok": True, "user_id": uid, "snapshot": snap}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def get_mobile_snapshot(self) -> dict[str, Any]:
+        prof = self._profile.get_profile()
+        username = prof.get("username")
+        provider = prof.get("provider", "chesscom")
+        tc = prof.get("time_class", "bullet")
+        if not username:
+            return {}
+        uid = self._profile.resolve_user_id(username, provider)
+        if not uid:
+            return {}
+        try:
+            return self._profile.load_mobile_snapshot(uid, tc)
+        except Exception:
+            return {}
+
+    def run_user_pipeline_async(self) -> dict[str, Any]:
+        with self._pipeline_lock:
+            if self._pipeline_running:
+                return {"started": False, "error": "Пайплайн уже выполняется."}
+            py_exe = self._resolve_python_exe()
+            if not py_exe:
+                return {"started": False, "error": "Укажи путь к python.exe в data/config.json (ключ python_exe)."}
+            prof = self._profile.get_profile()
+            username = prof.get("username") or ""
+            provider = prof.get("provider") or "local"
+            tc = prof.get("time_class") or "bullet"
+            self._pipeline_running = True
+
+        def _worker() -> None:
+            ok = False
+            msg = ""
+            try:
+                run_script = BASE_DIR / "src" / "run.py"
+                if not run_script.exists():
+                    run_script = BASE_DIR / "run.py"
+                cmd = [py_exe, str(run_script), "--keep-going"]
+                if username:
+                    cmd += ["--username", username, "--provider", provider, "--time-class", tc]
+                res = subprocess.run(
+                    cmd,
                     cwd=str(BASE_DIR),
                     capture_output=True,
                     text=True,
