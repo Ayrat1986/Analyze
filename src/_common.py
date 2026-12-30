@@ -1,11 +1,11 @@
 # File: src/_common.py
 # Repo: Ayrat1986/Analyze
-# Version: v1.3
+# Version: v1.4
 # Date: 2026-12-30
-# Изменения v1.3:
-#  - get_time_classes_for_user(user_id, conn=None, days=None):
-#    поддерживает переданное соединение и фильтр по дням (для monitoring.py).
-#  - Остальное без изменений (v1.2).
+# Изменения v1.4:
+#  - Добавлена get_user_username(user_id, conn=None) — её вызывает monitoring.py.
+#  - Сохранены v1.3: get_time_classes_for_user(user_id, conn=None, days=None),
+#    per-user cache_path, resolve_user_id.
 # ============================================================
 import json
 import os
@@ -180,6 +180,39 @@ def get_user_by_id(user_id: int) -> dict | None:
         conn.close()
 
 
+def get_user_username(user_id: int, conn: sqlite3.Connection | None = None) -> str | None:
+    """Возвращает username пользователя по user_id (или None).
+
+    Поддерживает переданное соединение, чтобы monitoring.py могла работать
+    в рамках одной транзакции. Если пользователь не найден и это владелец —
+    возвращает username из config.json (для обратной совместимости).
+    """
+    close_conn = False
+    if conn is None:
+        if not DB_FILE.exists():
+            return get_owner_username() or None if int(user_id) == OWNER_USER_ID else None
+        conn = sqlite3.connect(str(DB_FILE))
+        close_conn = True
+    try:
+        row = conn.execute(
+            "SELECT username FROM users WHERE id=?",
+            (int(user_id),),
+        ).fetchone()
+        if row and row[0]:
+            return str(row[0])
+        if int(user_id) == OWNER_USER_ID:
+            owner = get_owner_username()
+            return owner or None
+        return None
+    except sqlite3.Error:
+        if int(user_id) == OWNER_USER_ID:
+            return get_owner_username() or None
+        return None
+    finally:
+        if close_conn:
+            conn.close()
+
+
 def get_active_users() -> list[dict]:
     if not DB_FILE.exists():
         return []
@@ -196,7 +229,11 @@ def get_active_users() -> list[dict]:
         conn.close()
 
 
-def get_time_classes_for_user(user_id: int, conn: sqlite3.Connection | None = None, days: int | None = None) -> list[str]:
+def get_time_classes_for_user(
+    user_id: int,
+    conn: sqlite3.Connection | None = None,
+    days: int | None = None,
+) -> list[str]:
     """Возвращает список time_class для пользователя.
 
     Параметры:
