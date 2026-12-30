@@ -1,17 +1,17 @@
 # File: src/_common.py
 # Repo: Ayrat1986/Analyze
-# Version: v1.2
-# Date: 2026-12-27
-# Изменения v1.2:
-#  - Добавлены cache_path(user_id, name) и resolve_user_id(username, provider).
-#  - Для OWNER_USER_ID (1) пути кэшей остаются старыми (data/...).
-#  - Для остальных пользователей — data/cache/u<id>/...
+# Version: v1.3
+# Date: 2026-12-30
+# Изменения v1.3:
+#  - get_time_classes_for_user(user_id, conn=None, days=None):
+#    поддерживает переданное соединение и фильтр по дням (для monitoring.py).
+#  - Остальное без изменений (v1.2).
 # ============================================================
 import json
 import os
 import sqlite3
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,7 +33,6 @@ def load_config():
 
 CONFIG = load_config()
 
-# ФИКС: Если на сервере GitHub передан путь, используем его
 if os.environ.get("STOCKFISH_PATH"):
     CONFIG["stockfish_path"] = os.environ.get("STOCKFISH_PATH")
 
@@ -54,11 +53,6 @@ def get_owner_username() -> str:
 
 
 def cache_path(user_id: int, name: str) -> Path:
-    """Путь к кэш-файлу пользователя.
-
-    Для OWNER_USER_ID (1) — старые пути data/<name>, чтобы не ломать u1.
-    Для остальных — data/cache/u<id>/<name>.
-    """
     uid = int(user_id)
     if uid == OWNER_USER_ID:
         return BASE_DIR / "data" / name
@@ -66,10 +60,6 @@ def cache_path(user_id: int, name: str) -> Path:
 
 
 def resolve_user_id(username: str, provider: str = "chesscom") -> int:
-    """Возвращает user_id по (provider, username); при отсутствии создаёт запись.
-
-    Если username пустой — возвращает OWNER_USER_ID.
-    """
     if not username:
         return int(OWNER_USER_ID)
 
@@ -114,7 +104,6 @@ def resolve_user_id(username: str, provider: str = "chesscom") -> int:
 
 
 def normalize_time_class(time_control: str | None, fallback: str | None = None) -> str:
-    """time_control -> bullet/blitz/rapid/correspondence (fallback при неизвестном)."""
     try:
         from core.user_scope import normalize_time_class as _norm
         if time_control:
@@ -149,7 +138,6 @@ def normalize_time_class(time_control: str | None, fallback: str | None = None) 
 
 
 def parse_time_control(time_control: str | None) -> tuple[int | None, int]:
-    """Возвращает (base_seconds, increment_seconds)."""
     try:
         from core.user_scope import parse_time_control as _parse
         return _parse(time_control)
@@ -208,21 +196,36 @@ def get_active_users() -> list[dict]:
         conn.close()
 
 
-def get_time_classes_for_user(user_id: int) -> list[str]:
-    if not DB_FILE.exists():
-        return [DEFAULT_TIME_CLASS]
-    conn = sqlite3.connect(str(DB_FILE))
+def get_time_classes_for_user(user_id: int, conn: sqlite3.Connection | None = None, days: int | None = None) -> list[str]:
+    """Возвращает список time_class для пользователя.
+
+    Параметры:
+      user_id — id пользователя
+      conn    — готовое соединение (если None, открывается новое)
+      days    — ограничить окно последними N днями (по end_time)
+    """
+    close_conn = False
+    if conn is None:
+        if not DB_FILE.exists():
+            return [DEFAULT_TIME_CLASS]
+        conn = sqlite3.connect(str(DB_FILE))
+        close_conn = True
     try:
-        rows = conn.execute(
-            "SELECT DISTINCT time_class FROM games WHERE user_id=? AND time_class IS NOT NULL",
-            (int(user_id),),
-        ).fetchall()
+        where = ["user_id = ?", "time_class IS NOT NULL"]
+        params: list = [int(user_id)]
+        if days is not None and int(days) > 0:
+            cutoff = int((datetime.now() - timedelta(days=int(days))).timestamp())
+            where.append("end_time >= ?")
+            params.append(cutoff)
+        sql = f"SELECT DISTINCT time_class FROM games WHERE {' AND '.join(where)}"
+        rows = conn.execute(sql, params).fetchall()
         vals = [str(r[0]) for r in rows if r[0]]
         return vals or [DEFAULT_TIME_CLASS]
     except sqlite3.Error:
         return [DEFAULT_TIME_CLASS]
     finally:
-        conn.close()
+        if close_conn:
+            conn.close()
 
 
 def max_base_for_time_class(time_class: str) -> int:
