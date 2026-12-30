@@ -14,22 +14,22 @@
       "time_cnt": 2250
     },
     "2400-2499": {
-      "n": 815,
-      "w": 507,
+      "n": 816,
+      "w": 508,
       "d": 43,
-      "agg": 9994,
-      "moves": 33415,
-      "time_sum": 38306.6999999982,
-      "time_cnt": 33415
+      "agg": 10008,
+      "moves": 33450,
+      "time_sum": 38349.49999999818,
+      "time_cnt": 33450
     },
     "2500-2599": {
-      "n": 1645,
+      "n": 1646,
       "w": 741,
       "d": 77,
-      "agg": 19371,
-      "moves": 69044,
-      "time_sum": 79574.29999999651,
-      "time_cnt": 69044
+      "agg": 19385,
+      "moves": 69099,
+      "time_sum": 79634.1999999966,
+      "time_cnt": 69099
     },
     "2600-2699": {
       "n": 539,
@@ -261,14 +261,14 @@
       "opening": "D00 Queens Pawn Opening Chigorin Variation...3.Bf4 c6 4.e3 Bf5"
     },
     "D11": {
-      "n": 77,
-      "w": 33,
+      "n": 78,
+      "w": 34,
       "d": 1,
-      "agg": 888,
-      "moves": 3366,
-      "time_sum": 3770.1999999999744,
-      "time_cnt": 3366,
-      "opening": "D11 Slav Defense Modern Line 3...dxc4 4.Nc3"
+      "agg": 902,
+      "moves": 3401,
+      "time_sum": 3812.999999999973,
+      "time_cnt": 3401,
+      "opening": "D11 Slav Defense Modern Quiet Pin Defense 5.Nc3 e6"
     },
     "D55": {
       "n": 11,
@@ -461,14 +461,14 @@
       "opening": "D17 Slav Defense Modern Alapin Variation Czech Krause Carlsbad Variation 9.dxe5 Nxe5 10.Bf4 Nfd7 11.Bg2"
     },
     "B01": {
-      "n": 450,
+      "n": 451,
       "w": 235,
       "d": 20,
-      "agg": 5445,
-      "moves": 17453,
-      "time_sum": 20895.20000000021,
-      "time_cnt": 17453,
-      "opening": "B01 Scandinavian Defense Mieses Kotrc Main Line"
+      "agg": 5459,
+      "moves": 17508,
+      "time_sum": 20955.100000000188,
+      "time_cnt": 17508,
+      "opening": "B01 Scandinavian Defense Mieses Kotrc Main Line Lasker Variation 6...Bh5 7.g4 Bg6 8.Ne5"
     },
     "A08": {
       "n": 35,
@@ -1973,70 +1973,70 @@
   },
   "by_phase": {
     "opening": {
-      "n": 3158,
-      "w": 1481,
+      "n": 3160,
+      "w": 1482,
       "d": 147,
-      "agg": 4570,
-      "moves": 31504,
-      "time_sum": 19137.90000000081,
-      "time_cnt": 31504
+      "agg": 4571,
+      "moves": 31524,
+      "time_sum": 19148.100000000803,
+      "time_cnt": 31524
     },
     "middlegame": {
-      "n": 3130,
-      "w": 1466,
+      "n": 3132,
+      "w": 1467,
       "d": 145,
-      "agg": 18365,
-      "moves": 58658,
-      "time_sum": 93802.50000000076,
-      "time_cnt": 58658
+      "agg": 18382,
+      "moves": 58698,
+      "time_sum": 93876.40000000077,
+      "time_cnt": 58698
     },
     "endgame": {
-      "n": 2474,
-      "w": 1122,
+      "n": 2476,
+      "w": 1123,
       "d": 137,
-      "agg": 14249,
-      "moves": 41711,
-      "time_sum": 38991.999999995765,
-      "time_cnt": 41711
+      "agg": 14259,
+      "moves": 41741,
+      "time_sum": 39010.59999999575,
+      "time_cnt": 41741
     }
   },
   "by_moves": {
     "11-15": {
-      "n": 3130,
-      "w": 1466,
+      "n": 3132,
+      "w": 1467,
       "d": 145,
-      "agg": 4186,
-      "moves": 15581,
-      "time_sum": 19870.60000000007,
-      "time_cnt": 15581
+      "agg": 4189,
+      "moves": 15591,
+      "time_sum": 19885.70000000007,
+      "time_cnt": 15591
     },
     "16-20": {
-      "n": 3095,
-      "w": 1450,
+      "n": 3097,
+      "w": 1451,
       "d": 144,
-      "agg": 4733,
-      "moves": 15280,
-      "time_sum": 25591.89999999983,
-      "time_cnt": 15280
+      "agg": 4737,
+      "moves": 15290,
+      "time_sum": 25607.699999999826,
+      "time_cnt": 15290
     },
     "21-25": {
-      "n": 2970,
-      "w": 1377,
+      "n": 2972,
+      "w": 1378,
       "d": 144,
-      "agg": 4851,
-      "moves": 14503,
-      "time_sum": 26220.699999999833,
-      "time_cnt": 14503
+      "agg": 4856,
+      "moves": 14513,
+      "time_sum": 26253.099999999835,
+      "time_cnt": 14513
     },
     "26-30": {
-      "n": 2762,
-      "w": 1269,
+      "n": 2764,
+      "w": 1270,
       "d": 141,
-      "agg": 4595,
-      "moves": 13294,
-      "time_sum": 22119.300000000036,
-      "time_cnt": 13294
+      "agg": 4600,
+      "moves": 13304,
+      "time_sum": 22129.900000000038,
+      "time_cnt": 13304
     }
   },
-  "_cached_at": 1798540249.6512513
+  "_cached_at": 1798626233.749034
 }
