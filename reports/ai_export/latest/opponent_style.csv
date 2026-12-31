@@ -1,5 +1,5 @@
 opponent_style,games,wins,win_rate,my_avg_acpl
-universal,210,98,46.7%,63
-positional,84,60,71.4%,49
+universal,203,94,46.3%,62
+positional,83,59,71.1%,49
 aggressive,47,15,31.9%,81
-tactical,11,3,27.3%,54
+tactical,10,3,30.0%,56
