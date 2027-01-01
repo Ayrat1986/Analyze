@@ -1,13 +1,12 @@
 # File: src/run.py
 # Repo: Ayrat1986/Analyze
-# Version: v26.12
-# Date: 2026-12-28
-# Изменения v26.12:
-#  - Для не-владельца (username != '') запускаются только шаги 1,2,3,14:
-#    Fetch API -> Stockfish -> Migrate SQLite -> Mobile Snapshot.
-#  - Отчёты/дашборды (4-13) и 00_INDEX.txt для не-владельца не трогаются.
-#  - build_cache (is_up_to_date/mark_completed) используется только для владельца.
-#  - Шаг 3 получает --user-id и (при необходимости) --no-backup.
+# Version: v26.13
+# Date: 2026-12-31
+# Изменения v26.13:
+#  - Добавлен шаг 15: Fetch Lichess (01b_fetch_lichess.py).
+#  - Для внешнего пользователя с provider='lichess' запускаются шаги [15, 2, 3, 14].
+#  - Для внешнего пользователя с provider='chesscom' (или local) — [1, 2, 3, 14].
+#  - Сохранены все исправления v26.12 (per-user, 03a/03b до шага 3, без --force в дочерние скрипты).
 # ============================================================
 import os
 import sys
@@ -31,6 +30,7 @@ from analysis.utils.build_cache import is_up_to_date, mark_completed, cleanup_ol
 DB_FILE = str(_common.BASE_DIR / "data" / "chess.db")
 SF_CACHE = str(_common.BASE_DIR / "data" / "stockfish_cache.json")
 API_CACHE = str(_common.BASE_DIR / "data" / "chess_api_cache.json")
+LICHESS_CACHE = str(_common.BASE_DIR / "data" / "lichess_pgn_cache.json")
 RULES_FILE = str(_common.BASE_DIR / "data" / "codex_rules.json")
 CONFIG_FILE = str(_common.BASE_DIR / "data" / "config.json")
 LOCK_FILE = os.path.join(BASE_DIR, "run.py.lock")
@@ -53,6 +53,7 @@ STEPS = {
     12: ("Coach",          "12_coach.py",              False, [DB_FILE, RULES_FILE, CONFIG_FILE], False),
     13: ("Dashboard",      "13_dashboard_final.py",    False, [DB_FILE, CONFIG_FILE], True),
     14: ("Mobile Snapshot","build_mobile_snapshot.py", False, [DB_FILE, CONFIG_FILE], True),
+    15: ("Fetch Lichess",  "01b_fetch_lichess.py",     False, [LICHESS_CACHE, CONFIG_FILE], False),
 }
 
 
@@ -252,7 +253,7 @@ def main():
 
     try:
         print("=" * 60)
-        print(" ЗАПУСК КОНВЕЙЕРА (v26.12)")
+        print(" ЗАПУСК КОНВЕЙЕРА (v26.13)")
         print("=" * 60)
         print(f"Игрок: {_common.CONFIG.get('player', '?')}")
         print(f"Время: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -268,16 +269,24 @@ def main():
                 return
 
         target_tc = (args.time_class or "bullet").strip().lower()
+        target_provider = (args.provider or "local").strip().lower()
         if args.username:
-            target_user_id = _common.resolve_user_id(args.username, args.provider)
-            print(f"🎯 Целевой пользователь: user_id={target_user_id}, tc={target_tc}")
+            target_user_id = _common.resolve_user_id(args.username, target_provider)
+            print(f"🎯 Целевой пользователь: user_id={target_user_id}, provider={target_provider}, tc={target_tc}")
         else:
             target_user_id = int(_common.OWNER_USER_ID)
+            target_provider = "local"
             print(f"🎯 Целевой пользователь: владелец (user_id={target_user_id}), tc={target_tc}")
 
         is_owner = (target_user_id == _common.OWNER_USER_ID)
         if steps_arg_list is None:
-            steps_to_run = sorted(STEPS.keys()) if is_owner else [1, 2, 3, 14]
+            if is_owner:
+                steps_to_run = sorted(STEPS.keys())
+            else:
+                if target_provider == "lichess":
+                    steps_to_run = [15, 2, 3, 14]
+                else:
+                    steps_to_run = [1, 2, 3, 14]
         else:
             steps_to_run = steps_arg_list
 
